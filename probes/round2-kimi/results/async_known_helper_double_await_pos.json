@@ -1,0 +1,82 @@
+{
+  "schema": "cgg.taint.v1",
+  "language": "python",
+  "findings": [
+    {
+      "rule": "default",
+      "source": "(^|\\.)source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_known_helper_double_await_pos.f",
+      "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "async_known_helper_double_await_pos.fetch",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 8,
+          "operation": "source call (^|\\.)source$@return"
+        },
+        {
+          "callable": "async_known_helper_double_await_pos.fetch",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 8,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_known_helper_double_await_pos.f",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 12,
+          "operation": "received return from async_known_helper_double_await_pos.fetch"
+        },
+        {
+          "callable": "async_known_helper_double_await_pos.f",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 12,
+          "operation": "passed to async_known_helper_double_await_pos.identity parameter #0"
+        },
+        {
+          "callable": "async_known_helper_double_await_pos.identity",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 10,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_known_helper_double_await_pos.f",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 12,
+          "operation": "received return from async_known_helper_double_await_pos.identity"
+        },
+        {
+          "callable": "async_known_helper_double_await_pos.f",
+          "path": "/tmp/kimi-review2/probes/async_known_helper_double_await_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "python_callables": 5,
+    "sliced_callables": 5,
+    "parsed_files": 1,
+    "iterations": 5,
+    "converged": true,
+    "complete": true,
+    "truncations": [],
+    "registrar_specs": 0,
+    "registered_callables": 0,
+    "registry_returning_callables": 2,
+    "propagated_registry_aliases": 0,
+    "inferred_registry_edges": 0,
+    "inferred_method_edges": 0,
+    "inferred_dispatch_edges": 0
+  },
+  "limitations": [
+    "Python only in cgg.taint.v1",
+    "control-flow reachability is not path-sensitive",
+    "access paths are bounded to three segments and widen beyond that depth",
+    "unknown external calls conservatively propagate argument taint to their return",
+    "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+    "closures, decorators and higher-order calls are inlined at most three levels deep"
+  ]
+}

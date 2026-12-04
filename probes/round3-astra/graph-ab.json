@@ -1,0 +1,138 @@
+[
+  {
+    "tree": "pysa",
+    "mode": "mermaid",
+    "version": "main",
+    "exit": 0,
+    "sha256": "0170fb9ba6a4002a0c264aa79d63e97957773f2e9470fb24766e2c2bac6a788e",
+    "bytes": 181925,
+    "command": [
+      "<scratch>/cgg-pr-target-main/release/cgg",
+      "<scratch>/pyre-check/source/interprocedural_analyses/taint/test/integration",
+      "--jobs",
+      "1",
+      "-q"
+    ]
+  },
+  {
+    "tree": "pysa",
+    "mode": "mermaid",
+    "version": "v5",
+    "exit": 0,
+    "sha256": "0170fb9ba6a4002a0c264aa79d63e97957773f2e9470fb24766e2c2bac6a788e",
+    "bytes": 181925,
+    "command": [
+      "<scratch>/cgg-pr-target/release/cgg",
+      "<scratch>/pyre-check/source/interprocedural_analyses/taint/test/integration",
+      "--jobs",
+      "1",
+      "-q"
+    ]
+  },
+  {
+    "tree": "pysa",
+    "mode": "dead-code",
+    "version": "main",
+    "exit": 0,
+    "sha256": "1185739b8a2ad820f2536c4229451721aaaaf71b092f6518cdc0a809e2cc6bc4",
+    "bytes": 454190,
+    "command": [
+      "<scratch>/cgg-pr-target-main/release/cgg",
+      "<scratch>/pyre-check/source/interprocedural_analyses/taint/test/integration",
+      "--jobs",
+      "1",
+      "-q",
+      "--dead-code",
+      "--dead-code-format",
+      "json",
+      "--no-graph"
+    ]
+  },
+  {
+    "tree": "pysa",
+    "mode": "dead-code",
+    "version": "v5",
+    "exit": 0,
+    "sha256": "1185739b8a2ad820f2536c4229451721aaaaf71b092f6518cdc0a809e2cc6bc4",
+    "bytes": 454190,
+    "command": [
+      "<scratch>/cgg-pr-target/release/cgg",
+      "<scratch>/pyre-check/source/interprocedural_analyses/taint/test/integration",
+      "--jobs",
+      "1",
+      "-q",
+      "--dead-code",
+      "--dead-code-format",
+      "json",
+      "--no-graph"
+    ]
+  },
+  {
+    "tree": "crates",
+    "mode": "mermaid",
+    "version": "main",
+    "exit": 0,
+    "sha256": "e2d66f940122c40a8b1f7304bc105452a3984fb69d6d58e44c30f171b52769c9",
+    "bytes": 719332,
+    "command": [
+      "<scratch>/cgg-pr-target-main/release/cgg",
+      "<scratch>/cgg-pr/crates",
+      "--jobs",
+      "1",
+      "-q"
+    ]
+  },
+  {
+    "tree": "crates",
+    "mode": "mermaid",
+    "version": "v5",
+    "exit": 0,
+    "sha256": "e2d66f940122c40a8b1f7304bc105452a3984fb69d6d58e44c30f171b52769c9",
+    "bytes": 719332,
+    "command": [
+      "<scratch>/cgg-pr-target/release/cgg",
+      "<scratch>/cgg-pr/crates",
+      "--jobs",
+      "1",
+      "-q"
+    ]
+  },
+  {
+    "tree": "crates",
+    "mode": "dead-code",
+    "version": "main",
+    "exit": 0,
+    "sha256": "a2d77e950f338939a42456b40f3d5aa89578ec74c0f948734578ae0e62c664c0",
+    "bytes": 940294,
+    "command": [
+      "<scratch>/cgg-pr-target-main/release/cgg",
+      "<scratch>/cgg-pr/crates",
+      "--jobs",
+      "1",
+      "-q",
+      "--dead-code",
+      "--dead-code-format",
+      "json",
+      "--no-graph"
+    ]
+  },
+  {
+    "tree": "crates",
+    "mode": "dead-code",
+    "version": "v5",
+    "exit": 0,
+    "sha256": "a2d77e950f338939a42456b40f3d5aa89578ec74c0f948734578ae0e62c664c0",
+    "bytes": 940294,
+    "command": [
+      "<scratch>/cgg-pr-target/release/cgg",
+      "<scratch>/cgg-pr/crates",
+      "--jobs",
+      "1",
+      "-q",
+      "--dead-code",
+      "--dead-code-format",
+      "json",
+      "--no-graph"
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "binary": "<scratch>/cgg-pr-target-main/release/cgg",
+  "groups": {
+    "finally": [
+      0,
+      1
+    ]
+  },
+  "rows": [
+    {
+      "name": "finally_alias_break_pos",
+      "group": "finally",
+      "want": 1,
+      "reason": "finally mutates the shared list before break resumes",
+      "file": "runtime/finally_alias_break_pos.py",
+      "seconds": 0.01997262518852949,
+      "exit": 2,
+      "stderr": "error: unexpected argument '--taint-source' found\n\n  tip: to pass '--taint-source' as a value, use '-- --taint-source'\n\nUsage: cgg --lang <LIST> --jobs <N> <PATH>...\n\nFor more information, try '--help'.\n",
+      "command": [
+        "<scratch>/cgg-pr-target-main/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/finally_alias_break_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "error": "",
+      "pass": false
+    }
+  ]
+}

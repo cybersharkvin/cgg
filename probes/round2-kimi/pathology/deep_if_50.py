@@ -1,0 +1,58 @@
+def source():
+    return input()
+
+def sink(value):
+    pass
+
+def f():
+    if True:
+        if True:
+            if True:
+                if True:
+                    if True:
+                        if True:
+                            if True:
+                                if True:
+                                    if True:
+                                        if True:
+                                            if True:
+                                                if True:
+                                                    if True:
+                                                        if True:
+                                                            if True:
+                                                                if True:
+                                                                    if True:
+                                                                        if True:
+                                                                            if True:
+                                                                                if True:
+                                                                                    if True:
+                                                                                        if True:
+                                                                                            if True:
+                                                                                                if True:
+                                                                                                    if True:
+                                                                                                        if True:
+                                                                                                            if True:
+                                                                                                                if True:
+                                                                                                                    if True:
+                                                                                                                        if True:
+                                                                                                                            if True:
+                                                                                                                                if True:
+                                                                                                                                    if True:
+                                                                                                                                        if True:
+                                                                                                                                            if True:
+                                                                                                                                                if True:
+                                                                                                                                                    if True:
+                                                                                                                                                        if True:
+                                                                                                                                                            if True:
+                                                                                                                                                                if True:
+                                                                                                                                                                    if True:
+                                                                                                                                                                        if True:
+                                                                                                                                                                            if True:
+                                                                                                                                                                                if True:
+                                                                                                                                                                                    if True:
+                                                                                                                                                                                        if True:
+                                                                                                                                                                                            if True:
+                                                                                                                                                                                                if True:
+                                                                                                                                                                                                    if True:
+                                                                                                                                                                                                        if True:
+                                                                                                                                                                                                            sink(source())

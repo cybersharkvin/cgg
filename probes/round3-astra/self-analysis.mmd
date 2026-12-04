@@ -1,0 +1,48 @@
+%% cgg: &lt;framework-entry&gt; nodes are SYNTHESIZED. No call to them exists
+%% in your source; they represent control entering from a framework.
+%% BEST EFFORT — see the coverage table for what cgg did and did not recognise.
+%% cgg: ROLLED UP to `module` — 17 node(s) standing for 349 callable(s).
+%% Each arrow means at least one call between the two groups; `Nx` is how
+%% many call sites it stands for. This is not the full call graph.
+flowchart LR
+  N0["cgg::deadcode::config ⟨2 fns⟩"]
+  N1["cgg::deadcode::report ⟨1 fn⟩"]
+  N2["cgg::emit ⟨10 fns, 18 internal⟩"]
+  N3["cgg ⟨31 fns, 44 internal⟩"]
+  N4["cgg::options ⟨4 fns, 1 internal⟩"]
+  N5["cgg::outcome ⟨3 fns⟩"]
+  N6["cgg::query ⟨2 fns⟩"]
+  N7["cgg::replay ⟨4 fns, 3 internal⟩"]
+  N8["cgg::since ⟨1 fn⟩"]
+  N9["cgg::stable_ids ⟨5 fns⟩"]
+  N10["cgg::taint::engine ⟨227 fns, 1174 internal⟩"]
+  N11["cgg::taint::engine::Engine ⟨1 fn⟩"]
+  N12["cgg::taint::engine::Frame ⟨7 fns⟩"]
+  N13["cgg::taint ⟨40 fns, 64 internal⟩"]
+  N14["cgg_py ⟨7 fns, 4 internal⟩"]
+  N15["&lt;framework-entry&gt;::test::cargo-test ⟨framework entry callback⟩"]
+  N16["&lt;framework-entry&gt;::ffi::ffi-export ⟨3 framework entries — INFERRED⟩"]
+  N10 -->|2x| N11
+  N10 -->|17x| N12
+  N12 -->|6x| N10
+  N2 -->|2x| N13
+  N2 --> N1
+  N3 --> N7
+  N3 -->|2x| N4
+  N3 -->|2x| N0
+  N3 -->|14x| N9
+  N3 -->|14x| N5
+  N3 --> N13
+  N3 --> N8
+  N3 -->|2x| N6
+  N3 --> N2
+  N7 --> N4
+  N7 -->|2x| N6
+  N7 -->|5x| N5
+  N7 -->|?| N3
+  N10 -->|51x| N13
+  N13 -->|8x| N10
+  N14 --> N5
+  N14 --> N13
+  N14 --> N3
+  N16 -->|entry 3x| N14

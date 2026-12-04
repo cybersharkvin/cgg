@@ -1,0 +1,1652 @@
+[
+  {
+    "name": "closure_late_clean_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0073,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_late_clean_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_late_clean_neg.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "closure_late_clean_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_clean_neg.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_late_clean_neg.main.f",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_clean_neg.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_late_clean_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_clean_neg.py",
+          "line": 15,
+          "operation": "received return from closure_late_clean_neg.main.f"
+        },
+        {
+          "callable": "closure_late_clean_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_clean_neg.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "closure_late_taint_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "closure_function_late_clean_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "closure_function_late_taint_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_function_late_taint_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_function_late_taint_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "closure_function_late_taint_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_function_late_taint_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_function_late_taint_pos.main.f",
+          "path": "/tmp/kimi-review/probes/suite/closure_function_late_taint_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_function_late_taint_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_function_late_taint_pos.py",
+          "line": 16,
+          "operation": "received return from closure_function_late_taint_pos.main.f"
+        },
+        {
+          "callable": "closure_function_late_taint_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_function_late_taint_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "closure_returned_late_clean_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "closure_returned_late_taint_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_returned_late_taint_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_returned_late_taint_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "closure_returned_late_taint_pos.outer",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_late_taint_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_returned_late_taint_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_late_taint_pos.py",
+          "line": 18,
+          "operation": "received return from closure_returned_late_taint_pos.outer"
+        },
+        {
+          "callable": "closure_returned_late_taint_pos.outer.f",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_late_taint_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_returned_late_taint_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_late_taint_pos.py",
+          "line": 18,
+          "operation": "received return from closure_returned_late_taint_pos.outer.f"
+        },
+        {
+          "callable": "closure_returned_late_taint_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_late_taint_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "finally_return_override_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "finally_return_override_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/finally_return_override_neg.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "finally_return_override_neg.helper",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_override_neg.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "finally_return_override_neg.helper",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_override_neg.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "finally_return_override_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_override_neg.py",
+          "line": 17,
+          "operation": "received return from finally_return_override_neg.helper"
+        },
+        {
+          "callable": "finally_return_override_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_override_neg.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "finally_return_source_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "finally_return_source_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/finally_return_source_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "finally_return_source_pos.helper",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_source_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "finally_return_source_pos.helper",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_source_pos.py",
+          "line": 15,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "finally_return_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_source_pos.py",
+          "line": 17,
+          "operation": "received return from finally_return_source_pos.helper"
+        },
+        {
+          "callable": "finally_return_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/finally_return_source_pos.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exception_binding_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "future_assignment_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "loop_backedge_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_backedge_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_backedge_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "loop_backedge_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_backedge_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_backedge_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_backedge_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alias_list_direct_mutation_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "alias_list_direct_mutation_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/alias_list_direct_mutation_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "alias_list_direct_mutation_pos.mutate",
+          "path": "/tmp/kimi-review/probes/suite/alias_list_direct_mutation_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "alias_list_direct_mutation_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_list_direct_mutation_pos.py",
+          "line": 15,
+          "operation": "mutated argument through alias_list_direct_mutation_pos.mutate"
+        },
+        {
+          "callable": "alias_list_direct_mutation_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_list_direct_mutation_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alias_object_method_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "alias_clean_through_other_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "alias_clean_through_other_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/alias_clean_through_other_neg.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "alias_clean_through_other_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_clean_through_other_neg.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "alias_clean_through_other_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_clean_through_other_neg.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_attribute_via_instance_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "class_inherited_attribute_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "context_manager_enter_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "context_manager_enter_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/context_manager_enter_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "context_manager_enter_pos.Manager.__enter__",
+          "path": "/tmp/kimi-review/probes/suite/context_manager_enter_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "context_manager_enter_pos.Manager.__enter__",
+          "path": "/tmp/kimi-review/probes/suite/context_manager_enter_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "context_manager_enter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/context_manager_enter_pos.py",
+          "line": 17,
+          "operation": "received return from context_manager_enter_pos.Manager.__enter__"
+        },
+        {
+          "callable": "context_manager_enter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/context_manager_enter_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "async_unawaited_identity_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_unawaited_identity_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/async_unawaited_identity_neg.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "async_unawaited_identity_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_identity_neg.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_unawaited_identity_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_identity_neg.py",
+          "line": 14,
+          "operation": "passed to async_unawaited_identity_neg.identity_async parameter #0"
+        },
+        {
+          "callable": "async_unawaited_identity_neg.identity_async",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_identity_neg.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_unawaited_identity_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_identity_neg.py",
+          "line": 14,
+          "operation": "received return from async_unawaited_identity_neg.identity_async"
+        },
+        {
+          "callable": "async_unawaited_identity_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_identity_neg.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "async_stored_await_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_stored_await_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/async_stored_await_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "async_stored_await_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_stored_await_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_stored_await_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_stored_await_pos.py",
+          "line": 14,
+          "operation": "passed to async_stored_await_pos.identity_async parameter #0"
+        },
+        {
+          "callable": "async_stored_await_pos.identity_async",
+          "path": "/tmp/kimi-review/probes/suite/async_stored_await_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_stored_await_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_stored_await_pos.py",
+          "line": 14,
+          "operation": "received return from async_stored_await_pos.identity_async"
+        },
+        {
+          "callable": "async_stored_await_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_stored_await_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "generator_next_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "generator_next_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/generator_next_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "generator_next_pos.gen",
+          "path": "/tmp/kimi-review/probes/suite/generator_next_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "generator_next_pos.gen",
+          "path": "/tmp/kimi-review/probes/suite/generator_next_pos.py",
+          "line": 12,
+          "operation": "yielded tainted value"
+        },
+        {
+          "callable": "generator_next_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/generator_next_pos.py",
+          "line": 14,
+          "operation": "received return from generator_next_pos.gen"
+        },
+        {
+          "callable": "generator_next_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/generator_next_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "generator_yield_from_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "generator_yield_from_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "generator_yield_from_pos.gen",
+          "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "generator_yield_from_pos.gen",
+          "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+          "line": 12,
+          "operation": "yielded tainted value"
+        },
+        {
+          "callable": "generator_yield_from_pos.relay",
+          "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+          "line": 14,
+          "operation": "received return from generator_yield_from_pos.gen"
+        },
+        {
+          "callable": "generator_yield_from_pos.relay",
+          "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+          "line": 14,
+          "operation": "yielded tainted value"
+        },
+        {
+          "callable": "generator_yield_from_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+          "line": 16,
+          "operation": "received return from generator_yield_from_pos.relay"
+        },
+        {
+          "callable": "generator_yield_from_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/generator_yield_from_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "zip_unpack_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "zip_unpack_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/zip_unpack_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "zip_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/zip_unpack_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "zip_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/zip_unpack_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "enumerate_unpack_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "enumerate_unpack_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/enumerate_unpack_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "enumerate_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/enumerate_unpack_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "enumerate_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/enumerate_unpack_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dict_unpack_merge_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0071,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "dict_unpack_merge_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/dict_unpack_merge_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "dict_unpack_merge_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/dict_unpack_merge_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "dict_unpack_merge_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/dict_unpack_merge_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dict_unpack_overwrite_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "dict_unpack_overwrite_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/dict_unpack_overwrite_neg.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "dict_unpack_overwrite_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/dict_unpack_overwrite_neg.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "dict_unpack_overwrite_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/dict_unpack_overwrite_neg.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "list_splat_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "list_splat_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/list_splat_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "list_splat_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/list_splat_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "list_splat_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/list_splat_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "list_splat_overwrite_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "list_splat_overwrite_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/list_splat_overwrite_neg.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "list_splat_overwrite_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/list_splat_overwrite_neg.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "list_splat_overwrite_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/list_splat_overwrite_neg.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_sink_star_literal_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "args_sink_star_literal_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/args_sink_star_literal_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "args_sink_star_literal_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_sink_star_literal_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "args_sink_star_literal_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_sink_star_literal_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "kwargs_sink_expansion_literal_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "kwargs_sink_expansion_literal_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/kwargs_sink_expansion_literal_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "kwargs_sink_expansion_literal_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_sink_expansion_literal_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "kwargs_sink_expansion_literal_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_sink_expansion_literal_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_helper_return_star_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0073,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "args_helper_return_star_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/args_helper_return_star_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "args_helper_return_star_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_helper_return_star_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "args_helper_return_star_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_helper_return_star_pos.py",
+          "line": 14,
+          "operation": "passed to args_helper_return_star_pos.forward parameter #0"
+        },
+        {
+          "callable": "args_helper_return_star_pos.forward",
+          "path": "/tmp/kimi-review/probes/suite/args_helper_return_star_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "args_helper_return_star_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_helper_return_star_pos.py",
+          "line": 14,
+          "operation": "received return from args_helper_return_star_pos.forward"
+        },
+        {
+          "callable": "args_helper_return_star_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_helper_return_star_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "kwargs_helper_return_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "kwargs_helper_return_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/kwargs_helper_return_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "kwargs_helper_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_helper_return_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "kwargs_helper_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_helper_return_pos.py",
+          "line": 14,
+          "operation": "passed to kwargs_helper_return_pos.forward parameter #0"
+        },
+        {
+          "callable": "kwargs_helper_return_pos.forward",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_helper_return_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "kwargs_helper_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_helper_return_pos.py",
+          "line": 14,
+          "operation": "received return from kwargs_helper_return_pos.forward"
+        },
+        {
+          "callable": "kwargs_helper_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_helper_return_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "walrus_comprehension_scope_clean_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0071,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "fstring_format_spec_sanitized_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "call_site_context_clean_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "call_site_context_sink_one",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0072,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "call_site_context_sink_one.main",
+      "path": "/tmp/kimi-review/probes/suite/call_site_context_sink_one.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "call_site_context_sink_one.main",
+          "path": "/tmp/kimi-review/probes/suite/call_site_context_sink_one.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "call_site_context_sink_one.main",
+          "path": "/tmp/kimi-review/probes/suite/call_site_context_sink_one.py",
+          "line": 14,
+          "operation": "passed to call_site_context_sink_one.check parameter #0"
+        },
+        {
+          "callable": "call_site_context_sink_one.check",
+          "path": "/tmp/kimi-review/probes/suite/call_site_context_sink_one.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_unbounded_sum_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_unbounded_sum_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_unbounded_sum_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "recursion_unbounded_sum_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_unbounded_sum_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_unbounded_sum_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_unbounded_sum_pos.py",
+          "line": 14,
+          "operation": "passed to recursion_unbounded_sum_pos.rec parameter #0"
+        },
+        {
+          "callable": "recursion_unbounded_sum_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_unbounded_sum_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "recursion_unbounded_sum_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_unbounded_sum_pos.py",
+          "line": 14,
+          "operation": "received return from recursion_unbounded_sum_pos.rec"
+        },
+        {
+          "callable": "recursion_unbounded_sum_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_unbounded_sum_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_mutation_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_mutation_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_mutation_pos.py",
+      "line": 21,
+      "trace": [
+        {
+          "callable": "recursion_mutation_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutation_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_mutation_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutation_pos.py",
+          "line": 20,
+          "operation": "mutated argument through recursion_mutation_pos.rec"
+        },
+        {
+          "callable": "recursion_mutation_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutation_pos.py",
+          "line": 21,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dataclass_field_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0076,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "dataclass_field_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/dataclass_field_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "dataclass_field_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/dataclass_field_pos.py",
+          "line": 17,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "dataclass_field_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/dataclass_field_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dataclass_sibling_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "namedtuple_sibling_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0071,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "typed_dict_sibling_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "limitations": [
+      "Python only in cgg.taint.v1",
+      "control-flow reachability is not path-sensitive",
+      "access paths are bounded to three segments and widen beyond that depth",
+      "unknown external calls conservatively propagate argument taint to their return",
+      "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+      "closures, decorators and higher-order calls are inlined at most three levels deep"
+    ],
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  }
+]

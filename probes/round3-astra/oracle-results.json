@@ -1,0 +1,982 @@
+[
+  {
+    "name": "finally_alias_break_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_alias_break_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_alias_return_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_alias_return_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_return_value_frozen_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_return_value_frozen_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_nested_continue_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_nested_continue_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_break_replaced_return_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_break_replaced_return_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_conditional_finally_return_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_conditional_finally_return_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_handler_finally_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_handler_finally_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_loop_else_finally_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_loop_else_finally_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_finally_await_return_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_finally_await_return_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_try_await_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_try_await_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_await_break_finally_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_await_break_finally_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_return_closure_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_return_closure_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_may_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "",
+      "",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_may_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_late_mutable_default_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_late_mutable_default_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_kw_factory_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_kw_factory_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_recursive_deferred_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_recursive_deferred_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_alias_live_cell_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_alias_live_cell_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_mutate_after_handoff_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_mutate_after_handoff_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_default_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_default_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_default_rebound_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_default_rebound_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_lambda_default_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_lambda_default_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_finally_late_cell_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_finally_late_cell_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_nonlocal_alias_rebind_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_nonlocal_alias_rebind_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_root_two_survivors_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_root_two_survivors_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_loop_join_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "",
+      "",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_loop_join_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_join_then_detach_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_join_then_detach_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_del_root_survivors_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_del_root_survivors_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_loop_fixed_identity_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_loop_fixed_identity_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_nested_handler_restore_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_nested_handler_restore_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_finally_reraise_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_finally_reraise_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_suppress_context_flag_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_suppress_context_flag_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_cause_not_message_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "exceptions_cause_not_message_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_yield_from_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_yield_from_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_yield_finally_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_yield_finally_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_send_result_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_send_result_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_async_yield_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_async_yield_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_class_same_function_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_class_same_function_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_class_cross_function_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_class_cross_function_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_global_cross_function_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_global_cross_function_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_delete_conditional_shadow_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "state_delete_conditional_shadow_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_repeat_shared_nested_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_repeat_shared_nested_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_comprehension_alias_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_comprehension_alias_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_splat_async_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_splat_async_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_dict_default_mutation_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_dict_default_mutation_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  }
+]

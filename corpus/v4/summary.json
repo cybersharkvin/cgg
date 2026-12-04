@@ -1,0 +1,30 @@
+{
+  "approximated_rule_runs": 563,
+  "cgg_findings": 5790,
+  "cgg_invocations": 132,
+  "cgg_positive_fixtures": 105,
+  "expected_issues_callable_matched": 727,
+  "expected_issues_line_matched": 716,
+  "expected_pair_observations": 834,
+  "expected_pairs_callable_matched": 761,
+  "expected_pairs_line_matched": 750,
+  "failed_rule_runs": 0,
+  "fixtures": 140,
+  "negative_fixtures_with_findings": 3,
+  "positive_fixtures_detected": 102,
+  "positive_fixtures_missed": 4,
+  "pysa_expected_issues": 796,
+  "pysa_negative_fixtures": 34,
+  "pysa_positive_fixtures": 106,
+  "rule_runs": 1184,
+  "schema": "cgg.pysa-corpus.v1",
+  "scoring": {
+    "caveat": "Pysa kinds/access paths unsupported by cgg are adapted conservatively and recorded per run",
+    "fixture_detection": "any cgg finding for a Pysa-positive fixture",
+    "issue_callable_match": "at least one adapted kind pair reaches the expected Pysa issue callable in a cgg trace",
+    "issue_line_match": "at least one adapted kind pair reaches the expected Pysa callable and issue line in a cgg trace",
+    "pair_observation": "one source-kind/sink-kind combination attached to a Pysa issue"
+  },
+  "unsupported_expected_pair_observations": 2,
+  "unsupported_rule_runs": 18
+}

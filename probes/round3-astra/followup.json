@@ -1,0 +1,142 @@
+[
+  {
+    "name": "finally_returned_closure_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "finally changes a cell retained by the returned closure",
+    "file": "runtime/finally_returned_closure_pos.py"
+  },
+  {
+    "name": "finally_returned_closure_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "finally changes a cell retained by the returned closure",
+    "file": "runtime/finally_returned_closure_neg.py"
+  },
+  {
+    "name": "async_task_callable_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "awaiting create_task returns a callable, not only its taint",
+    "file": "runtime/async_task_callable_pos.py"
+  },
+  {
+    "name": "async_task_callable_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "awaiting create_task returns a callable, not only its taint",
+    "file": "runtime/async_task_callable_neg.py"
+  },
+  {
+    "name": "async_task_typed_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "awaiting create_task preserves class identity for method dispatch",
+    "file": "runtime/async_task_typed_pos.py"
+  },
+  {
+    "name": "async_task_typed_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "awaiting create_task preserves class identity for method dispatch",
+    "file": "runtime/async_task_typed_neg.py"
+  },
+  {
+    "name": "closure_returned_default_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "returned default is substituted from concrete caller argument",
+    "file": "runtime/closure_returned_default_pos.py"
+  },
+  {
+    "name": "closure_returned_default_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "returned default is substituted from concrete caller argument",
+    "file": "runtime/closure_returned_default_neg.py"
+  },
+  {
+    "name": "closure_callback_depth_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "map callback inside third inline frame reads captured source",
+    "file": "runtime/closure_callback_depth_pos.py"
+  },
+  {
+    "name": "closure_callback_depth_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "map callback inside third inline frame reads captured source",
+    "file": "runtime/closure_callback_depth_neg.py"
+  },
+  {
+    "name": "closure_setter_after_capture_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "callbacks share the same nonlocal cell after caller snapshot",
+    "file": "runtime/closure_setter_after_capture_pos.py"
+  },
+  {
+    "name": "closure_setter_after_capture_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "callbacks share the same nonlocal cell after caller snapshot",
+    "file": "runtime/closure_setter_after_capture_neg.py"
+  },
+  {
+    "name": "generators_yield_from_return_pos",
+    "group": "generators",
+    "want": 1,
+    "reason": "yield-from expression evaluates to child return, not yielded elements",
+    "file": "runtime/generators_yield_from_return_pos.py"
+  },
+  {
+    "name": "generators_yield_from_return_neg",
+    "group": "generators",
+    "want": 0,
+    "reason": "yield-from expression evaluates to child return, not yielded elements",
+    "file": "runtime/generators_yield_from_return_neg.py"
+  },
+  {
+    "name": "alias_callee_survivor_pos",
+    "group": "alias",
+    "want": 1,
+    "reason": "callee surviving alias retains identity of original argument",
+    "file": "runtime/alias_callee_survivor_pos.py"
+  },
+  {
+    "name": "alias_callee_survivor_neg",
+    "group": "alias",
+    "want": 0,
+    "reason": "callee surviving alias retains identity of original argument",
+    "file": "runtime/alias_callee_survivor_neg.py"
+  },
+  {
+    "name": "containers_ordinary_repeat_pos",
+    "group": "containers",
+    "want": 1,
+    "reason": "zero repetition produces an empty list; count one preserves element",
+    "file": "runtime/containers_ordinary_repeat_pos.py"
+  },
+  {
+    "name": "generators_body_deferred_pos",
+    "group": "generators",
+    "want": 1,
+    "reason": "generator body executes only when advanced, not created/closed before first iteration",
+    "file": "runtime/generators_body_deferred_pos.py"
+  },
+  {
+    "name": "containers_ordinary_repeat_neg",
+    "group": "containers",
+    "want": 0,
+    "reason": "zero repetition produces an empty list; count one preserves element",
+    "file": "runtime/containers_ordinary_repeat_neg.py"
+  },
+  {
+    "name": "generators_body_deferred_neg",
+    "group": "generators",
+    "want": 0,
+    "reason": "generator body executes only when advanced, not created/closed before first iteration",
+    "file": "runtime/generators_body_deferred_neg.py"
+  }
+]

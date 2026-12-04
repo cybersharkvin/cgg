@@ -1,0 +1,61 @@
+cgg: 6231 unresolved call(s) across 52 module(s) — largest: (unattributed) (5780) tree_sitter::Node (146) cgg_core::graph::Graph (55) … [full list in the audit log]
+cgg: --since origin/main: 17 file(s) changed, 285 callable seed(s), 10 unmatched file(s)
+cgg: ROLLED UP to `module` — 349 callable(s) -> 17 group node(s), 1448 edge(s) -> 24 (902 est. tokens)
+cgg: 18 files, 18 analyzed, 0 skipped; 592 callables, 1963 edges (287 cross-file), 1606 unresolved, 1452 stdlib, 4625 external (84.3 ms)
+
+framework coverage
+  recognised     cargo-test (test, 80 entries)
+                 ffi-export (ffi, 27 entries)
+                 rust-std-traits (lifecycle, 7 entries)
+  seen, no rules clap — found in 2 file(s), entries NOT enumerated
+                   cgg has no entry rules for clap; with the derive API the
+                   entry is `Cli::parse()` on a #[derive(Parser)] struct,
+                   after which the per-subcommand handlers are dispatched by a
+                   `match` on the #[command(subcommand)] enum — read those
+                   match arms to enumerate the CLI entry points. With the
+                   builder API it is `Command::new(..).subcommand(..)`
+                   followed by `matches.subcommand_matches("name")` or a match
+                   on `subcommand()`, where the subcommand is named by STRING
+                   and so links to nothing. Either way, start at main and
+                   follow the value returned by parse()/get_matches().
+                 rust-runtime — found in 16 file(s), entries NOT enumerated
+                   Rust starts work through closures that cgg's Rust plugin
+                   cannot bind: it records a value reference only for a bare
+                   `identifier` / `scoped_identifier` / `&identifier`
+                   argument, so `std::thread::spawn(|| { … })`,
+                   `rayon::spawn`, `std::panic::set_hook(Box::new(|info| { …
+                   }))`, `ctrlc::set_handler(|| { … })`, `libc::atexit` and
+                   any callback stored as a `Box<dyn Fn>` field have no
+                   callable node for their body at all — that code runs on
+                   another thread, at panic, or at Ctrl-C with nothing
+                   pointing at it. Trait methods reached through `dyn Trait`
+                   objects and through generic monomorphisation likewise have
+                   no textual call site; run cgg with --dynamic-dispatch to
+                   add trait-declaration-to-impl edges for those. Inspect
+                   every closure passed to spawn / set_hook / set_handler /
+                   atexit and every `Box<dyn Trait>` you construct, and treat
+                   those bodies as roots.
+                 serde — found in 4 file(s), entries NOT enumerated
+                   serde names helper functions by STRING inside an attribute
+                   that sits on a struct FIELD, not on a callable:
+                   #[serde(deserialize_with = "path::fn")], serialize_with,
+                   default = "fn", skip_serializing_if = "fn", with = "module"
+                   and getter = "fn". cgg draws no edge from a field
+                   attribute, so every one of those helper functions — and
+                   any module written solely to hold them — has no caller in
+                   the graph while being called on every (de)serialization;
+                   the dead-code report records the attribute as a
+                   `name-collides-with-screened-site:attribute-string` reason
+                   and keeps such a finding out of the high band, but it is
+                   still listed. The derive macros compound it: the generated
+                   Serialize/Deserialize impls are code cgg never sees, and
+                   they are the only callers of hand-written `impl Visitor`
+                   methods (visit_str, visit_map, visit_seq, expecting) and of
+                   manual serialize/deserialize impls. Grep for `_with = "`,
+                   `default = "`, `skip_serializing_if = "` and `getter = "`
+                   and treat the paths they name, plus every `impl Visitor`,
+                   as roots.
+
+  Entry-node coverage is PARTIAL. Handlers of the frameworks listed under
+  "seen, no rules" are not represented and will still appear unreferenced.
+cgg: framework entries: 107 node(s) minted, 7 root-marked only — INFERRED, not observed

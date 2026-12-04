@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "id": "r",
+      "sources": [
+        "source$@return"
+      ],
+      "sinks": [
+        "sink$@#0"
+      ]
+    }
+  ]
+}

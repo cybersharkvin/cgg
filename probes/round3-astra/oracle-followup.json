@@ -1,0 +1,219 @@
+[
+  {
+    "name": "finally_returned_closure_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "finally_returned_closure_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_task_callable_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_task_callable_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_task_typed_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "async_task_typed_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_returned_default_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_returned_default_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_callback_depth_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "['__ASTRA_TAINT__']",
+      "['__ASTRA_TAINT__']"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_callback_depth_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "['']",
+      "['']"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_setter_after_capture_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "closure_setter_after_capture_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_yield_from_return_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_yield_from_return_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_callee_survivor_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "alias_callee_survivor_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "",
+      ""
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_ordinary_repeat_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "['__ASTRA_TAINT__']",
+      "['__ASTRA_TAINT__']"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_body_deferred_pos",
+    "expected": true,
+    "observed": true,
+    "observations": [
+      "__ASTRA_TAINT__",
+      "__ASTRA_TAINT__"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "containers_ordinary_repeat_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [
+      "[]",
+      "[]"
+    ],
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "generators_body_deferred_neg",
+    "expected": false,
+    "observed": false,
+    "observations": [],
+    "errors": [],
+    "pass": true
+  }
+]

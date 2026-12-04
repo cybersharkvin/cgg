@@ -1,0 +1,620 @@
+[
+  {
+    "name": "control_if_all_branches_return_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_try_else_skipped_by_return_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_finally_raise_overrides_return_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_nested_finally_inner_source_outer_clean_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_nested_finally_outer_source_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "control_finally_break_assignment_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "control_finally_break_clean_override_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_finally_continue_assignment_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "control_finally_continue_clean_override_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_finally_return_overrides_break_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_return_inside_with_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_return_inside_with_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "control_while_true_break_skips_else_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "control_re_raise_preserves_exception_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "control_exception_explicit_cause_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "control_exception_new_payload_with_cause_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "control_raise_from_finally_to_outer_handler_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "control_loop_needs_three_passes_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "control_loop_needs_four_passes_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "control_finally_alias_write_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_three_names_write_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_three_names_middle_rebind_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "alias_three_names_root_rebind_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "alias_diverging_branch_write_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_loop_created_alias_write_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_same_alias_both_branches_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_delete_original_keeps_alias_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "alias_delete_alias_then_rebind_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "alias_delete_original_then_mutate_alias_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "alias_callee_rebinds_parameter_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "alias_callee_rebind_preserves_original_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "alias_callee_mutates_without_rebind_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_nonlocal_rhs_alias_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_nonlocal_alias_write_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_finally_break_alias_write_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "closure_def_late_binding_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "closure_def_late_clean_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "closure_loop_closure_after_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "closure_loop_closure_clean_after_break_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "closure_higher_order_same_frame_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "closure_higher_order_same_frame_clean_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "closure_returned_snapshot_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "closure_returned_snapshot_clean_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "closure_lambda_default_definition_time_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "closure_def_default_definition_time_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "async_awaited_direct_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_unawaited_internal_sink_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "async_awaited_internal_sink_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_unawaited_mutation_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "async_known_helper_awaits_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_known_helper_ignores_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "async_known_helper_returns_coroutine_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "async_known_helper_double_await_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_awaited_callable_result_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_awaited_typed_result_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "async_async_generator_unconsumed_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "async_async_generator_iteration_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_unknown_gather_awaited_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_unknown_gather_unawaited_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "async_unknown_create_task_awaited_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_async_with_exit_sink_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "ports_splat_into_method_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "ports_unknown_splat_before_trailing_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "ports_known_splat_before_trailing_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "ports_kwargs_forward_to_named_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "ports_kwargs_merge_with_explicit_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "ports_kwargs_into_method_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "ports_two_splats_second_tainted_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "ports_two_dsplats_second_tainted_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "ports_splat_self_receiver_clean_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "ports_kwargs_return_then_read_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "class_instance_attribute_shadows_tainted_class_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "class_subclass_attribute_shadows_base_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "class_subclass_reads_tainted_base_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "class_instance_attribute_shadows_clean_class_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "class_delete_instance_reveals_class_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "class_instance_write_does_not_write_class_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "container_repeat_multiplier_not_element_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "container_repeat_then_overwrite_every_index_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "container_empty_splat_then_overwrite_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "container_empty_splat_then_source_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "container_offset_splat_copy_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "container_offset_splat_overwrite_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "container_repeat_nested_element_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "container_dict_repeated_literal_override_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "container_dict_override_clears_nested_neg",
+    "want": 0,
+    "findings": 1,
+    "passed": false
+  },
+  {
+    "name": "walrus_nested_comprehension_walrus_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "walrus_comprehension_filter_walrus_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "walrus_walrus_rebinds_alias_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "walrus_walrus_then_closure_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "walrus_walrus_enclosing_function_scope_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "walrus_dict_comprehension_value_walrus_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_global_rhs_alias_mutation_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_global_alias_mutation_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "alias_global_alias_rebind_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "alias_nonlocal_alias_rebind_neg",
+    "want": 0,
+    "findings": 0,
+    "passed": true
+  },
+  {
+    "name": "async_unknown_function_awaited_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "async_async_with_exit_mutation_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "closure_loop_higher_order_closure_pos",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "caps_thread_args_seventeenth_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "caps_namedtuple_seventeenth_index_pos",
+    "want": 1,
+    "findings": 0,
+    "passed": false
+  },
+  {
+    "name": "caps_five_annotation_types_are_counted",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  },
+  {
+    "name": "caps_fifth_unknown_callback_is_counted",
+    "want": 1,
+    "findings": 1,
+    "passed": true
+  }
+]

@@ -1,0 +1,19 @@
+flowchart LR
+  N0["cgg::analyze_in_pool"]
+  N1["cgg::taint::engine::take_cap_events"]
+  N2["cgg::taint::engine::RuleSet::load"]
+  N3["cgg::taint::engine::RuleSet::is_sink_callable"]
+  N4["cgg::taint::engine::run"]
+  N5["cgg::taint::analyze"]
+  N6["cgg::taint::collect_functions"]
+  N7["cgg::taint::edge_index"]
+  N8["cgg::taint::augment_dynamic_edges"]
+  N5 --> N6
+  N5 --> N7
+  N5 --> N8
+  N6 -->|3x| N6
+  N0 --> N5
+  N5 -->|2x| N1
+  N5 --> N2
+  N5 --> N3
+  N5 --> N4

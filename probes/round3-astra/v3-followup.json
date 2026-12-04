@@ -1,0 +1,1649 @@
+{
+  "binary": "<scratch>/cgg-pr-target-v3/release/cgg",
+  "groups": {
+    "finally": [
+      0,
+      2
+    ],
+    "async": [
+      3,
+      4
+    ],
+    "closure": [
+      4,
+      6
+    ],
+    "generators": [
+      2,
+      4
+    ],
+    "alias": [
+      0,
+      2
+    ],
+    "containers": [
+      1,
+      2
+    ]
+  },
+  "rows": [
+    {
+      "name": "finally_returned_closure_pos",
+      "group": "finally",
+      "want": 1,
+      "reason": "finally changes a cell retained by the returned closure",
+      "file": "runtime/finally_returned_closure_pos.py",
+      "seconds": 0.008878250140696764,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "finally_returned_closure_neg",
+      "group": "finally",
+      "want": 0,
+      "reason": "finally changes a cell retained by the returned closure",
+      "file": "runtime/finally_returned_closure_neg.py",
+      "seconds": 0.008467250037938356,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "finally_returned_closure_neg.entry",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+            "line": 10,
+            "trace": [
+              {
+                "callable": "finally_returned_closure_neg.make",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+                "line": 5,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "finally_returned_closure_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+                "line": 9,
+                "operation": "received return from finally_returned_closure_neg.make"
+              },
+              {
+                "callable": "finally_returned_closure_neg.entry.<lambda>",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+                "line": 6,
+                "operation": "returned tainted value"
+              },
+              {
+                "callable": "finally_returned_closure_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+                "line": 10,
+                "operation": "received return from finally_returned_closure_neg.entry.<lambda>"
+              },
+              {
+                "callable": "finally_returned_closure_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/finally_returned_closure_neg.py",
+                "line": 10,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "async_task_callable_pos",
+      "group": "async",
+      "want": 1,
+      "reason": "awaiting create_task returns a callable, not only its taint",
+      "file": "runtime/async_task_callable_pos.py",
+      "seconds": 0.00873104203492403,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "async_task_callable_pos.entry",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_pos.py",
+            "line": 8,
+            "trace": [
+              {
+                "callable": "async_task_callable_pos.entry.<lambda>",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_pos.py",
+                "line": 5,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "async_task_callable_pos.entry.<lambda>",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_pos.py",
+                "line": 5,
+                "operation": "returned tainted value"
+              },
+              {
+                "callable": "async_task_callable_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_pos.py",
+                "line": 7,
+                "operation": "received return from async_task_callable_pos.entry.<lambda>"
+              },
+              {
+                "callable": "async_task_callable_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_pos.py",
+                "line": 8,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "async_task_callable_neg",
+      "group": "async",
+      "want": 0,
+      "reason": "awaiting create_task returns a callable, not only its taint",
+      "file": "runtime/async_task_callable_neg.py",
+      "seconds": 0.0084174161311239,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/async_task_callable_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 0,
+        "parsed_files": 1,
+        "iterations": 0,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 0,
+          "parsed_files": 1,
+          "iterations": 0,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "async_task_typed_pos",
+      "group": "async",
+      "want": 1,
+      "reason": "awaiting create_task preserves class identity for method dispatch",
+      "file": "runtime/async_task_typed_pos.py",
+      "seconds": 0.007697958033531904,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/async_task_typed_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 5,
+        "sliced_callables": 5,
+        "parsed_files": 1,
+        "iterations": 5,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 2,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 1,
+        "inferred_dispatch_edges": 1
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 2,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 1,
+          "inferred_dispatch_edges": 1
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "async_task_typed_neg",
+      "group": "async",
+      "want": 0,
+      "reason": "awaiting create_task preserves class identity for method dispatch",
+      "file": "runtime/async_task_typed_neg.py",
+      "seconds": 0.007903958903625607,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/async_task_typed_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 5,
+        "sliced_callables": 0,
+        "parsed_files": 1,
+        "iterations": 0,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 1,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 1,
+        "inferred_dispatch_edges": 1
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 0,
+          "parsed_files": 1,
+          "iterations": 0,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 1,
+          "inferred_dispatch_edges": 1
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "closure_returned_default_pos",
+      "group": "closure",
+      "want": 1,
+      "reason": "returned default is substituted from concrete caller argument",
+      "file": "runtime/closure_returned_default_pos.py",
+      "seconds": 0.008352624950930476,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 5,
+        "sliced_callables": 5,
+        "parsed_files": 1,
+        "iterations": 5,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "closure_returned_default_pos.entry",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+            "line": 9,
+            "trace": [
+              {
+                "callable": "closure_returned_default_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+                "line": 8,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "closure_returned_default_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+                "line": 8,
+                "operation": "passed to closure_returned_default_pos.make parameter #0"
+              },
+              {
+                "callable": "closure_returned_default_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+                "line": 8,
+                "operation": "received return from closure_returned_default_pos.make"
+              },
+              {
+                "callable": "closure_returned_default_pos.make.get",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+                "line": 5,
+                "operation": "returned tainted value"
+              },
+              {
+                "callable": "closure_returned_default_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+                "line": 9,
+                "operation": "received return from closure_returned_default_pos.make.get"
+              },
+              {
+                "callable": "closure_returned_default_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_pos.py",
+                "line": 9,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "closure_returned_default_neg",
+      "group": "closure",
+      "want": 0,
+      "reason": "returned default is substituted from concrete caller argument",
+      "file": "runtime/closure_returned_default_neg.py",
+      "seconds": 0.008204417070373893,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/closure_returned_default_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 5,
+        "sliced_callables": 0,
+        "parsed_files": 1,
+        "iterations": 0,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 0,
+          "parsed_files": 1,
+          "iterations": 0,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "closure_callback_depth_pos",
+      "group": "closure",
+      "want": 1,
+      "reason": "map callback inside third inline frame reads captured source",
+      "file": "runtime/closure_callback_depth_pos.py",
+      "seconds": 0.008310458157211542,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/closure_callback_depth_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 7,
+        "sliced_callables": 7,
+        "parsed_files": 1,
+        "iterations": 7,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 4,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 7,
+          "sliced_callables": 7,
+          "parsed_files": 1,
+          "iterations": 7,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 4,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "closure_callback_depth_neg",
+      "group": "closure",
+      "want": 0,
+      "reason": "map callback inside third inline frame reads captured source",
+      "file": "runtime/closure_callback_depth_neg.py",
+      "seconds": 0.007478332845494151,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/closure_callback_depth_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 7,
+        "sliced_callables": 0,
+        "parsed_files": 1,
+        "iterations": 0,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 4,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 7,
+          "sliced_callables": 0,
+          "parsed_files": 1,
+          "iterations": 0,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 4,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "closure_setter_after_capture_pos",
+      "group": "closure",
+      "want": 1,
+      "reason": "callbacks share the same nonlocal cell after caller snapshot",
+      "file": "runtime/closure_setter_after_capture_pos.py",
+      "seconds": 0.007764082867652178,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/closure_setter_after_capture_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 6,
+        "sliced_callables": 6,
+        "parsed_files": 1,
+        "iterations": 6,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 1,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 6,
+          "sliced_callables": 6,
+          "parsed_files": 1,
+          "iterations": 6,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "closure_setter_after_capture_neg",
+      "group": "closure",
+      "want": 0,
+      "reason": "callbacks share the same nonlocal cell after caller snapshot",
+      "file": "runtime/closure_setter_after_capture_neg.py",
+      "seconds": 0.007834624964743853,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/closure_setter_after_capture_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 6,
+        "sliced_callables": 6,
+        "parsed_files": 1,
+        "iterations": 6,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 1,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 6,
+          "sliced_callables": 6,
+          "parsed_files": 1,
+          "iterations": 6,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "generators_yield_from_return_pos",
+      "group": "generators",
+      "want": 1,
+      "reason": "yield-from expression evaluates to child return, not yielded elements",
+      "file": "runtime/generators_yield_from_return_pos.py",
+      "seconds": 0.008494875160977244,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/generators_yield_from_return_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 5,
+        "sliced_callables": 5,
+        "parsed_files": 1,
+        "iterations": 5,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 1,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "generators_yield_from_return_neg",
+      "group": "generators",
+      "want": 0,
+      "reason": "yield-from expression evaluates to child return, not yielded elements",
+      "file": "runtime/generators_yield_from_return_neg.py",
+      "seconds": 0.007838916964828968,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/generators_yield_from_return_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 5,
+        "sliced_callables": 5,
+        "parsed_files": 1,
+        "iterations": 5,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "alias_callee_survivor_pos",
+      "group": "alias",
+      "want": 1,
+      "reason": "callee surviving alias retains identity of original argument",
+      "file": "runtime/alias_callee_survivor_pos.py",
+      "seconds": 0.007636375026777387,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/alias_callee_survivor_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 0,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "alias_callee_survivor_neg",
+      "group": "alias",
+      "want": 0,
+      "reason": "callee surviving alias retains identity of original argument",
+      "file": "runtime/alias_callee_survivor_neg.py",
+      "seconds": 0.00778158288449049,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/alias_callee_survivor_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "alias_callee_survivor_neg.entry",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/alias_callee_survivor_neg.py",
+            "line": 11,
+            "trace": [
+              {
+                "callable": "alias_callee_survivor_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/alias_callee_survivor_neg.py",
+                "line": 9,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "alias_callee_survivor_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/alias_callee_survivor_neg.py",
+                "line": 11,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "containers_ordinary_repeat_pos",
+      "group": "containers",
+      "want": 1,
+      "reason": "zero repetition produces an empty list; count one preserves element",
+      "file": "runtime/containers_ordinary_repeat_pos.py",
+      "seconds": 0.007496875012293458,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 3,
+        "sliced_callables": 3,
+        "parsed_files": 1,
+        "iterations": 3,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "containers_ordinary_repeat_pos.entry",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_pos.py",
+            "line": 4,
+            "trace": [
+              {
+                "callable": "containers_ordinary_repeat_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_pos.py",
+                "line": 4,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "containers_ordinary_repeat_pos.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_pos.py",
+                "line": 4,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "generators_body_deferred_pos",
+      "group": "generators",
+      "want": 1,
+      "reason": "generator body executes only when advanced, not created/closed before first iteration",
+      "file": "runtime/generators_body_deferred_pos.py",
+      "seconds": 0.008360707899555564,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_pos.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "generators_body_deferred_pos.gen",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_pos.py",
+            "line": 5,
+            "trace": [
+              {
+                "callable": "generators_body_deferred_pos.gen",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_pos.py",
+                "line": 5,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "generators_body_deferred_pos.gen",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_pos.py",
+                "line": 5,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "containers_ordinary_repeat_neg",
+      "group": "containers",
+      "want": 0,
+      "reason": "zero repetition produces an empty list; count one preserves element",
+      "file": "runtime/containers_ordinary_repeat_neg.py",
+      "seconds": 0.00812741694971919,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 3,
+        "sliced_callables": 3,
+        "parsed_files": 1,
+        "iterations": 3,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "containers_ordinary_repeat_neg.entry",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_neg.py",
+            "line": 4,
+            "trace": [
+              {
+                "callable": "containers_ordinary_repeat_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_neg.py",
+                "line": 4,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "containers_ordinary_repeat_neg.entry",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/containers_ordinary_repeat_neg.py",
+                "line": 4,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    },
+    {
+      "name": "generators_body_deferred_neg",
+      "group": "generators",
+      "want": 0,
+      "reason": "generator body executes only when advanced, not created/closed before first iteration",
+      "file": "runtime/generators_body_deferred_neg.py",
+      "seconds": 0.00833949982188642,
+      "exit": 0,
+      "stderr": "",
+      "command": [
+        "<scratch>/cgg-pr-target-v3/release/cgg",
+        "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_neg.py",
+        "--lang",
+        "python",
+        "--jobs",
+        "1",
+        "--taint-source",
+        "(^|\\.)source$@return",
+        "--taint-sink",
+        "sink$@#0",
+        "--taint-format",
+        "json",
+        "--no-graph",
+        "-q"
+      ],
+      "findings": 1,
+      "stats": {
+        "python_callables": 4,
+        "sliced_callables": 4,
+        "parsed_files": 1,
+        "iterations": 4,
+        "converged": true,
+        "registrar_specs": 0,
+        "registered_callables": 0,
+        "registry_returning_callables": 0,
+        "propagated_registry_aliases": 0,
+        "inferred_registry_edges": 0,
+        "inferred_method_edges": 0,
+        "inferred_dispatch_edges": 0
+      },
+      "report": {
+        "schema": "cgg.taint.v1",
+        "language": "python",
+        "findings": [
+          {
+            "rule": "default",
+            "source": "(^|\\.)source$@return",
+            "sink": "sink$@#0",
+            "callable": "generators_body_deferred_neg.gen",
+            "path": "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_neg.py",
+            "line": 5,
+            "trace": [
+              {
+                "callable": "generators_body_deferred_neg.gen",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_neg.py",
+                "line": 5,
+                "operation": "source call (^|\\.)source$@return"
+              },
+              {
+                "callable": "generators_body_deferred_neg.gen",
+                "path": "<scratch>/pysa-bench/astra-probes/runtime/generators_body_deferred_neg.py",
+                "line": 5,
+                "operation": "reached sink sink$@#0"
+              }
+            ]
+          }
+        ],
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        },
+        "limitations": [
+          "Python only in cgg.taint.v1",
+          "control-flow reachability is not path-sensitive",
+          "access paths are bounded to three segments and widen beyond that depth",
+          "unknown external calls conservatively propagate argument taint to their return",
+          "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+          "closures, decorators and higher-order calls are inlined at most three levels deep"
+        ]
+      },
+      "pass": false
+    }
+  ]
+}

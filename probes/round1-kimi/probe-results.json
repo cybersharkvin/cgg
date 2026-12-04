@@ -1,0 +1,3924 @@
+[
+  {
+    "name": "branch_if_join_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0073,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "branch_if_join_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/branch_if_join_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "branch_if_join_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/branch_if_join_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "branch_if_join_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/branch_if_join_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "branch_else_join_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "branch_else_join_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/branch_else_join_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "branch_else_join_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/branch_else_join_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "branch_else_join_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/branch_else_join_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "branch_both_clean_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "branch_post_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "branch_same_branch_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "conditional_expr_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "conditional_expr_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/conditional_expr_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "conditional_expr_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/conditional_expr_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "conditional_expr_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/conditional_expr_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "bool_short_circuit_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "bool_short_circuit_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/bool_short_circuit_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "bool_short_circuit_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/bool_short_circuit_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "bool_short_circuit_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/bool_short_circuit_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "loop_for_iterable_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_for_iterable_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_for_iterable_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "loop_for_iterable_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_for_iterable_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_for_iterable_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_for_iterable_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "loop_for_assignment_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_for_assignment_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_for_assignment_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "loop_for_assignment_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_for_assignment_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_for_assignment_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_for_assignment_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "loop_while_assignment_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_while_assignment_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_while_assignment_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "loop_while_assignment_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_while_assignment_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_while_assignment_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_while_assignment_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "loop_post_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "loop_same_iteration_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "loop_for_else_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0062,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_for_else_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_for_else_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "loop_for_else_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_for_else_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_for_else_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_for_else_pos.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "loop_while_else_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_while_else_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_while_else_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "loop_while_else_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_while_else_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_while_else_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_while_else_pos.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "loop_augmented_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "loop_augmented_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/loop_augmented_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "loop_augmented_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_augmented_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "loop_augmented_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/loop_augmented_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exception_try_to_handler_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "exception_try_to_handler_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/exception_try_to_handler_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "exception_try_to_handler_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_try_to_handler_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "exception_try_to_handler_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_try_to_handler_pos.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exception_source_in_handler_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "exception_source_in_handler_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/exception_source_in_handler_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "exception_source_in_handler_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_source_in_handler_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "exception_source_in_handler_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_source_in_handler_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exception_finally_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "exception_finally_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/exception_finally_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "exception_finally_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_finally_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "exception_finally_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_finally_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exception_else_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "exception_else_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/exception_else_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "exception_else_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_else_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "exception_else_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_else_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exception_overwrite_in_handler_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "exception_after_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "exception_return_finally_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0071,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "exception_return_finally_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/exception_return_finally_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "exception_return_finally_pos.helper",
+          "path": "/tmp/kimi-review/probes/suite/exception_return_finally_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "exception_return_finally_pos.helper",
+          "path": "/tmp/kimi-review/probes/suite/exception_return_finally_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "exception_return_finally_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_return_finally_pos.py",
+          "line": 17,
+          "operation": "received return from exception_return_finally_pos.helper"
+        },
+        {
+          "callable": "exception_return_finally_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/exception_return_finally_pos.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alias_local_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "alias_local_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/alias_local_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "alias_local_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_local_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "alias_local_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_local_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alias_list_element_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "alias_dict_element_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "alias_attribute_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "alias_parameter_mutation_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "alias_tuple_unpack_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "alias_tuple_unpack_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/alias_tuple_unpack_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "alias_tuple_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_tuple_unpack_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "alias_tuple_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_tuple_unpack_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alias_star_unpack_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "alias_star_unpack_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/alias_star_unpack_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "alias_star_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_star_unpack_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "alias_star_unpack_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_star_unpack_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alias_chained_assignment_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "alias_chained_assignment_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/alias_chained_assignment_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "alias_chained_assignment_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_chained_assignment_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "alias_chained_assignment_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/alias_chained_assignment_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_list_append_pop_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_list_append_pop_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_list_append_pop_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_list_append_pop_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_append_pop_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_list_append_pop_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_append_pop_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_list_extend_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_list_extend_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_list_extend_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_list_extend_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_extend_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_list_extend_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_extend_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_list_insert_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_list_insert_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_list_insert_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_list_insert_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_insert_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_list_insert_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_insert_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_list_iadd_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_list_iadd_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_list_iadd_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_list_iadd_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_iadd_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_list_iadd_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_list_iadd_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_list_imul_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "container_dict_update_get_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_update_get_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_update_get_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_dict_update_get_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_update_get_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_update_get_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_update_get_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_setdefault_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0077,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_setdefault_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_setdefault_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_dict_setdefault_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_setdefault_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_setdefault_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_setdefault_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_or_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_or_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_or_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "container_dict_or_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_or_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_or_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_or_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_ior_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_ior_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_ior_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_dict_ior_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_ior_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_ior_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_ior_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_values_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_values_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_values_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_dict_values_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_values_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_values_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_values_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_items_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0072,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_items_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_items_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_dict_items_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_items_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_items_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_items_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_keys_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_keys_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_keys_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "container_dict_keys_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_keys_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_keys_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_keys_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_get_default_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_get_default_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_get_default_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "container_dict_get_default_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_get_default_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_get_default_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_get_default_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_dict_pop_default_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_dict_pop_default_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_dict_pop_default_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "container_dict_pop_default_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_pop_default_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_dict_pop_default_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_dict_pop_default_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_nested_list_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_nested_list_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_nested_list_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "container_nested_list_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_nested_list_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_nested_list_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_nested_list_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_tuple_index_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "container_tuple_index_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/container_tuple_index_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "container_tuple_index_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_tuple_index_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "container_tuple_index_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/container_tuple_index_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "container_sibling_key_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "container_sibling_index_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "container_key_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "container_list_index_overwrite_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0061,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "class_instance_attribute_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_instance_attribute_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+      "line": 19,
+      "trace": [
+        {
+          "callable": "class_instance_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 18,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_instance_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 18,
+          "operation": "passed to class_instance_attribute_pos.Box.set parameter #1"
+        },
+        {
+          "callable": "class_instance_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 18,
+          "operation": "mutated receiver through class_instance_attribute_pos.Box.set"
+        },
+        {
+          "callable": "class_instance_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 19,
+          "operation": "passed to class_instance_attribute_pos.Box.get parameter #0"
+        },
+        {
+          "callable": "class_instance_attribute_pos.Box.get",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 15,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_instance_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 19,
+          "operation": "received return from class_instance_attribute_pos.Box.get"
+        },
+        {
+          "callable": "class_instance_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_instance_attribute_pos.py",
+          "line": 19,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_class_attribute_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_class_attribute_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_class_attribute_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "class_class_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_class_attribute_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_class_attribute_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_class_attribute_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_inherited_getter_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_inherited_getter_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_inherited_getter_pos.py",
+      "line": 19,
+      "trace": [
+        {
+          "callable": "class_inherited_getter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_inherited_getter_pos.py",
+          "line": 18,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_inherited_getter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_inherited_getter_pos.py",
+          "line": 19,
+          "operation": "passed to class_inherited_getter_pos.Base.get parameter #0"
+        },
+        {
+          "callable": "class_inherited_getter_pos.Base.get",
+          "path": "/tmp/kimi-review/probes/suite/class_inherited_getter_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_inherited_getter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_inherited_getter_pos.py",
+          "line": 19,
+          "operation": "received return from class_inherited_getter_pos.Base.get"
+        },
+        {
+          "callable": "class_inherited_getter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_inherited_getter_pos.py",
+          "line": 19,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_super_call_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_super_call_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "class_super_call_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 18,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_super_call_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 18,
+          "operation": "passed to class_super_call_pos.Child.identity parameter #1"
+        },
+        {
+          "callable": "class_super_call_pos.Child.identity",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 16,
+          "operation": "passed to class_super_call_pos.Base.identity parameter #1"
+        },
+        {
+          "callable": "class_super_call_pos.Base.identity",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_super_call_pos.Child.identity",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 16,
+          "operation": "received return from class_super_call_pos.Base.identity"
+        },
+        {
+          "callable": "class_super_call_pos.Child.identity",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 16,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_super_call_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 18,
+          "operation": "received return from class_super_call_pos.Child.identity"
+        },
+        {
+          "callable": "class_super_call_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_super_call_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_override_return_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_override_return_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_override_return_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "class_override_return_pos.Child.get",
+          "path": "/tmp/kimi-review/probes/suite/class_override_return_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_override_return_pos.Child.get",
+          "path": "/tmp/kimi-review/probes/suite/class_override_return_pos.py",
+          "line": 16,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_override_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_override_return_pos.py",
+          "line": 18,
+          "operation": "received return from class_override_return_pos.Child.get"
+        },
+        {
+          "callable": "class_override_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_override_return_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_staticmethod_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_staticmethod_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_staticmethod_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "class_staticmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_staticmethod_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_staticmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_staticmethod_pos.py",
+          "line": 16,
+          "operation": "passed to class_staticmethod_pos.C.identity parameter #0"
+        },
+        {
+          "callable": "class_staticmethod_pos.C.identity",
+          "path": "/tmp/kimi-review/probes/suite/class_staticmethod_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_staticmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_staticmethod_pos.py",
+          "line": 16,
+          "operation": "received return from class_staticmethod_pos.C.identity"
+        },
+        {
+          "callable": "class_staticmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_staticmethod_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_classmethod_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_classmethod_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_classmethod_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "class_classmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_classmethod_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_classmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_classmethod_pos.py",
+          "line": 16,
+          "operation": "passed to class_classmethod_pos.C.identity parameter #1"
+        },
+        {
+          "callable": "class_classmethod_pos.C.identity",
+          "path": "/tmp/kimi-review/probes/suite/class_classmethod_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_classmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_classmethod_pos.py",
+          "line": 16,
+          "operation": "received return from class_classmethod_pos.C.identity"
+        },
+        {
+          "callable": "class_classmethod_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_classmethod_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_property_setter_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_property_setter_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+      "line": 21,
+      "trace": [
+        {
+          "callable": "class_property_setter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 20,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_property_setter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 20,
+          "operation": "passed to class_property_setter_pos.Box.value parameter #1"
+        },
+        {
+          "callable": "class_property_setter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 20,
+          "operation": "mutated receiver through class_property_setter_pos.Box.value"
+        },
+        {
+          "callable": "class_property_setter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 21,
+          "operation": "passed to class_property_setter_pos.Box.value parameter #0"
+        },
+        {
+          "callable": "class_property_setter_pos.Box.value",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_property_setter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 21,
+          "operation": "received return from class_property_setter_pos.Box.value"
+        },
+        {
+          "callable": "class_property_setter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_property_setter_pos.py",
+          "line": 21,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "class_dunder_str_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "class_dunder_str_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "class_dunder_str_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 17,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "class_dunder_str_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 17,
+          "operation": "passed to class_dunder_str_pos.Box.__init__ parameter #1"
+        },
+        {
+          "callable": "class_dunder_str_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 17,
+          "operation": "mutated receiver through class_dunder_str_pos.Box.__init__"
+        },
+        {
+          "callable": "class_dunder_str_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 17,
+          "operation": "passed to class_dunder_str_pos.Box.__str__ parameter #0"
+        },
+        {
+          "callable": "class_dunder_str_pos.Box.__str__",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 15,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "class_dunder_str_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 17,
+          "operation": "received return from class_dunder_str_pos.Box.__str__"
+        },
+        {
+          "callable": "class_dunder_str_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/class_dunder_str_pos.py",
+          "line": 17,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "closure_capture_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_capture_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_capture_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "closure_capture_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_capture_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_capture_pos.main.inner",
+          "path": "/tmp/kimi-review/probes/suite/closure_capture_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_capture_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_capture_pos.py",
+          "line": 15,
+          "operation": "received return from closure_capture_pos.main.inner"
+        },
+        {
+          "callable": "closure_capture_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_capture_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "closure_returned_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_returned_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "closure_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+          "line": 16,
+          "operation": "passed to closure_returned_pos.outer parameter #0"
+        },
+        {
+          "callable": "closure_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+          "line": 16,
+          "operation": "received return from closure_returned_pos.outer"
+        },
+        {
+          "callable": "closure_returned_pos.outer.inner",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+          "line": 16,
+          "operation": "received return from closure_returned_pos.outer.inner"
+        },
+        {
+          "callable": "closure_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_returned_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "closure_nonlocal_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0069,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_nonlocal_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+      "line": 21,
+      "trace": [
+        {
+          "callable": "closure_nonlocal_pos.outer.set_value",
+          "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_nonlocal_pos.outer.get_value",
+          "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+          "line": 17,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_nonlocal_pos.outer",
+          "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+          "line": 19,
+          "operation": "received return from closure_nonlocal_pos.outer.get_value"
+        },
+        {
+          "callable": "closure_nonlocal_pos.outer",
+          "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+          "line": 19,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_nonlocal_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+          "line": 21,
+          "operation": "received return from closure_nonlocal_pos.outer"
+        },
+        {
+          "callable": "closure_nonlocal_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_nonlocal_pos.py",
+          "line": 21,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "closure_late_binding_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "closure_late_binding_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/closure_late_binding_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "closure_late_binding_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_binding_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "closure_late_binding_pos.main.f",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_binding_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "closure_late_binding_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_binding_pos.py",
+          "line": 15,
+          "operation": "received return from closure_late_binding_pos.main.f"
+        },
+        {
+          "callable": "closure_late_binding_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/closure_late_binding_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "decorator_simple_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "decorator_simple_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+      "line": 19,
+      "trace": [
+        {
+          "callable": "decorator_simple_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 19,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "decorator_simple_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 19,
+          "operation": "passed to decorator_simple_pos.deco.wrapper parameter #0"
+        },
+        {
+          "callable": "decorator_simple_pos.deco.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 13,
+          "operation": "passed to decorator_simple_pos.identity2 parameter #0"
+        },
+        {
+          "callable": "decorator_simple_pos.identity2",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 17,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "decorator_simple_pos.deco.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 13,
+          "operation": "received return from decorator_simple_pos.identity2"
+        },
+        {
+          "callable": "decorator_simple_pos.deco.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "decorator_simple_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 19,
+          "operation": "received return from decorator_simple_pos.deco.wrapper"
+        },
+        {
+          "callable": "decorator_simple_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_simple_pos.py",
+          "line": 19,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "decorator_with_arguments_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "decorator_with_arguments_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+      "line": 21,
+      "trace": [
+        {
+          "callable": "decorator_with_arguments_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 21,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 21,
+          "operation": "passed to decorator_with_arguments_pos.deco.apply.wrapper parameter #0"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.deco.apply.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 14,
+          "operation": "passed to decorator_with_arguments_pos.identity2 parameter #0"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.identity2",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 19,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.deco.apply.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 14,
+          "operation": "received return from decorator_with_arguments_pos.identity2"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.deco.apply.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 14,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 21,
+          "operation": "received return from decorator_with_arguments_pos.deco.apply.wrapper"
+        },
+        {
+          "callable": "decorator_with_arguments_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_with_arguments_pos.py",
+          "line": 21,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "decorator_source_return_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "decorator_source_return_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/decorator_source_return_pos.py",
+      "line": 19,
+      "trace": [
+        {
+          "callable": "decorator_source_return_pos.deco.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_source_return_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "decorator_source_return_pos.deco.wrapper",
+          "path": "/tmp/kimi-review/probes/suite/decorator_source_return_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "decorator_source_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_source_return_pos.py",
+          "line": 19,
+          "operation": "received return from decorator_source_return_pos.deco.wrapper"
+        },
+        {
+          "callable": "decorator_source_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/decorator_source_return_pos.py",
+          "line": 19,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "lambda_immediate_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "lambda_immediate_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/lambda_immediate_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "lambda_immediate_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_immediate_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "lambda_immediate_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_immediate_pos.py",
+          "line": 12,
+          "operation": "passed to lambda_immediate_pos.main.<lambda> parameter #0"
+        },
+        {
+          "callable": "lambda_immediate_pos.main.<lambda>",
+          "path": "/tmp/kimi-review/probes/suite/lambda_immediate_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "lambda_immediate_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_immediate_pos.py",
+          "line": 12,
+          "operation": "received return from lambda_immediate_pos.main.<lambda>"
+        },
+        {
+          "callable": "lambda_immediate_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_immediate_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "lambda_returned_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "lambda_returned_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/lambda_returned_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "lambda_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_returned_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "lambda_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_returned_pos.py",
+          "line": 14,
+          "operation": "passed to lambda_returned_pos.main.<lambda> parameter #0"
+        },
+        {
+          "callable": "lambda_returned_pos.main.<lambda>",
+          "path": "/tmp/kimi-review/probes/suite/lambda_returned_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "lambda_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_returned_pos.py",
+          "line": 14,
+          "operation": "received return from lambda_returned_pos.main.<lambda>"
+        },
+        {
+          "callable": "lambda_returned_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/lambda_returned_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_variadic_forward_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "args_variadic_forward_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/args_variadic_forward_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "args_variadic_forward_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_forward_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "args_variadic_forward_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_forward_pos.py",
+          "line": 14,
+          "operation": "passed to args_variadic_forward_pos.forward parameter #0"
+        },
+        {
+          "callable": "args_variadic_forward_pos.forward",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_forward_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "args_variadic_forward_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_forward_pos.py",
+          "line": 14,
+          "operation": "received return from args_variadic_forward_pos.forward"
+        },
+        {
+          "callable": "args_variadic_forward_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_forward_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_variadic_sink_star_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "args_variadic_index_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "args_variadic_index_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/args_variadic_index_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "args_variadic_index_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_index_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "args_variadic_index_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_index_pos.py",
+          "line": 14,
+          "operation": "passed to args_variadic_index_pos.forward parameter #0"
+        },
+        {
+          "callable": "args_variadic_index_pos.forward",
+          "path": "/tmp/kimi-review/probes/suite/args_variadic_index_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_variadic_iteration_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "kwargs_forward_value_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "kwargs_forward_value_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/kwargs_forward_value_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "kwargs_forward_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_forward_value_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "kwargs_forward_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_forward_value_pos.py",
+          "line": 14,
+          "operation": "passed to kwargs_forward_value_pos.forward parameter #0"
+        },
+        {
+          "callable": "kwargs_forward_value_pos.forward",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_forward_value_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "kwargs_forward_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_forward_value_pos.py",
+          "line": 14,
+          "operation": "received return from kwargs_forward_value_pos.forward"
+        },
+        {
+          "callable": "kwargs_forward_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_forward_value_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "kwargs_sink_expansion_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "kwargs_mixed_forward_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "kwargs_mixed_forward_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/kwargs_mixed_forward_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "kwargs_mixed_forward_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_mixed_forward_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "kwargs_mixed_forward_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_mixed_forward_pos.py",
+          "line": 16,
+          "operation": "passed to kwargs_mixed_forward_pos.forward parameter #1"
+        },
+        {
+          "callable": "kwargs_mixed_forward_pos.forward",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_mixed_forward_pos.py",
+          "line": 14,
+          "operation": "passed to kwargs_mixed_forward_pos.target parameter #1"
+        },
+        {
+          "callable": "kwargs_mixed_forward_pos.target",
+          "path": "/tmp/kimi-review/probes/suite/kwargs_mixed_forward_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_keyword_binding_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "args_keyword_binding_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/args_keyword_binding_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "args_keyword_binding_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_keyword_binding_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "args_keyword_binding_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/args_keyword_binding_pos.py",
+          "line": 14,
+          "operation": "passed to args_keyword_binding_pos.target parameter #1"
+        },
+        {
+          "callable": "args_keyword_binding_pos.target",
+          "path": "/tmp/kimi-review/probes/suite/args_keyword_binding_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_default_source_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "args_default_source_pos.target",
+      "path": "/tmp/kimi-review/probes/suite/args_default_source_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "args_default_source_pos.target",
+          "path": "/tmp/kimi-review/probes/suite/args_default_source_pos.py",
+          "line": 11,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "args_default_source_pos.target",
+          "path": "/tmp/kimi-review/probes/suite/args_default_source_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "args_default_clean_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "async_await_source_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_await_source_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/async_await_source_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "async_await_source_pos.asource",
+          "path": "/tmp/kimi-review/probes/suite/async_await_source_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_await_source_pos.asource",
+          "path": "/tmp/kimi-review/probes/suite/async_await_source_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_await_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_await_source_pos.py",
+          "line": 14,
+          "operation": "received return from async_await_source_pos.asource"
+        },
+        {
+          "callable": "async_await_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_await_source_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "async_await_identity_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_await_identity_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/async_await_identity_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "async_await_identity_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_await_identity_pos.py",
+          "line": 14,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_await_identity_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_await_identity_pos.py",
+          "line": 14,
+          "operation": "passed to async_await_identity_pos.identity_async parameter #0"
+        },
+        {
+          "callable": "async_await_identity_pos.identity_async",
+          "path": "/tmp/kimi-review/probes/suite/async_await_identity_pos.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_await_identity_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_await_identity_pos.py",
+          "line": 14,
+          "operation": "received return from async_await_identity_pos.identity_async"
+        },
+        {
+          "callable": "async_await_identity_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_await_identity_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "async_generator_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_generator_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/async_generator_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "async_generator_pos.agen",
+          "path": "/tmp/kimi-review/probes/suite/async_generator_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_generator_pos.agen",
+          "path": "/tmp/kimi-review/probes/suite/async_generator_pos.py",
+          "line": 12,
+          "operation": "yielded tainted value"
+        },
+        {
+          "callable": "async_generator_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_generator_pos.py",
+          "line": 14,
+          "operation": "received return from async_generator_pos.agen"
+        },
+        {
+          "callable": "async_generator_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_generator_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "async_with_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "async_unawaited_source_neg",
+    "expected": false,
+    "actual": true,
+    "findings": 1,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_unawaited_source_neg.main",
+      "path": "/tmp/kimi-review/probes/suite/async_unawaited_source_neg.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "async_unawaited_source_neg.asource",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_source_neg.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_unawaited_source_neg.asource",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_source_neg.py",
+          "line": 12,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "async_unawaited_source_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_source_neg.py",
+          "line": 14,
+          "operation": "received return from async_unawaited_source_neg.asource"
+        },
+        {
+          "callable": "async_unawaited_source_neg.main",
+          "path": "/tmp/kimi-review/probes/suite/async_unawaited_source_neg.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "async_comprehension_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_comprehension_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/async_comprehension_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "async_comprehension_pos.agen",
+          "path": "/tmp/kimi-review/probes/suite/async_comprehension_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "async_comprehension_pos.agen",
+          "path": "/tmp/kimi-review/probes/suite/async_comprehension_pos.py",
+          "line": 12,
+          "operation": "yielded tainted value"
+        },
+        {
+          "callable": "async_comprehension_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_comprehension_pos.py",
+          "line": 14,
+          "operation": "received return from async_comprehension_pos.agen"
+        },
+        {
+          "callable": "async_comprehension_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/async_comprehension_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_list_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_list_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_list_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "comprehension_list_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_list_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_list_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_list_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_list_iter_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_list_iter_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_list_iter_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "comprehension_list_iter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_list_iter_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_list_iter_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_list_iter_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_dict_value_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_dict_value_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_dict_value_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "comprehension_dict_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_dict_value_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_dict_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_dict_value_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_dict_key_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_dict_key_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_dict_key_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "comprehension_dict_key_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_dict_key_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_dict_key_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_dict_key_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_set_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_set_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_set_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "comprehension_set_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_set_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_set_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_set_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_generator_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_generator_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_generator_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "comprehension_generator_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_generator_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_generator_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_generator_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_nested_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "comprehension_nested_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/comprehension_nested_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "comprehension_nested_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_nested_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "comprehension_nested_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/comprehension_nested_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "comprehension_scope_leak_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "fstring_direct_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "fstring_direct_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/fstring_direct_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "fstring_direct_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_direct_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "fstring_direct_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_direct_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "fstring_variable_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "fstring_variable_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/fstring_variable_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "fstring_variable_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_variable_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "fstring_variable_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_variable_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "fstring_format_spec_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0075,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "fstring_nested_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0071,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "fstring_nested_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/fstring_nested_pos.py",
+      "line": 12,
+      "trace": [
+        {
+          "callable": "fstring_nested_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_nested_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "fstring_nested_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_nested_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "fstring_join_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0071,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "fstring_join_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/fstring_join_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "fstring_join_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_join_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "fstring_join_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/fstring_join_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "walrus_if_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "walrus_if_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/walrus_if_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "walrus_if_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/walrus_if_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "walrus_if_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/walrus_if_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "walrus_while_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0074,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "walrus_while_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/walrus_while_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "walrus_while_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/walrus_while_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "walrus_while_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/walrus_while_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "walrus_comprehension_leak_pos",
+    "expected": true,
+    "actual": false,
+    "findings": 0,
+    "ok": false,
+    "exit": 0,
+    "seconds": 0.0073,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "walrus_comprehension_filtered_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "walrus_comprehension_filtered_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/walrus_comprehension_filtered_pos.py",
+      "line": 13,
+      "trace": [
+        {
+          "callable": "walrus_comprehension_filtered_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/walrus_comprehension_filtered_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "walrus_comprehension_filtered_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/walrus_comprehension_filtered_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_return_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.007,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_return_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_return_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "recursion_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_return_pos.py",
+          "line": 16,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_return_pos.py",
+          "line": 16,
+          "operation": "passed to recursion_return_pos.rec parameter #0"
+        },
+        {
+          "callable": "recursion_return_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_return_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "recursion_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_return_pos.py",
+          "line": 16,
+          "operation": "received return from recursion_return_pos.rec"
+        },
+        {
+          "callable": "recursion_return_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_return_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_source_base_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_source_base_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_source_base_pos.py",
+      "line": 16,
+      "trace": [
+        {
+          "callable": "recursion_source_base_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_source_base_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_source_base_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_source_base_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "recursion_source_base_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_source_base_pos.py",
+          "line": 16,
+          "operation": "received return from recursion_source_base_pos.rec"
+        },
+        {
+          "callable": "recursion_source_base_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_source_base_pos.py",
+          "line": 16,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_mutual_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0068,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_mutual_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_mutual_pos.py",
+      "line": 20,
+      "trace": [
+        {
+          "callable": "recursion_mutual_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutual_pos.py",
+          "line": 20,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_mutual_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutual_pos.py",
+          "line": 20,
+          "operation": "passed to recursion_mutual_pos.even parameter #0"
+        },
+        {
+          "callable": "recursion_mutual_pos.even",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutual_pos.py",
+          "line": 13,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "recursion_mutual_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutual_pos.py",
+          "line": 20,
+          "operation": "received return from recursion_mutual_pos.even"
+        },
+        {
+          "callable": "recursion_mutual_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_mutual_pos.py",
+          "line": 20,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_sink_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_sink_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_sink_pos.py",
+      "line": 17,
+      "trace": [
+        {
+          "callable": "recursion_sink_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_sink_pos.py",
+          "line": 17,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_sink_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_sink_pos.py",
+          "line": 17,
+          "operation": "passed to recursion_sink_pos.rec parameter #0"
+        },
+        {
+          "callable": "recursion_sink_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_sink_pos.py",
+          "line": 13,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_no_base_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_no_base_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_no_base_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "recursion_no_base_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_no_base_pos.py",
+          "line": 15,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_no_base_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_no_base_pos.py",
+          "line": 15,
+          "operation": "passed to recursion_no_base_pos.rec parameter #0"
+        },
+        {
+          "callable": "recursion_no_base_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_no_base_pos.py",
+          "line": 12,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recursion_clean_base_still_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0067,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "recursion_clean_base_still_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/recursion_clean_base_still_pos.py",
+      "line": 18,
+      "trace": [
+        {
+          "callable": "recursion_clean_base_still_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_clean_base_still_pos.py",
+          "line": 18,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "recursion_clean_base_still_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_clean_base_still_pos.py",
+          "line": 18,
+          "operation": "passed to recursion_clean_base_still_pos.rec parameter #0"
+        },
+        {
+          "callable": "recursion_clean_base_still_pos.rec",
+          "path": "/tmp/kimi-review/probes/suite/recursion_clean_base_still_pos.py",
+          "line": 15,
+          "operation": "returned tainted value"
+        },
+        {
+          "callable": "recursion_clean_base_still_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_clean_base_still_pos.py",
+          "line": 18,
+          "operation": "received return from recursion_clean_base_still_pos.rec"
+        },
+        {
+          "callable": "recursion_clean_base_still_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/recursion_clean_base_still_pos.py",
+          "line": 18,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sanitizer_return_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "sanitizer_before_source_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "sanitizer_before_source_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/sanitizer_before_source_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "sanitizer_before_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_before_source_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "sanitizer_before_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_before_source_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sanitizer_unrelated_value_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0066,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "sanitizer_unrelated_value_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/sanitizer_unrelated_value_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "sanitizer_unrelated_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_unrelated_value_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "sanitizer_unrelated_value_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_unrelated_value_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sanitizer_alias_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0063,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "sanitizer_double_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "sanitizer_one_branch_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "sanitizer_one_branch_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/sanitizer_one_branch_pos.py",
+      "line": 15,
+      "trace": [
+        {
+          "callable": "sanitizer_one_branch_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_one_branch_pos.py",
+          "line": 12,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "sanitizer_one_branch_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_one_branch_pos.py",
+          "line": 15,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sanitizer_all_branches_neg",
+    "expected": false,
+    "actual": false,
+    "findings": 0,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0064,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": null
+  },
+  {
+    "name": "sanitizer_then_new_source_pos",
+    "expected": true,
+    "actual": true,
+    "findings": 1,
+    "ok": true,
+    "exit": 0,
+    "seconds": 0.0065,
+    "converged": true,
+    "stderr": "",
+    "parse_error": null,
+    "sample": {
+      "rule": "default",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "sanitizer_then_new_source_pos.main",
+      "path": "/tmp/kimi-review/probes/suite/sanitizer_then_new_source_pos.py",
+      "line": 14,
+      "trace": [
+        {
+          "callable": "sanitizer_then_new_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_then_new_source_pos.py",
+          "line": 13,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "sanitizer_then_new_source_pos.main",
+          "path": "/tmp/kimi-review/probes/suite/sanitizer_then_new_source_pos.py",
+          "line": 14,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  }
+]

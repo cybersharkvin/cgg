@@ -1,0 +1,140 @@
+{
+  "schema": "cgg.graph.v2",
+  "cgg_version": "0.15.0",
+  "callables": {
+    "Cl9g6i7pr29": {
+      "id": "Cl9g6i7pr29",
+      "qualified_name": "control_if_all_branches_return_neg.source",
+      "simple_name": "source",
+      "kind": "function",
+      "language": "python",
+      "file": "Fh1jqroj28w",
+      "start_line": 1,
+      "end_line": 2,
+      "start_byte": 0,
+      "end_byte": 32,
+      "signature_hint": "def source()",
+      "vis": "public"
+    },
+    "C182mkae4bnc": {
+      "id": "C182mkae4bnc",
+      "qualified_name": "control_if_all_branches_return_neg.sink",
+      "simple_name": "sink",
+      "kind": "function",
+      "language": "python",
+      "file": "Fh1jqroj28w",
+      "start_line": 4,
+      "end_line": 5,
+      "start_byte": 34,
+      "end_byte": 59,
+      "signature_hint": "def sink(value)",
+      "vis": "public"
+    },
+    "Cy82cnt4v7": {
+      "id": "Cy82cnt4v7",
+      "qualified_name": "control_if_all_branches_return_neg.f",
+      "simple_name": "f",
+      "kind": "function",
+      "language": "python",
+      "file": "Fh1jqroj28w",
+      "start_line": 7,
+      "end_line": 12,
+      "start_byte": 61,
+      "end_byte": 145,
+      "signature_hint": "def f(flag)",
+      "vis": "public"
+    }
+  },
+  "files": {
+    "Fh1jqroj28w": {
+      "id": "Fh1jqroj28w",
+      "path": "/tmp/kimi-review2/probes/control_if_all_branches_return_neg.py",
+      "language": "python",
+      "detected_via": "extension:.py",
+      "blake3": "c6424c0cd02090bb8154cde5cbcc844014b1b78c46b7879cdb279923fbb174bd",
+      "size_bytes": 154,
+      "lines": 13,
+      "parse_ms": 1.5022080000000002,
+      "parse_status": "ok"
+    }
+  },
+  "edges": [
+    {
+      "src": "Cy82cnt4v7",
+      "dst": "C182mkae4bnc",
+      "site_line": 12,
+      "site_byte": 131,
+      "confidence": "high",
+      "via": {
+        "kind": "direct"
+      },
+      "resolver": "intra-file"
+    },
+    {
+      "src": "Cy82cnt4v7",
+      "dst": "Cl9g6i7pr29",
+      "site_line": 12,
+      "site_byte": 136,
+      "confidence": "high",
+      "via": {
+        "kind": "direct"
+      },
+      "resolver": "intra-file"
+    }
+  ],
+  "unresolved": [
+    {
+      "src": null,
+      "file": "Fh1jqroj28w",
+      "site_line": 13,
+      "site_byte": 146,
+      "name": "f",
+      "reason": {
+        "stage": "no-enclosing-callable"
+      }
+    }
+  ],
+  "file_audits": [],
+  "metrics": {
+    "wall_ms": 12.032709,
+    "phases": {
+      "walk_ms": 0.320708,
+      "parse_ms": 1.5022080000000002,
+      "extract_ms": 9.989626,
+      "resolve_ms": 0.0,
+      "link_ms": 2.0098339999999997,
+      "query_ms": 0.0,
+      "format_ms": 0.0
+    },
+    "files_discovered": 1,
+    "files_analyzed": 1,
+    "files_skipped": 0,
+    "files_errored": 0,
+    "bytes_processed": 154,
+    "callables": 3,
+    "edges": 2,
+    "unresolved_calls": 2,
+    "stdlib_calls": 1,
+    "external_calls": 0,
+    "ffi_detected": 0,
+    "ffi_resolved": 0,
+    "peak_rss_bytes": 0,
+    "by_language": {
+      "python": {
+        "files": 1,
+        "callables": 3,
+        "edges": 2,
+        "unresolved": 2,
+        "stdlib": 1,
+        "external": 0
+      }
+    },
+    "cycles": [],
+    "longest_path_len": 0,
+    "confidence_histogram": {
+      "high": 2,
+      "medium": 0,
+      "low": 0
+    }
+  }
+}

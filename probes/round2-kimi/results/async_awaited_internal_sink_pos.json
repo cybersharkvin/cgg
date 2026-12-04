@@ -1,0 +1,58 @@
+{
+  "schema": "cgg.taint.v1",
+  "language": "python",
+  "findings": [
+    {
+      "rule": "default",
+      "source": "(^|\\.)source$@return",
+      "sink": "sink$@#0",
+      "callable": "async_awaited_internal_sink_pos.f",
+      "path": "/tmp/kimi-review2/probes/async_awaited_internal_sink_pos.py",
+      "line": 10,
+      "trace": [
+        {
+          "callable": "async_awaited_internal_sink_pos.f",
+          "path": "/tmp/kimi-review2/probes/async_awaited_internal_sink_pos.py",
+          "line": 10,
+          "operation": "source call (^|\\.)source$@return"
+        },
+        {
+          "callable": "async_awaited_internal_sink_pos.f",
+          "path": "/tmp/kimi-review2/probes/async_awaited_internal_sink_pos.py",
+          "line": 10,
+          "operation": "passed to async_awaited_internal_sink_pos.fetch parameter #0"
+        },
+        {
+          "callable": "async_awaited_internal_sink_pos.fetch",
+          "path": "/tmp/kimi-review2/probes/async_awaited_internal_sink_pos.py",
+          "line": 8,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "python_callables": 4,
+    "sliced_callables": 4,
+    "parsed_files": 1,
+    "iterations": 4,
+    "converged": true,
+    "complete": true,
+    "truncations": [],
+    "registrar_specs": 0,
+    "registered_callables": 0,
+    "registry_returning_callables": 1,
+    "propagated_registry_aliases": 0,
+    "inferred_registry_edges": 0,
+    "inferred_method_edges": 0,
+    "inferred_dispatch_edges": 0
+  },
+  "limitations": [
+    "Python only in cgg.taint.v1",
+    "control-flow reachability is not path-sensitive",
+    "access paths are bounded to three segments and widen beyond that depth",
+    "unknown external calls conservatively propagate argument taint to their return",
+    "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+    "closures, decorators and higher-order calls are inlined at most three levels deep"
+  ]
+}

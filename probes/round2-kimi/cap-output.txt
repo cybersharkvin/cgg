@@ -1,0 +1,5 @@
+labels100 findings 96 complete False truncations [{'cap': 'labels', 'lossy': True, 'events': 4}] first_limitation INCOMPLETE: bounded abstractions dropped facts (see stats.truncations), so flows may be missing
+callables10 findings 0 complete False truncations [{'cap': 'callables', 'lossy': True, 'events': 2}] first_limitation INCOMPLETE: bounded abstractions dropped facts (see stats.truncations), so flows may be missing
+fields60 findings 2 complete True truncations [{'cap': 'fields', 'lossy': False, 'events': 12}] first_limitation IMPRECISE: bounded abstractions merged facts under coarser keys (see stats.truncations), so findings may be spurious
+indices20 findings 2 complete True truncations [{'cap': 'indexed_positions', 'lossy': False, 'events': 4}] first_limitation IMPRECISE: bounded abstractions merged facts under coarser keys (see stats.truncations), so findings may be spurious
+function_inline_depth4 findings 0 complete True truncations [] first_limitation Python only in cgg.taint.v1

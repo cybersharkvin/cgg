@@ -1,0 +1,2140 @@
+{
+  "schema": "cgg.taint.v1",
+  "language": "python",
+  "findings": [
+    {
+      "rule": "r0",
+      "source": "source0$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source0$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r1",
+      "source": "source1$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source1$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r10",
+      "source": "source10$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source10$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r11",
+      "source": "source11$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source11$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r12",
+      "source": "source12$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source12$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r13",
+      "source": "source13$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source13$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r14",
+      "source": "source14$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source14$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r15",
+      "source": "source15$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source15$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r16",
+      "source": "source16$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source16$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r17",
+      "source": "source17$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source17$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r18",
+      "source": "source18$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source18$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r19",
+      "source": "source19$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source19$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r2",
+      "source": "source2$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source2$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r20",
+      "source": "source20$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source20$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r21",
+      "source": "source21$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source21$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r22",
+      "source": "source22$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source22$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r23",
+      "source": "source23$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source23$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r24",
+      "source": "source24$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source24$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r25",
+      "source": "source25$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source25$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r26",
+      "source": "source26$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source26$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r27",
+      "source": "source27$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source27$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r28",
+      "source": "source28$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source28$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r29",
+      "source": "source29$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source29$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r3",
+      "source": "source3$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source3$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r30",
+      "source": "source30$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source30$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r31",
+      "source": "source31$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source31$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r32",
+      "source": "source32$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source32$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r33",
+      "source": "source33$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source33$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r34",
+      "source": "source34$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source34$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r35",
+      "source": "source35$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source35$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r36",
+      "source": "source36$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source36$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r37",
+      "source": "source37$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source37$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r38",
+      "source": "source38$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source38$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r39",
+      "source": "source39$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source39$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r4",
+      "source": "source4$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source4$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r40",
+      "source": "source40$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source40$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r41",
+      "source": "source41$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source41$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r42",
+      "source": "source42$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source42$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r43",
+      "source": "source43$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source43$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r44",
+      "source": "source44$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source44$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r45",
+      "source": "source45$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source45$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r46",
+      "source": "source46$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source46$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r47",
+      "source": "source47$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source47$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r48",
+      "source": "source48$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source48$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r49",
+      "source": "source49$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source49$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r5",
+      "source": "source5$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source5$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r50",
+      "source": "source50$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source50$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r51",
+      "source": "source51$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source51$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r52",
+      "source": "source52$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source52$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r53",
+      "source": "source53$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source53$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r54",
+      "source": "source54$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source54$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r55",
+      "source": "source55$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source55$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r56",
+      "source": "source56$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source56$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r57",
+      "source": "source57$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source57$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r58",
+      "source": "source58$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source58$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r59",
+      "source": "source59$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source59$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r6",
+      "source": "source6$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source6$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r60",
+      "source": "source60$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source60$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r61",
+      "source": "source61$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source61$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r62",
+      "source": "source62$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source62$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r63",
+      "source": "source63$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source63$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r64",
+      "source": "source64$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source64$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r65",
+      "source": "source65$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source65$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r66",
+      "source": "source66$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source66$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r67",
+      "source": "source67$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source67$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r68",
+      "source": "source68$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source68$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r69",
+      "source": "source69$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source69$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r7",
+      "source": "source7$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source7$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r70",
+      "source": "source70$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source70$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r71",
+      "source": "source71$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source71$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r72",
+      "source": "source72$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source72$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r73",
+      "source": "source73$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source73$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r74",
+      "source": "source74$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source74$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r75",
+      "source": "source75$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source75$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r76",
+      "source": "source76$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source76$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r77",
+      "source": "source77$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source77$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r78",
+      "source": "source78$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source78$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r79",
+      "source": "source79$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source79$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r8",
+      "source": "source8$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source8$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r80",
+      "source": "source80$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source80$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r81",
+      "source": "source81$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source81$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r82",
+      "source": "source82$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source82$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r83",
+      "source": "source83$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source83$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r84",
+      "source": "source84$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source84$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r85",
+      "source": "source85$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source85$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r86",
+      "source": "source86$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source86$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r87",
+      "source": "source87$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source87$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r88",
+      "source": "source88$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source88$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r89",
+      "source": "source89$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source89$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r9",
+      "source": "source9$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source9$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r90",
+      "source": "source90$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source90$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r91",
+      "source": "source91$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source91$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r92",
+      "source": "source92$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source92$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r93",
+      "source": "source93$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source93$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r94",
+      "source": "source94$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source94$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r95",
+      "source": "source95$@return",
+      "sink": "sink$@#0",
+      "callable": "labels_100.main",
+      "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+      "line": 104,
+      "trace": [
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 103,
+          "operation": "source call source95$@return"
+        },
+        {
+          "callable": "labels_100.main",
+          "path": "/tmp/kimi-review/probes/caps/labels_100.py",
+          "line": 104,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "python_callables": 102,
+    "sliced_callables": 102,
+    "parsed_files": 1,
+    "iterations": 102,
+    "converged": true,
+    "registrar_specs": 0,
+    "registered_callables": 0,
+    "registry_returning_callables": 0,
+    "propagated_registry_aliases": 0,
+    "inferred_registry_edges": 0,
+    "inferred_method_edges": 0,
+    "inferred_dispatch_edges": 0
+  },
+  "limitations": [
+    "Python only in cgg.taint.v1",
+    "control-flow reachability is not path-sensitive",
+    "access paths are bounded to three segments and widen beyond that depth",
+    "unknown external calls conservatively propagate argument taint to their return",
+    "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+    "closures, decorators and higher-order calls are inlined at most three levels deep"
+  ]
+}

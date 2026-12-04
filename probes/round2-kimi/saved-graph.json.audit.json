@@ -1,0 +1,170 @@
+[
+  {
+    "event": "run_started",
+    "cgg_version": "0.15.0",
+    "argv": [
+      ".scratch/cgg-pr-target/release/cgg",
+      "/tmp/kimi-review2/probes/control_if_all_branches_return_neg.py",
+      "--lang",
+      "python",
+      "--jobs",
+      "1",
+      "-t",
+      "json",
+      "-q",
+      "-o",
+      "/tmp/kimi-review2/saved-graph.json"
+    ]
+  },
+  {
+    "event": "file_discovered",
+    "path": "/tmp/kimi-review2/probes/control_if_all_branches_return_neg.py"
+  },
+  {
+    "event": "file_analyzed",
+    "file": "Fh1jqroj28w",
+    "path": "/tmp/kimi-review2/probes/control_if_all_branches_return_neg.py",
+    "language": "python",
+    "detected_via": "extension:.py",
+    "blake3": "c6424c0cd02090bb8154cde5cbcc844014b1b78c46b7879cdb279923fbb174bd",
+    "size_bytes": 154,
+    "lines": 13,
+    "parse_ms": 1.5022080000000002,
+    "parse_status": "ok",
+    "callables": [
+      {
+        "id": "Cl9g6i7pr29",
+        "qualified_name": "control_if_all_branches_return_neg.source",
+        "kind": "freefunction",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 32
+      },
+      {
+        "id": "C182mkae4bnc",
+        "qualified_name": "control_if_all_branches_return_neg.sink",
+        "kind": "freefunction",
+        "start_line": 4,
+        "end_line": 5,
+        "start_byte": 34,
+        "end_byte": 59
+      },
+      {
+        "id": "Cy82cnt4v7",
+        "qualified_name": "control_if_all_branches_return_neg.f",
+        "kind": "freefunction",
+        "start_line": 7,
+        "end_line": 12,
+        "start_byte": 61,
+        "end_byte": 145
+      }
+    ],
+    "unresolved_calls": [
+      {
+        "src": null,
+        "file": "Fh1jqroj28w",
+        "site_line": 13,
+        "site_byte": 146,
+        "name": "f",
+        "reason": {
+          "stage": "no-enclosing-callable"
+        }
+      },
+      {
+        "src": null,
+        "file": "Fh1jqroj28w",
+        "site_line": 13,
+        "site_byte": 146,
+        "name": "f",
+        "reason": {
+          "stage": "candidates-in-other-files",
+          "detail": {
+            "candidates": 1
+          }
+        }
+      }
+    ],
+    "stdlib_calls": [
+      {
+        "src": "Cl9g6i7pr29",
+        "file": "Fh1jqroj28w",
+        "site_line": 2,
+        "site_byte": 25,
+        "name": "input",
+        "reason": {
+          "stage": "no-candidate-in-file"
+        },
+        "name_screen_applied": "stdlib"
+      }
+    ]
+  },
+  {
+    "event": "framework_coverage",
+    "coverage": {
+      "disclaimer": "BEST EFFORT — ENTRY NODES ARE INFERRED, NOT OBSERVED. cgg synthesizes these from framework markers it recognises: a decorator, a base type, a registration call. Nothing in your source states that the call happens. Coverage is partial — a framework cgg does not recognise contributes no entry nodes at all, and its handlers will still appear unreferenced. The coverage table states exactly which frameworks were recognised and which imports were seen but not understood. Absence of an entry node is not evidence that no entry exists.",
+      "recognised": [],
+      "seen_no_rules": [],
+      "no_markers": [],
+      "nodes_minted": 0,
+      "root_marks_only": 0
+    }
+  },
+  {
+    "event": "unresolved_by_module",
+    "modules": [
+      {
+        "module": "(unattributed)",
+        "count": 2,
+        "sample": [
+          "f"
+        ]
+      }
+    ]
+  },
+  {
+    "event": "run_finished",
+    "metrics": {
+      "wall_ms": 12.032709,
+      "phases": {
+        "walk_ms": 0.320708,
+        "parse_ms": 1.5022080000000002,
+        "extract_ms": 9.989626,
+        "resolve_ms": 0.0,
+        "link_ms": 2.0098339999999997,
+        "query_ms": 0.0,
+        "format_ms": 0.0
+      },
+      "files_discovered": 1,
+      "files_analyzed": 1,
+      "files_skipped": 0,
+      "files_errored": 0,
+      "bytes_processed": 154,
+      "callables": 3,
+      "edges": 2,
+      "unresolved_calls": 2,
+      "stdlib_calls": 1,
+      "external_calls": 0,
+      "ffi_detected": 0,
+      "ffi_resolved": 0,
+      "peak_rss_bytes": 0,
+      "by_language": {
+        "python": {
+          "files": 1,
+          "callables": 3,
+          "edges": 2,
+          "unresolved": 2,
+          "stdlib": 1,
+          "external": 0
+        }
+      },
+      "cycles": [],
+      "longest_path_len": 0,
+      "confidence_histogram": {
+        "high": 2,
+        "medium": 0,
+        "low": 0
+      }
+    }
+  }
+]

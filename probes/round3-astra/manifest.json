@@ -1,0 +1,618 @@
+[
+  {
+    "name": "finally_alias_break_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "finally mutates the shared list before break resumes",
+    "file": "runtime/finally_alias_break_pos.py"
+  },
+  {
+    "name": "finally_alias_break_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "finally mutates the shared list before break resumes",
+    "file": "runtime/finally_alias_break_neg.py"
+  },
+  {
+    "name": "finally_alias_return_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "returned list retains identity and sees finally mutation",
+    "file": "runtime/finally_alias_return_pos.py"
+  },
+  {
+    "name": "finally_alias_return_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "returned list retains identity and sees finally mutation",
+    "file": "runtime/finally_alias_return_neg.py"
+  },
+  {
+    "name": "finally_return_value_frozen_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "return expression evaluated before finally rebinding",
+    "file": "runtime/finally_return_value_frozen_pos.py"
+  },
+  {
+    "name": "finally_return_value_frozen_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "return expression evaluated before finally rebinding",
+    "file": "runtime/finally_return_value_frozen_neg.py"
+  },
+  {
+    "name": "finally_nested_continue_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "outer finally last assignment wins across continue",
+    "file": "runtime/finally_nested_continue_pos.py"
+  },
+  {
+    "name": "finally_nested_continue_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "outer finally last assignment wins across continue",
+    "file": "runtime/finally_nested_continue_neg.py"
+  },
+  {
+    "name": "finally_break_replaced_return_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "return in finally discards break and unreachable tail",
+    "file": "runtime/finally_break_replaced_return_pos.py"
+  },
+  {
+    "name": "finally_break_replaced_return_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "return in finally discards break and unreachable tail",
+    "file": "runtime/finally_break_replaced_return_neg.py"
+  },
+  {
+    "name": "finally_conditional_finally_return_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "both pending and replacement return carry the same value",
+    "file": "runtime/finally_conditional_finally_return_pos.py"
+  },
+  {
+    "name": "finally_conditional_finally_return_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "both pending and replacement return carry the same value",
+    "file": "runtime/finally_conditional_finally_return_neg.py"
+  },
+  {
+    "name": "finally_handler_finally_alias_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "root rebind must not erase surviving alias contents",
+    "file": "runtime/finally_handler_finally_alias_pos.py"
+  },
+  {
+    "name": "finally_handler_finally_alias_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "root rebind must not erase surviving alias contents",
+    "file": "runtime/finally_handler_finally_alias_neg.py"
+  },
+  {
+    "name": "finally_loop_else_finally_pos",
+    "group": "finally",
+    "want": 1,
+    "reason": "continue still permits loop else after finalization",
+    "file": "runtime/finally_loop_else_finally_pos.py"
+  },
+  {
+    "name": "finally_loop_else_finally_neg",
+    "group": "finally",
+    "want": 0,
+    "reason": "continue still permits loop else after finalization",
+    "file": "runtime/finally_loop_else_finally_neg.py"
+  },
+  {
+    "name": "async_finally_await_return_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "await inside finally produces full return",
+    "file": "runtime/async_finally_await_return_pos.py"
+  },
+  {
+    "name": "async_finally_await_return_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "await inside finally produces full return",
+    "file": "runtime/async_finally_await_return_neg.py"
+  },
+  {
+    "name": "async_try_await_alias_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "awaited mutation reaches alias read in finally",
+    "file": "runtime/async_try_await_alias_pos.py"
+  },
+  {
+    "name": "async_try_await_alias_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "awaited mutation reaches alias read in finally",
+    "file": "runtime/async_try_await_alias_neg.py"
+  },
+  {
+    "name": "async_await_break_finally_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "break carries environment after await in finally",
+    "file": "runtime/async_await_break_finally_pos.py"
+  },
+  {
+    "name": "async_await_break_finally_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "break carries environment after await in finally",
+    "file": "runtime/async_await_break_finally_neg.py"
+  },
+  {
+    "name": "async_return_closure_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "await result callable carries closed-over argument",
+    "file": "runtime/async_return_closure_pos.py"
+  },
+  {
+    "name": "async_return_closure_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "await result callable carries closed-over argument",
+    "file": "runtime/async_return_closure_neg.py"
+  },
+  {
+    "name": "async_may_alias_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "awaited write reaches one target of may alias",
+    "file": "runtime/async_may_alias_pos.py"
+  },
+  {
+    "name": "async_may_alias_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "awaited write reaches one target of may alias",
+    "file": "runtime/async_may_alias_neg.py"
+  },
+  {
+    "name": "async_late_mutable_default_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "default binds object identity not immutable contents",
+    "file": "runtime/async_late_mutable_default_pos.py"
+  },
+  {
+    "name": "async_late_mutable_default_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "default binds object identity not immutable contents",
+    "file": "runtime/async_late_mutable_default_neg.py"
+  },
+  {
+    "name": "async_kw_factory_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "keyword deferred value crosses synchronous summary",
+    "file": "runtime/async_kw_factory_pos.py"
+  },
+  {
+    "name": "async_kw_factory_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "keyword deferred value crosses synchronous summary",
+    "file": "runtime/async_kw_factory_neg.py"
+  },
+  {
+    "name": "async_recursive_deferred_pos",
+    "group": "async",
+    "want": 1,
+    "reason": "recursive coroutine forwarding retains argument",
+    "file": "runtime/async_recursive_deferred_pos.py"
+  },
+  {
+    "name": "async_recursive_deferred_neg",
+    "group": "async",
+    "want": 0,
+    "reason": "recursive coroutine forwarding retains argument",
+    "file": "runtime/async_recursive_deferred_neg.py"
+  },
+  {
+    "name": "closure_alias_live_cell_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "higher-order closure sees alias mutation at call",
+    "file": "runtime/closure_alias_live_cell_pos.py"
+  },
+  {
+    "name": "closure_alias_live_cell_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "higher-order closure sees alias mutation at call",
+    "file": "runtime/closure_alias_live_cell_neg.py"
+  },
+  {
+    "name": "closure_mutate_after_handoff_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "closure reads cell after higher-order callee mutates object",
+    "file": "runtime/closure_mutate_after_handoff_pos.py"
+  },
+  {
+    "name": "closure_mutate_after_handoff_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "closure reads cell after higher-order callee mutates object",
+    "file": "runtime/closure_mutate_after_handoff_neg.py"
+  },
+  {
+    "name": "closure_default_alias_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "definition-time default retains mutable object identity",
+    "file": "runtime/closure_default_alias_pos.py"
+  },
+  {
+    "name": "closure_default_alias_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "definition-time default retains mutable object identity",
+    "file": "runtime/closure_default_alias_neg.py"
+  },
+  {
+    "name": "closure_default_rebound_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "rebinding name does not replace default object",
+    "file": "runtime/closure_default_rebound_pos.py"
+  },
+  {
+    "name": "closure_default_rebound_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "rebinding name does not replace default object",
+    "file": "runtime/closure_default_rebound_neg.py"
+  },
+  {
+    "name": "closure_lambda_default_alias_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "lambda default object observes mutation",
+    "file": "runtime/closure_lambda_default_alias_pos.py"
+  },
+  {
+    "name": "closure_lambda_default_alias_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "lambda default object observes mutation",
+    "file": "runtime/closure_lambda_default_alias_neg.py"
+  },
+  {
+    "name": "closure_finally_late_cell_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "closure passed after finally sees post-finally cell",
+    "file": "runtime/closure_finally_late_cell_pos.py"
+  },
+  {
+    "name": "closure_finally_late_cell_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "closure passed after finally sees post-finally cell",
+    "file": "runtime/closure_finally_late_cell_neg.py"
+  },
+  {
+    "name": "closure_nonlocal_alias_rebind_pos",
+    "group": "closure",
+    "want": 1,
+    "reason": "nonlocal root rebind preserves old object in alias",
+    "file": "runtime/closure_nonlocal_alias_rebind_pos.py"
+  },
+  {
+    "name": "closure_nonlocal_alias_rebind_neg",
+    "group": "closure",
+    "want": 0,
+    "reason": "nonlocal root rebind preserves old object in alias",
+    "file": "runtime/closure_nonlocal_alias_rebind_neg.py"
+  },
+  {
+    "name": "alias_root_two_survivors_pos",
+    "group": "alias",
+    "want": 1,
+    "reason": "surviving aliases still share the old object",
+    "file": "runtime/alias_root_two_survivors_pos.py"
+  },
+  {
+    "name": "alias_root_two_survivors_neg",
+    "group": "alias",
+    "want": 0,
+    "reason": "surviving aliases still share the old object",
+    "file": "runtime/alias_root_two_survivors_neg.py"
+  },
+  {
+    "name": "alias_loop_join_pos",
+    "group": "alias",
+    "want": 1,
+    "reason": "loop may-alias write reaches at least one list",
+    "file": "runtime/alias_loop_join_pos.py"
+  },
+  {
+    "name": "alias_loop_join_neg",
+    "group": "alias",
+    "want": 0,
+    "reason": "loop may-alias write reaches at least one list",
+    "file": "runtime/alias_loop_join_neg.py"
+  },
+  {
+    "name": "alias_join_then_detach_pos",
+    "group": "alias",
+    "want": 1,
+    "reason": "may-alias root rebinding never mutates old targets",
+    "file": "runtime/alias_join_then_detach_pos.py"
+  },
+  {
+    "name": "alias_join_then_detach_neg",
+    "group": "alias",
+    "want": 0,
+    "reason": "may-alias root rebinding never mutates old targets",
+    "file": "runtime/alias_join_then_detach_neg.py"
+  },
+  {
+    "name": "alias_del_root_survivors_pos",
+    "group": "alias",
+    "want": 1,
+    "reason": "deleting root leaves aliases sharing object",
+    "file": "runtime/alias_del_root_survivors_pos.py"
+  },
+  {
+    "name": "alias_del_root_survivors_neg",
+    "group": "alias",
+    "want": 0,
+    "reason": "deleting root leaves aliases sharing object",
+    "file": "runtime/alias_del_root_survivors_neg.py"
+  },
+  {
+    "name": "alias_loop_fixed_identity_pos",
+    "group": "alias",
+    "want": 1,
+    "reason": "loop rebinding of old root does not change survivor",
+    "file": "runtime/alias_loop_fixed_identity_pos.py"
+  },
+  {
+    "name": "alias_loop_fixed_identity_neg",
+    "group": "alias",
+    "want": 0,
+    "reason": "loop rebinding of old root does not change survivor",
+    "file": "runtime/alias_loop_fixed_identity_neg.py"
+  },
+  {
+    "name": "exceptions_nested_handler_restore_pos",
+    "group": "exceptions",
+    "want": 1,
+    "reason": "leaving inner handler restores outer active exception",
+    "file": "runtime/exceptions_nested_handler_restore_pos.py"
+  },
+  {
+    "name": "exceptions_nested_handler_restore_neg",
+    "group": "exceptions",
+    "want": 0,
+    "reason": "leaving inner handler restores outer active exception",
+    "file": "runtime/exceptions_nested_handler_restore_neg.py"
+  },
+  {
+    "name": "exceptions_finally_reraise_pos",
+    "group": "exceptions",
+    "want": 1,
+    "reason": "pending exception is active inside finally",
+    "file": "runtime/exceptions_finally_reraise_pos.py"
+  },
+  {
+    "name": "exceptions_finally_reraise_neg",
+    "group": "exceptions",
+    "want": 0,
+    "reason": "pending exception is active inside finally",
+    "file": "runtime/exceptions_finally_reraise_neg.py"
+  },
+  {
+    "name": "exceptions_suppress_context_flag_pos",
+    "group": "exceptions",
+    "want": 1,
+    "reason": "from None hides display but retains __context__ object",
+    "file": "runtime/exceptions_suppress_context_flag_pos.py"
+  },
+  {
+    "name": "exceptions_suppress_context_flag_neg",
+    "group": "exceptions",
+    "want": 0,
+    "reason": "from None hides display but retains __context__ object",
+    "file": "runtime/exceptions_suppress_context_flag_neg.py"
+  },
+  {
+    "name": "exceptions_cause_not_message_pos",
+    "group": "exceptions",
+    "want": 1,
+    "reason": "cause payload is not part of str(new exception)",
+    "file": "runtime/exceptions_cause_not_message_pos.py"
+  },
+  {
+    "name": "exceptions_cause_not_message_neg",
+    "group": "exceptions",
+    "want": 0,
+    "reason": "cause payload is not part of str(new exception)",
+    "file": "runtime/exceptions_cause_not_message_neg.py"
+  },
+  {
+    "name": "generators_yield_from_pos",
+    "group": "generators",
+    "want": 1,
+    "reason": "yield-from delegates item values",
+    "file": "runtime/generators_yield_from_pos.py"
+  },
+  {
+    "name": "generators_yield_from_neg",
+    "group": "generators",
+    "want": 0,
+    "reason": "yield-from delegates item values",
+    "file": "runtime/generators_yield_from_neg.py"
+  },
+  {
+    "name": "generators_yield_finally_pos",
+    "group": "generators",
+    "want": 1,
+    "reason": "generator yield survives finally",
+    "file": "runtime/generators_yield_finally_pos.py"
+  },
+  {
+    "name": "generators_yield_finally_neg",
+    "group": "generators",
+    "want": 0,
+    "reason": "generator yield survives finally",
+    "file": "runtime/generators_yield_finally_neg.py"
+  },
+  {
+    "name": "generators_send_result_pos",
+    "group": "generators",
+    "want": 1,
+    "reason": "send feeds suspended yield expression",
+    "file": "runtime/generators_send_result_pos.py"
+  },
+  {
+    "name": "generators_send_result_neg",
+    "group": "generators",
+    "want": 0,
+    "reason": "send feeds suspended yield expression",
+    "file": "runtime/generators_send_result_neg.py"
+  },
+  {
+    "name": "generators_async_yield_alias_pos",
+    "group": "generators",
+    "want": 1,
+    "reason": "async generator reads mutable argument when iterated",
+    "file": "runtime/generators_async_yield_alias_pos.py"
+  },
+  {
+    "name": "generators_async_yield_alias_neg",
+    "group": "generators",
+    "want": 0,
+    "reason": "async generator reads mutable argument when iterated",
+    "file": "runtime/generators_async_yield_alias_neg.py"
+  },
+  {
+    "name": "state_class_same_function_pos",
+    "group": "state",
+    "want": 1,
+    "reason": "class assignment visible to instance in same function",
+    "file": "runtime/state_class_same_function_pos.py"
+  },
+  {
+    "name": "state_class_same_function_neg",
+    "group": "state",
+    "want": 0,
+    "reason": "class assignment visible to instance in same function",
+    "file": "runtime/state_class_same_function_neg.py"
+  },
+  {
+    "name": "state_class_cross_function_pos",
+    "group": "state",
+    "want": 1,
+    "reason": "class writes cross functions; documented limitation",
+    "file": "runtime/state_class_cross_function_pos.py"
+  },
+  {
+    "name": "state_class_cross_function_neg",
+    "group": "state",
+    "want": 0,
+    "reason": "class writes cross functions; documented limitation",
+    "file": "runtime/state_class_cross_function_neg.py"
+  },
+  {
+    "name": "state_global_cross_function_pos",
+    "group": "state",
+    "want": 1,
+    "reason": "global writes cross functions; documented limitation",
+    "file": "runtime/state_global_cross_function_pos.py"
+  },
+  {
+    "name": "state_global_cross_function_neg",
+    "group": "state",
+    "want": 0,
+    "reason": "global writes cross functions; documented limitation",
+    "file": "runtime/state_global_cross_function_neg.py"
+  },
+  {
+    "name": "state_delete_conditional_shadow_pos",
+    "group": "state",
+    "want": 1,
+    "reason": "deleting instance attribute on both paths exposes class",
+    "file": "runtime/state_delete_conditional_shadow_pos.py"
+  },
+  {
+    "name": "state_delete_conditional_shadow_neg",
+    "group": "state",
+    "want": 0,
+    "reason": "deleting instance attribute on both paths exposes class",
+    "file": "runtime/state_delete_conditional_shadow_neg.py"
+  },
+  {
+    "name": "containers_repeat_shared_nested_pos",
+    "group": "containers",
+    "want": 1,
+    "reason": "list repetition duplicates references not nested objects",
+    "file": "runtime/containers_repeat_shared_nested_pos.py"
+  },
+  {
+    "name": "containers_repeat_shared_nested_neg",
+    "group": "containers",
+    "want": 0,
+    "reason": "list repetition duplicates references not nested objects",
+    "file": "runtime/containers_repeat_shared_nested_neg.py"
+  },
+  {
+    "name": "containers_comprehension_alias_pos",
+    "group": "containers",
+    "want": 1,
+    "reason": "nonempty comprehension walrus rebinds alias",
+    "file": "runtime/containers_comprehension_alias_pos.py"
+  },
+  {
+    "name": "containers_comprehension_alias_neg",
+    "group": "containers",
+    "want": 0,
+    "reason": "nonempty comprehension walrus rebinds alias",
+    "file": "runtime/containers_comprehension_alias_neg.py"
+  },
+  {
+    "name": "containers_splat_async_pos",
+    "group": "containers",
+    "want": 1,
+    "reason": "valid arity async unknown splat must reach second parameter",
+    "file": "runtime/containers_splat_async_pos.py"
+  },
+  {
+    "name": "containers_splat_async_neg",
+    "group": "containers",
+    "want": 0,
+    "reason": "valid arity async unknown splat must reach second parameter",
+    "file": "runtime/containers_splat_async_neg.py"
+  },
+  {
+    "name": "containers_dict_default_mutation_pos",
+    "group": "containers",
+    "want": 1,
+    "reason": "dictionary default is same mutable object",
+    "file": "runtime/containers_dict_default_mutation_pos.py"
+  },
+  {
+    "name": "containers_dict_default_mutation_neg",
+    "group": "containers",
+    "want": 0,
+    "reason": "dictionary default is same mutable object",
+    "file": "runtime/containers_dict_default_mutation_neg.py"
+  }
+]

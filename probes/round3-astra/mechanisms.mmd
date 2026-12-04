@@ -1,0 +1,105 @@
+flowchart LR
+  N0["cgg::taint::engine::note"]
+  N1["cgg::taint::engine::Value::join"]
+  N2["cgg::taint::engine::alias_key"]
+  N3["cgg::taint::engine::alias_targets"]
+  N4["cgg::taint::engine::diverging_aliases"]
+  N5["cgg::taint::engine::same_env"]
+  N6["cgg::taint::engine::children"]
+  N7["cgg::taint::engine::Frame&lt;'e, 'a&gt;::node_at"]
+  N8["cgg::taint::engine::Frame&lt;'e, 'a&gt;::join_env"]
+  N9["cgg::taint::engine::Frame&lt;'e, 'a&gt;::join_plain"]
+  N10["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec"]
+  N11["cgg::taint::engine::Frame&lt;'e, 'a&gt;::define_nested"]
+  N12["cgg::taint::engine::Frame&lt;'e, 'a&gt;::definition_defaults"]
+  N13["cgg::taint::engine::Frame&lt;'e, 'a&gt;::defined_here"]
+  N14["cgg::taint::engine::Frame&lt;'e, 'a&gt;::wanted"]
+  N15["cgg::taint::engine::Frame&lt;'e, 'a&gt;::take_exits"]
+  N16["cgg::taint::engine::Frame&lt;'e, 'a&gt;::join_opt"]
+  N17["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec_loop"]
+  N18["cgg::taint::engine::Frame&lt;'e, 'a&gt;::finish_loop"]
+  N19["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec_for"]
+  N20["cgg::taint::engine::Frame&lt;'e, 'a&gt;::iterate"]
+  N21["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec_while"]
+  N22["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec_try"]
+  N23["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec_handler"]
+  N24["cgg::taint::engine::Frame&lt;'e, 'a&gt;::exec_match"]
+  N25["cgg::taint::engine::Frame&lt;'e, 'a&gt;::eval"]
+  N26["cgg::taint::engine::Frame&lt;'e, 'a&gt;::lambda_value"]
+  N27["cgg::taint::engine::Frame&lt;'e, 'a&gt;::eval_args"]
+  N28["cgg::taint::engine::Frame&lt;'e, 'a&gt;::capture_here"]
+  N29["cgg::taint::engine::Frame&lt;'e, 'a&gt;::pending_of"]
+  N30["cgg::taint::engine::Frame&lt;'e, 'a&gt;::run_deferred"]
+  N31["cgg::taint::engine::Frame&lt;'e, 'a&gt;::await_value"]
+  N32["cgg::taint::engine::Frame&lt;'e, 'a&gt;::invoke"]
+  N33["cgg::taint::engine::Frame&lt;'e, 'a&gt;::resolve_entries"]
+  N3 --> N2
+  N8 --> N4
+  N8 -->|2x| N9
+  N8 -->|2x| N3
+  N8 -->|3x| N2
+  N10 -->|2x| N10
+  N10 --> N11
+  N10 -->|5x| N6
+  N10 -->|3x| N25
+  N10 -->|2x| N1
+  N10 --> N19
+  N10 --> N21
+  N10 --> N22
+  N10 --> N24
+  N11 --> N12
+  N12 --> N7
+  N12 --> N25
+  N13 --> N7
+  N16 --> N8
+  N17 -->|2x| N15
+  N17 -->|3x| N16
+  N17 --> N8
+  N17 --> N5
+  N17 --> N0
+  N18 --> N10
+  N18 --> N8
+  N19 --> N25
+  N19 --> N20
+  N19 --> N17
+  N19 -->|?| N10
+  N19 --> N18
+  N20 --> N30
+  N20 --> N32
+  N20 --> N33
+  N20 -->|?| N1
+  N21 --> N17
+  N21 -->|?| N25
+  N21 -->|?| N10
+  N21 --> N18
+  N22 --> N6
+  N22 -->|3x| N10
+  N22 -->|2x| N8
+  N22 --> N15
+  N22 --> N1
+  N22 --> N23
+  N22 -->|2x| N16
+  N22 --> N14
+  N24 -->|2x| N25
+  N24 -->|4x| N6
+  N24 --> N10
+  N24 --> N8
+  N25 --> N26
+  N25 -->|5x| N25
+  N25 -->|3x| N1
+  N25 -->|3x| N6
+  N25 --> N31
+  N26 --> N12
+  N27 -->|5x| N25
+  N27 --> N6
+  N27 --> N28
+  N28 --> N13
+  N29 --> N30
+  N30 --> N32
+  N30 --> N1
+  N30 --> N33
+  N31 --> N30
+  N31 -->|?| N1
+  N32 -->|2x| N0
+  N32 --> N7
+  N32 --> N13

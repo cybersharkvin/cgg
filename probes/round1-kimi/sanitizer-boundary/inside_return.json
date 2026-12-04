@@ -1,0 +1,27 @@
+{
+  "schema": "cgg.taint.v1",
+  "language": "python",
+  "findings": [],
+  "stats": {
+    "python_callables": 4,
+    "sliced_callables": 4,
+    "parsed_files": 1,
+    "iterations": 5,
+    "converged": true,
+    "registrar_specs": 0,
+    "registered_callables": 0,
+    "registry_returning_callables": 0,
+    "propagated_registry_aliases": 0,
+    "inferred_registry_edges": 0,
+    "inferred_method_edges": 0,
+    "inferred_dispatch_edges": 0
+  },
+  "limitations": [
+    "Python only in cgg.taint.v1",
+    "control-flow reachability is not path-sensitive",
+    "access paths are bounded to three segments and widen beyond that depth",
+    "unknown external calls conservatively propagate argument taint to their return",
+    "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+    "closures, decorators and higher-order calls are inlined at most three levels deep"
+  ]
+}

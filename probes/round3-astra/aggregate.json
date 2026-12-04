@@ -1,0 +1,1937 @@
+{
+  "v3": {
+    "groups": {
+      "finally": [
+        7,
+        18
+      ],
+      "async": [
+        14,
+        20
+      ],
+      "closure": [
+        12,
+        20
+      ],
+      "alias": [
+        4,
+        12
+      ],
+      "exceptions": [
+        4,
+        8
+      ],
+      "generators": [
+        8,
+        12
+      ],
+      "state": [
+        4,
+        8
+      ],
+      "containers": [
+        3,
+        10
+      ]
+    },
+    "total": [
+      56,
+      108
+    ],
+    "wall": 0.84671849780716,
+    "mismatches": [
+      {
+        "name": "finally_alias_break_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_alias_break_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_alias_return_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_alias_return_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_nested_continue_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_nested_continue_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_break_replaced_return_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_handler_finally_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_loop_else_finally_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_try_await_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_try_await_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_await_break_finally_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_may_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_late_mutable_default_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_alias_live_cell_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_mutate_after_handoff_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_default_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_default_rebound_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_lambda_default_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_finally_late_cell_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_root_two_survivors_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_root_two_survivors_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_loop_join_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_del_root_survivors_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_del_root_survivors_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_loop_fixed_identity_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "exceptions_nested_handler_restore_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "exceptions_finally_reraise_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "exceptions_suppress_context_flag_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "exceptions_cause_not_message_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_async_yield_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_async_yield_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "state_class_same_function_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "state_class_cross_function_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "state_global_cross_function_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "state_delete_conditional_shadow_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_repeat_shared_nested_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_repeat_shared_nested_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_comprehension_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_comprehension_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_splat_async_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_dict_default_mutation_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_returned_closure_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_returned_closure_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_task_typed_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 2,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 1,
+          "inferred_dispatch_edges": 1
+        }
+      },
+      {
+        "name": "closure_callback_depth_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 7,
+          "sliced_callables": 7,
+          "parsed_files": 1,
+          "iterations": 7,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 4,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_setter_after_capture_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 6,
+          "sliced_callables": 6,
+          "parsed_files": 1,
+          "iterations": 6,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_yield_from_return_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_callee_survivor_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_callee_survivor_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_ordinary_repeat_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_body_deferred_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      }
+    ]
+  },
+  "v5": {
+    "groups": {
+      "finally": [
+        14,
+        18
+      ],
+      "async": [
+        14,
+        20
+      ],
+      "closure": [
+        9,
+        20
+      ],
+      "alias": [
+        6,
+        12
+      ],
+      "exceptions": [
+        6,
+        8
+      ],
+      "generators": [
+        8,
+        12
+      ],
+      "state": [
+        6,
+        8
+      ],
+      "containers": [
+        4,
+        10
+      ]
+    },
+    "total": [
+      67,
+      108
+    ],
+    "wall": 0.8313275873661041,
+    "mismatches": [
+      {
+        "name": "finally_alias_return_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_alias_return_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_try_await_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_late_mutable_default_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_late_mutable_default_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_kw_factory_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_mutate_after_handoff_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_mutate_after_handoff_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 1,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_default_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_default_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_lambda_default_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_lambda_default_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_nonlocal_alias_rebind_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_root_two_survivors_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_root_two_survivors_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_del_root_survivors_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_del_root_survivors_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "exceptions_finally_reraise_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "exceptions_cause_not_message_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_async_yield_alias_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_async_yield_alias_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "state_class_cross_function_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "state_global_cross_function_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_repeat_shared_nested_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_repeat_shared_nested_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_splat_async_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_dict_default_mutation_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_dict_default_mutation_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_returned_closure_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "finally_returned_closure_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_task_callable_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "async_task_typed_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 2,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 1,
+          "inferred_dispatch_edges": 1
+        }
+      },
+      {
+        "name": "closure_returned_default_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_callback_depth_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 7,
+          "sliced_callables": 7,
+          "parsed_files": 1,
+          "iterations": 7,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 4,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_setter_after_capture_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 6,
+          "sliced_callables": 6,
+          "parsed_files": 1,
+          "iterations": 6,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "closure_setter_after_capture_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 6,
+          "sliced_callables": 6,
+          "parsed_files": 1,
+          "iterations": 6,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_yield_from_return_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 5,
+          "sliced_callables": 5,
+          "parsed_files": 1,
+          "iterations": 5,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 1,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_callee_survivor_pos",
+        "want": 1,
+        "findings": 0,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "alias_callee_survivor_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "containers_ordinary_repeat_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 3,
+          "sliced_callables": 3,
+          "parsed_files": 1,
+          "iterations": 3,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      },
+      {
+        "name": "generators_body_deferred_neg",
+        "want": 0,
+        "findings": 1,
+        "stats": {
+          "python_callables": 4,
+          "sliced_callables": 4,
+          "parsed_files": 1,
+          "iterations": 4,
+          "converged": true,
+          "complete": true,
+          "truncations": [],
+          "registrar_specs": 0,
+          "registered_callables": 0,
+          "registry_returning_callables": 0,
+          "propagated_registry_aliases": 0,
+          "inferred_registry_edges": 0,
+          "inferred_method_edges": 0,
+          "inferred_dispatch_edges": 0
+        }
+      }
+    ]
+  }
+}

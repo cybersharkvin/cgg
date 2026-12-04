@@ -1,0 +1,2149 @@
+{
+  "schema": "cgg.taint.v1",
+  "language": "python",
+  "findings": [
+    {
+      "rule": "r0",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r1",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r10",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r11",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r12",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r13",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r14",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r15",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r16",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r17",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r18",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r19",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r2",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r20",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r21",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r22",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r23",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r24",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r25",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r26",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r27",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r28",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r29",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r3",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r30",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r31",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r32",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r33",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r34",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r35",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r36",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r37",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r38",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r39",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r4",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r40",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r41",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r42",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r43",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r44",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r45",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r46",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r47",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r48",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r49",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r5",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r50",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r51",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r52",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r53",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r54",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r55",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r56",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r57",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r58",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r59",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r6",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r60",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r61",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r62",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r63",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r64",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r65",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r66",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r67",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r68",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r69",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r7",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r70",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r71",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r72",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r73",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r74",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r75",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r76",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r77",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r78",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r79",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r8",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r80",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r81",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r82",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r83",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r84",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r85",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r86",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r87",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r88",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r89",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r9",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r90",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r91",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r92",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r93",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r94",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    },
+    {
+      "rule": "r95",
+      "source": "source$@return",
+      "sink": "sink$@#0",
+      "callable": "labels100.$toplevel",
+      "path": "/tmp/kimi-review2/caps/labels100.py",
+      "line": 7,
+      "trace": [
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "source call source$@return"
+        },
+        {
+          "callable": "labels100.$toplevel",
+          "path": "/tmp/kimi-review2/caps/labels100.py",
+          "line": 7,
+          "operation": "reached sink sink$@#0"
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "python_callables": 2,
+    "sliced_callables": 2,
+    "parsed_files": 1,
+    "iterations": 3,
+    "converged": true,
+    "complete": false,
+    "truncations": [
+      {
+        "cap": "labels",
+        "lossy": true,
+        "events": 4
+      }
+    ],
+    "registrar_specs": 0,
+    "registered_callables": 0,
+    "registry_returning_callables": 1,
+    "propagated_registry_aliases": 0,
+    "inferred_registry_edges": 0,
+    "inferred_method_edges": 0,
+    "inferred_dispatch_edges": 0
+  },
+  "limitations": [
+    "INCOMPLETE: bounded abstractions dropped facts (see stats.truncations), so flows may be missing",
+    "Python only in cgg.taint.v1",
+    "control-flow reachability is not path-sensitive",
+    "access paths are bounded to three segments and widen beyond that depth",
+    "unknown external calls conservatively propagate argument taint to their return",
+    "dynamic Python method fan-out is capped at 64 candidate methods per call site",
+    "closures, decorators and higher-order calls are inlined at most three levels deep"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "overall_correctness": "incorrect",
+  "explanation": "Blocking: static inspection found lost flows across deferred calls, alias rebinding and abrupt exits, plus unbounded allocation and repetition paths. Git diff reproduced 17 files and +10,742/−10, but runtime scores, timings, corpus results and test passes remain unverified. Reviewer restrictions prohibited writes and runtime commands, so no probe files or ASTRA_REVIEW.md were created.",
+  "confidence": 0.99,
+  "findings": [
+    {
+      "title": "Merge deferred arguments when joining calls to the same function",
+      "body": "`add_callable` discards every later callee with the same `target`, although deferred calls now carry different arguments and receivers. In an async function, `c = identity(''); if flag: c = identity(source()); sink(await c)` with `async def identity(x): return x` loses the tainted alternative: `exec_branches`/`join_plain` retain the first callable, and `run_deferred` invokes only that clean binding. This is an uncounted loss, not a callable-cap event. Join the deferred payloads or distinguish invocation identities; payload changes must also participate in convergence comparisons.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 939,
+      "line_end": 945
+    },
+    {
+      "title": "Substitute every deferred argument when applying a summary",
+      "body": "`substitute_callee` rewrites receiver and positional bindings but leaves `bound_keywords` and `bound_dsplat` copied from the summarized frame. For `async def identity(x): return x`, `def make(v): return identity(x=v)`, and `sink(await make(source()))` inside an async caller, `make` returns a deferred keyword containing its symbolic parameter instead of the caller's source. `run_deferred` then feeds that stale label to `bind_args`, losing the real source-to-sink flow. Substitute keyword and mapping bindings when the deferred value crosses the summary boundary.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 7108,
+      "line_end": 7114
+    },
+    {
+      "title": "Preserve shared identity among aliases when their root is rebound",
+      "body": "When multiple names alias a root, `detach_root` calls `detach_alias` separately for each, copying the old slots but creating no relation between the surviving aliases. In `a = ['']; b = a; c = a; a = ['']; b[0] = source(); sink(c[0])`, Python still has `b is c`, but both alias records are removed because `a` has no inherited targets; the later write through `b` cannot reach `c`. Retain one shared abstract object or surviving representative instead of independent snapshots.",
+      "priority": 1,
+      "confidence": 1,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 1071,
+      "line_end": 1075
+    },
+    {
+      "title": "Make pending exceptions active while executing finally",
+      "body": "A `finally` entered because of a raise executes with that exception active in Python, but this path calls `self.exec(finally)` without pushing the pending `Raise` value onto `self.active`; only `exec_handler` pushes active exceptions. An inner `try: raise Problem(source())` with `finally: raise`, enclosed by `except Problem as e: sink(str(e))`, therefore replaces the tainted pending raise with an empty exception. Preserve the active pending exception during finalization so bare re-raises and replacement exception contexts retain their payload.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 4353,
+      "line_end": 4355
+    },
+    {
+      "title": "Apply context-manager exit effects to pending abrupt environments",
+      "body": "The `with` body records abrupt exits with cloned environments before `__exit__` runs. This loop invokes exit methods only against `self.env`, leaving those pending environments unchanged. For a manager whose `__exit__` assigns `self.value = source()`, a `while True` containing `with manager: break`, followed by `sink(manager.value)`, loses the mutation when `exec_loop` restores the saved break environment. Compose manager exit effects with pending exits for both synchronous and asynchronous managers.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 4424,
+      "line_end": 4427
+    },
+    {
+      "title": "Bound splat expansion before allocating from numeric field keys",
+      "body": "`eval_args` treats every numeric access-path field as a dense sequence index and allocates through the largest index without checking container type or `MAX_INDEXED`. The valid Python expression `sink(*{9223372036854775807: source()})` produces that field through `eval_dict`/`literal_index`, then requests 9223372036854775808 `Value` entries on the supplied 64-bit platform. This exceeds Vec's allocation limit and reaches a capacity-overflow panic; smaller large keys request excessive memory. Iterate dictionary keys appropriately and bound sequence expansion before allocation.",
+      "priority": 1,
+      "confidence": 1,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 5536,
+      "line_end": 5542
+    },
+    {
+      "title": "Retain unknown-splat positions in deferred coroutine calls",
+      "body": "Coroutine construction saves positional arguments, keywords and `**mapping`, but drops `CallArgs.splat`; `run_deferred` reconstructs arguments with `splat: None`. Thus `async def check(a, b, *rest): return b` and `async def forward(*args): return await check(*args, '')` lose the flow from `sink(await forward(source(), source()))`: the deferred call binds `b` only to the trailing clean value instead of joining the unknown splat element. This is valid Python because `*rest` accepts the trailing argument. Preserve the splat position across deferral.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 6568,
+      "line_end": 6574
+    },
+    {
+      "title": "Capture mutable argument identity rather than stale coroutine values",
+      "body": "Deferred arguments retain an `ArgVal.value` snapshot and textual caller key, but execution never refreshes the value from the captured object. For `async def first(xs): return xs[0]`, `xs = ['']; task = first(xs); xs[0] = source(); sink(await task)` inside an async function awaits the clean snapshot, although Python reads the mutated list. Conversely, deferred mutation write-back uses the original name even after rebinding, updating the wrong object. Retain stable object identity across deferral rather than a value snapshot plus a mutable name.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 6570,
+      "line_end": 6573
+    },
+    {
+      "title": "Check repetition multiplication before deciding it is bounded",
+      "body": "The guard `length * times <= MAX_INDEXED` can overflow before checking the cap. On a 64-bit release build, `xs = [source(), '']; xs *= 9223372036854775808; sink(xs)` has inferred length 2, so the product wraps to zero and selects the exact-copy branch, which loops 9223372036854775808 times. Debug overflow checks instead panic. This path is reached through augmented assignment (`exec_augmented`, line 3942), not ordinary binary multiplication. Use checked multiplication and widen on overflow before entering the copy loop.",
+      "priority": 1,
+      "confidence": 1,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 889,
+      "line_end": 891
+    },
+    {
+      "title": "Keep class fallback for conditionally present instance attributes",
+      "body": "`join_plain` keeps an attribute slot written on either branch, but this `contains_key` check treats that may-present slot as a definite instance override. With `class Box: pass` and, in one function, `Box.value = source(); box = Box(); if flag: box.value = ''; sink(box.value)`, the clean slot from the true branch suppresses the tainted class attribute on the false branch. Track definite presence separately from joined values and include class fallback when an instance slot is absent on any incoming path.",
+      "priority": 1,
+      "confidence": 0.99,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/src/taint/engine.rs",
+      "line_start": 4863,
+      "line_end": 4867
+    },
+    {
+      "title": "Use a valid call in the unknown-splat regression test",
+      "body": "This positive case calls `forward(source(), source())`, which invokes `check` with three positional arguments even though `check` accepts only two. Python raises `TypeError` before executing `sink(second)`, so the expected finding rewards an impossible execution rather than validating the claimed flow. Give `check` a trailing variadic parameter or otherwise make the call arity valid while retaining the unknown splat and tainted second argument.",
+      "priority": 2,
+      "confidence": 1,
+      "file_path": "<scratch>/cgg-pr/crates/cgg/tests/taint.rs",
+      "line_start": 1123,
+      "line_end": 1124
+    }
+  ]
+}

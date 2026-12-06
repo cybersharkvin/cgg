@@ -1,0 +1,29 @@
+{
+  "base": "7aa9b5f",
+  "compatibility": {
+    "byte_or_semantically_identical_as_required": 39,
+    "total": 41,
+    "old_fields_unchanged": 41
+  },
+  "edge_roles": {
+    "js33_matches_frozen": 25,
+    "diagnostics_exact": 24,
+    "total": 25,
+    "diagnostics_delta": "inline-site-budget: same finding identities and 4 lossy events; added callable app.run and source bytes 367/385 on line 19"
+  },
+  "catalog": {
+    "passed": 20,
+    "total": 20
+  },
+  "scrapy": {
+    "matches_frozen_exact": false,
+    "matches_except_new_sites_and_callables": true,
+    "finding_lines": [
+      454,
+      455
+    ],
+    "parsed_files": 2,
+    "complete": true,
+    "converged": true
+  }
+}

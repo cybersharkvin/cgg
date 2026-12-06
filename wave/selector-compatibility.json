@@ -1,0 +1,289 @@
+[
+  {
+    "case": "basic",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "no-flow",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "dedupe-cli",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "dedupe-rules",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "overlap-order",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "rule-order",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "same-line",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "dup-rule-id",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "ports-valid",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "port-star-source",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "port-bad-index",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "port-regex-suffix",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "regex-metachars",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "global-read-source",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "global-write-sink",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "literal-source",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "literal-sink",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "sanitizer",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "sanitizer-role-source",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "sanitizer-role-sink",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "transforms",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "transforms-reversed",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "tito-return",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "tito-arg",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "bounds",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "truncation-indexed",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "mermaid-input",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "graph-v1",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "graph-dot",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "graph-rollup",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "rules-unknown-field",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "rules-missing-sink",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "rules-bad-tito-port",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "text-format",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "no-selectors",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "bad-regex",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "empty-selector",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "sanitizer-no-source",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "truncation-inline",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "scale",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  },
+  {
+    "case": "witness-choice",
+    "raw_stdout": true,
+    "stderr": true,
+    "exit": true,
+    "semantic": true
+  }
+]

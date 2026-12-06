@@ -1,0 +1,42 @@
+[
+  {
+    "src": "f1",
+    "dst": "f1::lambda_at_3_3",
+    "site_line": 3,
+    "site_byte": 31,
+    "confidence": "high",
+    "via": {
+      "kind": "direct"
+    }
+  },
+  {
+    "src": "f1::lambda_at_3_3",
+    "dst": "Callee",
+    "site_line": 3,
+    "site_byte": 43,
+    "confidence": "high",
+    "via": {
+      "kind": "direct"
+    }
+  },
+  {
+    "src": "f1",
+    "dst": "f1::lambda_at_4_3",
+    "site_line": 4,
+    "site_byte": 61,
+    "confidence": "high",
+    "via": {
+      "kind": "direct"
+    }
+  },
+  {
+    "src": "f1::lambda_at_4_3",
+    "dst": "Callee",
+    "site_line": 4,
+    "site_byte": 74,
+    "confidence": "high",
+    "via": {
+      "kind": "direct"
+    }
+  }
+]

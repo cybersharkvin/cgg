@@ -1,0 +1,29 @@
+[
+  {
+    "src": "Schema.closure_at_57_25",
+    "dst": "YAMLException",
+    "site_file": "schema.js",
+    "site_line": 59,
+    "via": "direct",
+    "confidence": "high",
+    "resolver": "cross-file:imports"
+  },
+  {
+    "src": "Type.closure_at_39_32",
+    "dst": "YAMLException",
+    "site_file": "type.js",
+    "site_line": 41,
+    "via": "direct",
+    "confidence": "high",
+    "resolver": "cross-file:imports"
+  },
+  {
+    "src": "compileList.closure_at_13_26",
+    "dst": "compileList",
+    "site_file": "schema.js",
+    "site_line": 14,
+    "via": "direct",
+    "confidence": "high",
+    "resolver": "intra-file"
+  }
+]

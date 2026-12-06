@@ -1,0 +1,22 @@
+[
+  {
+    "src": "fixture.Joern.lookForProperty",
+    "dst": "fixture.Db.lookup",
+    "site_line": 11,
+    "site_byte": 190,
+    "confidence": "medium",
+    "via": {
+      "kind": "direct"
+    }
+  },
+  {
+    "src": "fixture.Joern.lookForProperty",
+    "dst": "fixture.Db.queryDatabase",
+    "site_line": 13,
+    "site_byte": 260,
+    "confidence": "medium",
+    "via": {
+      "kind": "direct"
+    }
+  }
+]

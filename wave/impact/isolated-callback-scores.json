@@ -1,0 +1,126 @@
+[
+  {
+    "case": "js-call-second",
+    "expected": {
+      "sha256": "50d523749d7870f7d5d88878dd3af57b5555503a2fa446102012174405080dd5",
+      "sink_lines": [
+        5
+      ],
+      "require_complete": true
+    },
+    "A": {
+      "sink_lines": [
+        5
+      ],
+      "complete": false,
+      "correct": false
+    },
+    "B": {
+      "sink_lines": [
+        5
+      ],
+      "complete": true,
+      "correct": true
+    }
+  },
+  {
+    "case": "js-clean-second",
+    "expected": {
+      "sha256": "73ac9ae3c4d7113f891fef5d2ed1d25e60b1fc22f908b3b881dd2b831562bf0b",
+      "sink_lines": [],
+      "require_complete": true
+    },
+    "A": {
+      "sink_lines": [],
+      "complete": false,
+      "correct": false
+    },
+    "B": {
+      "sink_lines": [],
+      "complete": true,
+      "correct": true
+    }
+  },
+  {
+    "case": "js-constant-return",
+    "expected": {
+      "sha256": "5bacad9a7f0b0da9283eea9bacc2a555872c346db987e796a8e12284ec28dc52",
+      "sink_lines": [],
+      "require_complete": true
+    },
+    "A": {
+      "sink_lines": [],
+      "complete": false,
+      "correct": false
+    },
+    "B": {
+      "sink_lines": [],
+      "complete": true,
+      "correct": true
+    }
+  },
+  {
+    "case": "ts-clean-overwrite",
+    "expected": {
+      "sha256": "d21326c1728728c51b9904afbec240718e598ff17d996b218c792bd25afc7e61",
+      "sink_lines": [],
+      "require_complete": true
+    },
+    "A": {
+      "sink_lines": [],
+      "complete": false,
+      "correct": false
+    },
+    "B": {
+      "sink_lines": [],
+      "complete": true,
+      "correct": true
+    }
+  },
+  {
+    "case": "ts-arg-return",
+    "expected": {
+      "sha256": "731e8d7669fbc7e10766f269790a9d5e579d6ef02ab2ecd334146eeec5bae234",
+      "sink_lines": [
+        5
+      ],
+      "require_complete": true
+    },
+    "A": {
+      "sink_lines": [],
+      "complete": false,
+      "correct": false
+    },
+    "B": {
+      "sink_lines": [
+        5
+      ],
+      "complete": true,
+      "correct": true
+    }
+  },
+  {
+    "case": "ts-captured",
+    "expected": {
+      "sha256": "469822a3fc0b184e3c8cb4e1507e6fbc9fd031102c795bd962920e916a4a5d62",
+      "sink_lines": [
+        5
+      ],
+      "require_complete": true
+    },
+    "A": {
+      "sink_lines": [
+        5
+      ],
+      "complete": false,
+      "correct": false
+    },
+    "B": {
+      "sink_lines": [
+        5
+      ],
+      "complete": true,
+      "correct": true
+    }
+  }
+]

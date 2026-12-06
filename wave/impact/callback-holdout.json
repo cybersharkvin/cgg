@@ -1,0 +1,96 @@
+[
+  {
+    "case": "js-call-second",
+    "released": {
+      "lines": [
+        5
+      ],
+      "complete": false,
+      "pass": false
+    },
+    "final_indexed": {
+      "lines": [
+        5
+      ],
+      "complete": true,
+      "pass": true,
+      "same_as_wave1": true
+    }
+  },
+  {
+    "case": "js-clean-second",
+    "released": {
+      "lines": [],
+      "complete": false,
+      "pass": false
+    },
+    "final_indexed": {
+      "lines": [],
+      "complete": true,
+      "pass": true,
+      "same_as_wave1": true
+    }
+  },
+  {
+    "case": "js-constant-return",
+    "released": {
+      "lines": [],
+      "complete": false,
+      "pass": false
+    },
+    "final_indexed": {
+      "lines": [],
+      "complete": true,
+      "pass": true,
+      "same_as_wave1": true
+    }
+  },
+  {
+    "case": "ts-clean-overwrite",
+    "released": {
+      "lines": [],
+      "complete": false,
+      "pass": false
+    },
+    "final_indexed": {
+      "lines": [],
+      "complete": true,
+      "pass": true,
+      "same_as_wave1": true
+    }
+  },
+  {
+    "case": "ts-arg-return",
+    "released": {
+      "lines": [],
+      "complete": false,
+      "pass": false
+    },
+    "final_indexed": {
+      "lines": [
+        5
+      ],
+      "complete": true,
+      "pass": true,
+      "same_as_wave1": true
+    }
+  },
+  {
+    "case": "ts-captured",
+    "released": {
+      "lines": [
+        5
+      ],
+      "complete": false,
+      "pass": false
+    },
+    "final_indexed": {
+      "lines": [
+        5
+      ],
+      "complete": true,
+      "pass": true,
+      "same_as_wave1": true
+    }
+  }
+]

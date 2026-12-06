@@ -1,0 +1,11 @@
+flowchart LR
+  N0["m.target"]
+  N1["m.mid"]
+  N2["m.other"]
+  N3["m.top"]
+  N4["m.selfy"]
+  N0 -->|"./m.py:2"| N1
+  N1 -->|"./m.py:7"| N0
+  N2 -->|"./m.py:11"| N0
+  N3 -->|"./m.py:15,16"| N1
+  N4 -->|"./m.py:21"| N4

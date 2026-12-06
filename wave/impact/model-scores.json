@@ -1,0 +1,82 @@
+[
+  {
+    "case": "js-owner",
+    "arm": "A",
+    "class": "unknown"
+  },
+  {
+    "case": "js-owner",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "cpp-owner",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "cpp-owner",
+    "arm": "A",
+    "class": "wrong"
+  },
+  {
+    "case": "dispatch",
+    "arm": "A",
+    "class": "wrong"
+  },
+  {
+    "case": "dispatch",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "forward",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "forward",
+    "arm": "A",
+    "class": "correct"
+  },
+  {
+    "case": "reverse",
+    "arm": "A",
+    "class": "correct"
+  },
+  {
+    "case": "reverse",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "reference",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "reference",
+    "arm": "A",
+    "class": "correct"
+  },
+  {
+    "case": "taint-plus",
+    "arm": "A",
+    "class": "unknown"
+  },
+  {
+    "case": "taint-plus",
+    "arm": "B",
+    "class": "correct"
+  },
+  {
+    "case": "taint-minus",
+    "arm": "B",
+    "class": "wrong"
+  },
+  {
+    "case": "taint-minus",
+    "arm": "A",
+    "class": "unknown"
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "method": "Use provider totalTokens once per terminal message; includes cacheRead and output (reasoningTokens is a subset of output). Add invalidated harness attempts to their own arm costs; correctness uses valid trials only. Supersedes manually summed token figures in agent report.",
+  "arms": {
+    "A": {
+      "valid": {
+        "tokens": 67848,
+        "reasoning_already_in_output": 13329,
+        "queries": 9,
+        "calls": 17,
+        "ms": 120182.11
+      },
+      "invalid": {
+        "tokens": 9717,
+        "reasoning_already_in_output": 200,
+        "queries": 2,
+        "calls": 3,
+        "ms": 16779.92
+      },
+      "all": {
+        "tokens": 77565,
+        "reasoning_already_in_output": 13529,
+        "queries": 11,
+        "calls": 20,
+        "ms": 136962.03,
+        "correct": 3,
+        "tokens_per_correct": 25855.0,
+        "ms_per_correct": 45654.01
+      }
+    },
+    "B": {
+      "valid": {
+        "tokens": 60785,
+        "reasoning_already_in_output": 2902,
+        "queries": 10,
+        "calls": 18,
+        "ms": 77016.86
+      },
+      "invalid": {
+        "tokens": 9980,
+        "reasoning_already_in_output": 451,
+        "queries": 2,
+        "calls": 3,
+        "ms": 15567.0
+      },
+      "all": {
+        "tokens": 70765,
+        "reasoning_already_in_output": 3353,
+        "queries": 12,
+        "calls": 21,
+        "ms": 92583.86,
+        "correct": 7,
+        "tokens_per_correct": 10109.29,
+        "ms_per_correct": 13226.27
+      }
+    }
+  }
+}

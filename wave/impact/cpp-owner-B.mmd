@@ -1,0 +1,41 @@
+flowchart LR
+  N0["get5"]
+  N1["add"]
+  N2["test_add"]
+  N3["mmm"]
+  N4["foo"]
+  N5["aaa"]
+  N6["bbb"]
+  N7["ddd"]
+  N8["ccc"]
+  N9["eee"]
+  N10["fff"]
+  N11["do_nothing"]
+  N12["test_single_call"]
+  N13["SomeNS::templ"]
+  N14["SomeNS::templUser"]
+  N15["Lambdas::Callee"]
+  N16["Lambdas::f1"]
+  N17["Lambdas::f1::lambda_at_75_5"]
+  N18["Lambdas::f1::lambda_at_78_5"]
+  N19["CallDecl::SomeDecl"]
+  N20["CallDecl::SomeDef"]
+  N21["CallDecl::Caller"]
+  N22["CallDecl::SomeOtherDecl"]
+  N2 -->|"./debug-CallGraph.cpp:12"| N1
+  N2 -->|"./debug-CallGraph.cpp:12"| N0
+  N4 -->|"./debug-CallGraph.cpp:22"| N3
+  N5 -->|"./debug-CallGraph.cpp:29"| N4
+  N6 -->|"./debug-CallGraph.cpp:35"| N4
+  N7 -->|"./debug-CallGraph.cpp:39"| N8
+  N10 -->|"./debug-CallGraph.cpp:44"| N9
+  N12 -->|"./debug-CallGraph.cpp:51"| N11
+  N13 -->|"./debug-CallGraph.cpp:57"| N8
+  N14 -->|"./debug-CallGraph.cpp:66,67"| N13
+  N16 -->|"./debug-CallGraph.cpp:75"| N17
+  N17 -->|"./debug-CallGraph.cpp:76"| N15
+  N16 -->|"./debug-CallGraph.cpp:78"| N18
+  N18 -->|"./debug-CallGraph.cpp:79"| N15
+  N21 -->|"./debug-CallGraph.cpp:90"| N19
+  N21 -->|"./debug-CallGraph.cpp:91"| N22
+  N22 -->|"./debug-CallGraph.cpp:95"| N20

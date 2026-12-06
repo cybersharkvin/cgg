@@ -1,0 +1,7 @@
+flowchart LR
+  N0["billing.Pen.draw"]
+  N1["billing.Shape.draw"]
+  N2["drawing.Pen.draw"]
+  N3["drawing.Shape.draw"]
+  N1 -->|"dyn ./billing/Shape.java:2"| N0
+  N3 -->|"dyn ./drawing/Shape.java:2"| N2

@@ -2023,7 +2023,7 @@ def main():\n    s = ScoreStep()\n    return s.run(1)\nmain()\n",
         }),
         "main -> BaseStep.run through Middle is missing"
     );
-    let dyn_edges: Vec<(String, String, String)> = g["edges"]
+    let mut dyn_edges: Vec<_> = g["edges"]
         .as_array()
         .unwrap()
         .iter()
@@ -2033,17 +2033,34 @@ def main():\n    s = ScoreStep()\n    return s.run(1)\nmain()\n",
                 qn(&e["src"]),
                 qn(&e["dst"]),
                 e["resolver"].as_str().unwrap_or("").to_string(),
+                e["site_line"].as_u64().unwrap(),
             )
         })
         .collect();
+    dyn_edges.sort_unstable();
     assert_eq!(
         dyn_edges,
-        vec![(
-            "steps.BaseStep.execute".to_string(),
-            "steps.ScoreStep.execute".to_string(),
-            "dispatch:inheritance".to_string()
-        )],
-        "one inheritance edge through the bodiless class, got {dyn_edges:?}"
+        [
+            (
+                "steps.BaseStep.execute",
+                "steps.ScoreStep.execute",
+                "dispatch:inheritance",
+                4
+            ),
+            (
+                "steps.BaseStep.run",
+                "steps.ScoreStep.execute",
+                "dispatch:python-override-site",
+                3
+            ),
+        ]
+        .map(|(src, dst, resolver, line)| (
+            src.to_string(),
+            dst.to_string(),
+            resolver.to_string(),
+            line
+        )),
+        "expected both declaration and call-site edges through the bodiless class"
     );
     // Inheritance is not a trait impl: Python nodes carry no
     // `trait_impl_target`, so `dispatch:fanout` never double-labels

@@ -474,10 +474,9 @@ pub struct RefRecord {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub macro_call: bool,
 
-    /// Set when the receiver is the enclosing method's invocant — a
-    /// Perl `my $self = shift;` / `my ($class, …) = @_;` / signature's
-    /// first parameter, or `shift->m()`. The call then names a method of
-    /// the caller's own package or one it inherits.
+    /// Set when this call is written through the enclosing method's bound
+    /// receiver: a Python first positional parameter (`self` or `cls`),
+    /// or Perl's `my $self = shift` / first signature parameter.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub invocant: bool,
 

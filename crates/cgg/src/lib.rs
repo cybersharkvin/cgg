@@ -312,7 +312,8 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     let extract_ctx = cgg_lang::ExtractCtx::new(dead_mode, &extra_verbs)
         .with_reference_sites(opts.reference_edges)
         .with_externals(opts.externals.is_some())
-        .with_property_sites(opts.property_edges);
+        .with_property_sites(opts.property_edges)
+        .with_dynamic_dispatch(opts.dynamic_dispatch);
 
     if opts.profile {
         cgg_core::profile::enable();
@@ -2102,7 +2103,11 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         for e in cgg_resolve::dispatch::fanout(&graph) {
             graph.add_edge(e);
         }
-        for e in cgg_resolve::dispatch::inheritance_fanout(&graph, &all_facts) {
+        for e in cgg_resolve::dispatch::inheritance_dispatch(
+            &graph,
+            &all_facts,
+            opts.fanout_cap as usize,
+        ) {
             graph.add_edge(e);
         }
         for e in cgg_resolve::go_iface::go_interface_fanout(&graph, &all_facts) {

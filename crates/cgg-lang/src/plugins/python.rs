@@ -92,6 +92,7 @@ impl LanguagePlugin for PythonPlugin {
             class_field_annotated: Vec::new(),
             function_local_classes: BTreeSet::new(),
             registrar_aliases: std::collections::HashMap::new(),
+            receiver: None,
         };
         walker.walk(tree.root_node());
         let local_classes = std::mem::take(&mut walker.function_local_classes);
@@ -188,6 +189,8 @@ struct Walker<'a> {
     /// file. Their names are not unique across the file, so they are
     /// never used as a receiver type.
     function_local_classes: BTreeSet<String>,
+    /// The enclosing method's unmodified receiver and its body's first byte.
+    receiver: Option<(&'a str, usize)>,
 }
 
 impl<'a> Walker<'a> {
@@ -244,7 +247,9 @@ impl<'a> Walker<'a> {
                         .map(|m| m.keys().cloned().collect())
                         .unwrap_or_default(),
                 );
+                let outer_receiver = self.receiver.take();
                 self.walk_children(node);
+                self.receiver = outer_receiver;
                 self.emit_instance_field_types();
                 self.class_field_types.pop();
                 self.class_field_annotated.pop();
@@ -257,6 +262,17 @@ impl<'a> Walker<'a> {
             }
             "function_definition" => {
                 self.record_function(node);
+                let receiver = if self.ctx.dynamic_dispatch
+                    && self.scope_is_class.last() == Some(&true)
+                    && self.facts.definitions.last().is_some_and(|d| {
+                        d.start_byte as usize == node.start_byte()
+                            && !d.attributes.iter().any(|a| a.contains("staticmethod"))
+                    }) {
+                    unmodified_receiver(node, self.source)
+                } else {
+                    None
+                };
+                let outer_receiver = std::mem::replace(&mut self.receiver, receiver);
                 // Push the function name to enable nested-function qualified names.
                 let name = node
                     .child_by_field_name("name")
@@ -267,10 +283,17 @@ impl<'a> Walker<'a> {
                     self.scope_is_class.push(false);
                 }
                 self.walk_children(node);
+                self.receiver = outer_receiver;
                 if !name.is_empty() {
                     self.scope.pop();
                     self.scope_is_class.pop();
                 }
+                return;
+            }
+            "lambda" if self.receiver.is_some() => {
+                let receiver = self.receiver.take();
+                self.walk_children(node);
+                self.receiver = receiver;
                 return;
             }
             "expression_statement" => {
@@ -1072,6 +1095,7 @@ impl<'a> Walker<'a> {
     fn ref_from_call(&mut self, node: Node) -> Option<RefRecord> {
         let func = node.child_by_field_name("function")?;
         let mut typed_receiver = false;
+        let mut invocant = false;
         let (name, receiver) = match func.kind() {
             "identifier" => (self.text(func).to_string(), String::new()),
             "attribute" => {
@@ -1083,6 +1107,11 @@ impl<'a> Walker<'a> {
                     .child_by_field_name("object")
                     .map(|n| {
                         let p = crate::receiver::peel("python", n, self.source);
+                        invocant = self.receiver.is_some_and(|(name, body_start)| {
+                            node.start_byte() >= body_start
+                                && p.node.kind() == "identifier"
+                                && self.text(p.node) == name
+                        });
                         match p.type_name() {
                             Some(t) => {
                                 typed_receiver = true;
@@ -1122,9 +1151,68 @@ impl<'a> Walker<'a> {
             site_byte: node.start_byte() as u32,
             kwargs,
             typed_receiver,
+            invocant,
             ..Default::default()
         })
     }
+}
+
+/// The first positional parameter is passed by the descriptor. Refuse
+/// methods that may rebind it rather than trying to prove the assignment
+/// cannot affect a particular call (loops, branches and closures).
+fn unmodified_receiver<'a>(node: Node<'_>, source: &'a [u8]) -> Option<(&'a str, usize)> {
+    let params = node.child_by_field_name("parameters")?;
+    let mut pc = params.walk();
+    let first = params
+        .named_children(&mut pc)
+        .find(|n| n.kind() != "comment")?;
+    let name = match first.kind() {
+        "identifier" => first,
+        "typed_parameter" => first.named_child(0)?,
+        "default_parameter" | "typed_default_parameter" => {
+            first.child_by_field_name("name")?
+        }
+        _ => return None,
+    };
+    if name.kind() != "identifier" {
+        return None;
+    }
+    let name = name.utf8_text(source).ok()?;
+    let body = node.child_by_field_name("body")?;
+    let mut pending = vec![body];
+    let mut targets = Vec::new();
+    while let Some(n) = pending.pop() {
+        let target = match n.kind() {
+            "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause" => {
+                n.child_by_field_name("left")
+            }
+            "named_expression" | "function_definition" | "class_definition" => {
+                n.child_by_field_name("name")
+            }
+            "as_pattern_target"
+            | "case_pattern"
+            | "delete_statement"
+            | "import_statement"
+            | "import_from_statement"
+            | "global_statement"
+            | "nonlocal_statement" => Some(n),
+            _ => None,
+        };
+        if let Some(target) = target {
+            targets.push(target);
+            while let Some(t) = targets.pop() {
+                match t.kind() {
+                    "identifier" if t.utf8_text(source).ok() == Some(name) => {
+                        return None;
+                    }
+                    "attribute" | "subscript" => {} // Mutates an object, not the receiver binding.
+                    _ => targets.extend(t.named_children(&mut t.walk())),
+                }
+            }
+        }
+        pending.extend(n.named_children(&mut n.walk()));
+    }
+    Some((name, body.start_byte()))
 }
 
 /// Keep a value-position name only where Python's scoping says it can be

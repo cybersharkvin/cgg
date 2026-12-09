@@ -99,6 +99,10 @@ pub struct ExtractCtx<'a> {
     /// untouched. Python only today.
     pub property_sites: bool,
 
+    /// Record call sites on a Python method's bound receiver for
+    /// `--dynamic-dispatch`.
+    pub dynamic_dispatch: bool,
+
     /// Registrar verbs contributed by user-authored framework rules,
     /// pre-lowercased.
     ///
@@ -293,6 +297,7 @@ impl<'a> ExtractCtx<'a> {
             reference_sites: false,
             externals: false,
             property_sites: false,
+            dynamic_dispatch: false,
             extra_verbs,
             language: "",
             test_file: false,
@@ -328,6 +333,15 @@ impl<'a> ExtractCtx<'a> {
     pub fn with_property_sites(self, on: bool) -> Self {
         Self {
             property_sites: on,
+            ..self
+        }
+    }
+
+    /// The same context, recording bound-receiver dispatch sites.
+    #[must_use]
+    pub fn with_dynamic_dispatch(self, on: bool) -> Self {
+        Self {
+            dynamic_dispatch: on,
             ..self
         }
     }
@@ -503,17 +517,7 @@ impl<'a> ExtractCtx<'a> {
     /// What the plugin tests use, and the default for anyone calling
     /// `extract` directly.
     pub fn plain() -> ExtractCtx<'static> {
-        ExtractCtx {
-            deadcode_signals: false,
-            reference_sites: false,
-            externals: false,
-            property_sites: false,
-            extra_verbs: no_extra_verbs(),
-            language: "",
-            test_file: false,
-            template: false,
-            lombok: None,
-        }
+        ExtractCtx::new(false, no_extra_verbs())
     }
 
     /// Whether a call's verb could ever be matched by a framework rule.

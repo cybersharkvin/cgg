@@ -386,9 +386,10 @@ pub struct Cli {
     /// fans class overrides out from inherited methods of the same name
     /// (Python, Java, C#, Kotlin, Scala, Groovy, TS, JS, Swift, Dart, PHP,
     /// Ruby), Go interface methods to the types that satisfy them, and
-    /// Clojure protocols and multimethods to their implementations. The exact call-site → declaration edge is always
-    /// emitted; this flag adds the over-approximated fan-out. Off by
-    /// default; `--dead-code` turns it on.
+    /// Clojure protocols and multimethods to their implementations. Python
+    /// calls on a method's bound receiver also get call-site → override
+    /// edges, bounded by `--fanout-cap`. Direct call edges are kept.
+    /// Off by default; `--dead-code` turns it on.
     #[arg(long = "dynamic-dispatch", action = ArgAction::SetTrue)]
     pub dynamic_dispatch: bool,
 

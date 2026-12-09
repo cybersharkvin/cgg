@@ -10,6 +10,12 @@ says what changed under *Compatibility*.
 
 ## [Unreleased]
 
+### Added
+
+- `--dynamic-dispatch` adds low-confidence edges from Python `self` and
+  `cls` call sites to overrides in subclasses of the calling class. The
+  direct call remains, even if the override set exceeds `--fanout-cap`.
+
 ### Compatibility
 
 - The default C graph adds medium-confidence edges from macro invocations

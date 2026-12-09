@@ -22,6 +22,10 @@ says what changed under *Compatibility*.
   to functions called by bare name in the replacement text. The existing
   edges to the macro remain. Conditional macro definitions, token pasting,
   nested expansion, and indirect calls are not inferred.
+- Unbound Python calls through fields assigned by the receiver's class
+  no longer create external exit nodes. Go standard-library qualifiers
+  must name a visible standard-library import; a local value that
+  shadows a package stays unresolved.
 
 ## [0.18.0] - 2026-12-12
 

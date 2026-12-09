@@ -693,6 +693,10 @@ pub struct FileFacts {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub class_fields: Vec<ClassFieldDecl>,
     pub classes: Vec<ClassDecl>,
+    /// (Site byte, name) for calls on a field written by the receiver's
+    /// Python class. Sorted for screening; does not provide a target.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub project_receiver_calls: Vec<(u32, String)>,
     /// C++ declarations this file made that were merged into a body in
     /// another file, as `(simple_name, qualified_name)`. The prototype is
     /// gone from `definitions`, but a file that `#include`s this one still
@@ -1298,6 +1302,7 @@ impl FileFacts {
             unreachable: Vec::new(),
             class_fields: Vec::new(),
             classes: Vec::new(),
+            project_receiver_calls: Vec::new(),
             unified_decls: Vec::new(),
             type_aliases: Vec::new(),
             untyped_receivers: Vec::new(),

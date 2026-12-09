@@ -272,6 +272,26 @@ pub fn link_file_with_cap(
     {
         let enclosing = enclosing_def_index(&facts.definitions, &spans, rref);
         let src = enclosing.and_then(|i| def_ids.get(&(facts.file, i as u32)).copied());
+        let unresolved_call = |src, reason| {
+            let mut call = AuditUnresolvedCall::new(
+                src,
+                facts.file,
+                rref.site_line,
+                rref.site_byte,
+                rref.name.clone(),
+                rref.receiver_hint.clone(),
+                reason,
+            );
+            call.project_receiver = (facts.language == "go"
+                && locals.shadows_receiver_head(rref))
+                || facts
+                    .project_receiver_calls
+                    .binary_search_by(|(byte, name)| {
+                        (*byte, name.as_str()).cmp(&(rref.site_byte, rref.name.as_str()))
+                    })
+                    .is_ok();
+            call
+        };
 
         // Value-reference (Issue 4): `register(handler)` names `handler`
         // as a value. Resolve it by name to a same-file callable and emit
@@ -872,15 +892,7 @@ pub fn link_file_with_cap(
                 } else {
                     UnresolvedReason::NoCandidateInFile
                 };
-                out.unresolved.push(AuditUnresolvedCall::new(
-                    src,
-                    facts.file,
-                    rref.site_line,
-                    rref.site_byte,
-                    rref.name.clone(),
-                    rref.receiver_hint.clone(),
-                    reason,
-                ));
+                out.unresolved.push(unresolved_call(src, reason));
             }
             [(cand_idx, _)] => {
                 let src_id = match src.or(module_src) {
@@ -892,13 +904,8 @@ pub fn link_file_with_cap(
                         // source; record it as unresolved with a
                         // specific reason so Task 6's resolver can
                         // pick it up.
-                        out.unresolved.push(AuditUnresolvedCall::new(
+                        out.unresolved.push(unresolved_call(
                             None,
-                            facts.file,
-                            rref.site_line,
-                            rref.site_byte,
-                            rref.name.clone(),
-                            rref.receiver_hint.clone(),
                             UnresolvedReason::NoEnclosingCallable,
                         ));
                         continue;
@@ -974,13 +981,8 @@ pub fn link_file_with_cap(
                     && targets.len() > fanout_cap
                     && (fanout_cap == 0 || is_clause_language(&facts.language))
                 {
-                    out.unresolved.push(AuditUnresolvedCall::new(
+                    out.unresolved.push(unresolved_call(
                         src,
-                        facts.file,
-                        rref.site_line,
-                        rref.site_byte,
-                        rref.name.clone(),
-                        rref.receiver_hint.clone(),
                         UnresolvedReason::FanoutCapExceeded {
                             candidates: targets.len() as u32,
                         },
@@ -1063,15 +1065,7 @@ pub fn link_file_with_cap(
                 }
             }
             _ => {
-                let mut rec = AuditUnresolvedCall::new(
-                    src,
-                    facts.file,
-                    rref.site_line,
-                    rref.site_byte,
-                    rref.name.clone(),
-                    rref.receiver_hint.clone(),
-                    UnresolvedReason::AmbiguousInFile,
-                );
+                let mut rec = unresolved_call(src, UnresolvedReason::AmbiguousInFile);
                 rec.candidates.file_local = candidates.len() as u32;
                 out.unresolved.push(rec);
             }

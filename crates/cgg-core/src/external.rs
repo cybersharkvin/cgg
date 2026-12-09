@@ -3,10 +3,9 @@
 //! Splits unresolved call sites into three buckets so the headline
 //! summary reads truthfully:
 //!
-//!   * **unresolved** — the project defines a function with this name
-//!     somewhere, but cgg couldn't bind this particular call site to
-//!     it. A real gap that may indicate a resolver limitation or an
-//!     incomplete scan.
+//!   * **unresolved** — the project defines a callable of this name or the
+//!     receiver is a scoped project value, but the site could not be bound.
+//!     A real gap that may indicate a resolver limitation or incomplete scan.
 //!   * **stdlib** — call site targets the language's standard library
 //!     (`Vec::push`, `clone()`, `format!`, etc.). Expected; not a gap.
 //!   * **external** — neither in the project nor in stdlib — third-party
@@ -43,8 +42,7 @@ use crate::stdlib;
 /// Result of classifying unresolved calls into three buckets.
 #[derive(Debug, Default)]
 pub struct ClassifyResult {
-    /// Calls whose target name matches a definition in the scanned files
-    /// but couldn't be linked. The genuine gaps.
+    /// Calls with project-side name or receiver evidence but no bound target.
     pub unresolved: Vec<AuditUnresolvedCall>,
     /// Calls that target the language standard library. Expected noise.
     pub stdlib: Vec<AuditUnresolvedCall>,
@@ -86,8 +84,8 @@ impl FileAliases {
         let mut scoped: HashMap<(u32, u32), FileAliases> = HashMap::new();
         for imp in &facts.imports {
             match imp.scope {
-                None => out.add(imp),
-                Some(span) => scoped.entry(span).or_default().add(imp),
+                None => out.add(imp, &facts.language),
+                Some(span) => scoped.entry(span).or_default().add(imp, &facts.language),
             }
         }
         out.scoped = scoped.into_iter().collect();
@@ -121,7 +119,7 @@ impl FileAliases {
             .chain(std::iter::once(self))
     }
 
-    fn add(&mut self, imp: &crate::ImportRecord) {
+    fn add(&mut self, imp: &crate::ImportRecord, language: &str) {
         let import_aliases = &mut self.import_aliases;
         let from_imports = &mut self.from_imports;
         {
@@ -131,6 +129,18 @@ impl FileAliases {
                     // `import a.b as c` → bind "c" to "a.b".
                     let path = imp.path.trim();
                     if path.is_empty() {
+                        return;
+                    }
+                    if language == "go" {
+                        let alias = imp.alias.trim();
+                        let head = if alias.is_empty() {
+                            path.rsplit('/').next().unwrap_or(path)
+                        } else {
+                            alias
+                        };
+                        if !head.is_empty() && !matches!(head, "_" | ".") {
+                            import_aliases.insert(head.to_owned(), path.to_owned());
+                        }
                         return;
                     }
                     if !imp.alias.is_empty() {
@@ -207,7 +217,14 @@ pub fn classify_external(
                     file,
                     site: call.site_byte,
                 });
-        match classify_one(&call, known_names, stdlib, modules, file_aliases) {
+        let verdict = if language == "go" && !call.receiver_hint.is_empty() {
+            classify_go_receiver(&mut call, known_names, stdlib, file_aliases)
+        } else if call.project_receiver {
+            Verdict::Unresolved
+        } else {
+            classify_one(&call, known_names, stdlib, modules, file_aliases)
+        };
+        match verdict {
             Verdict::Unresolved => result.unresolved.push(call),
             Verdict::Stdlib => {
                 // Record which name-screen fired (Issue 9 evidence).
@@ -221,6 +238,40 @@ pub fn classify_external(
         }
     }
     result
+}
+
+/// Go selectors name a standard package only through a visible import.
+/// A propagated declared type uses the same package binding, not the
+/// binding of the variable whose type was propagated.
+fn classify_go_receiver(
+    call: &mut AuditUnresolvedCall,
+    known_names: &HashSet<&str>,
+    std: Option<&HashSet<&str>>,
+    aliases: Option<AliasView<'_>>,
+) -> Verdict {
+    let head = call.receiver_hint.split('.').next().unwrap_or("");
+    let package = aliases.and_then(|a| a.file.import_alias(head, a.site));
+    if call.project_receiver {
+        // A local defeats a package reading, but a local alone says
+        // nothing about an otherwise unattributed method's provenance.
+        call.project_receiver = package.is_some()
+            || std.is_some_and(|s| module_is_stdlib(&call.receiver_hint, s, &[], true));
+        if call.project_receiver {
+            return Verdict::Unresolved;
+        }
+    }
+    if package.is_some_and(stdlib::is_go_stdlib_package) {
+        return Verdict::Stdlib;
+    }
+    classify_parts(
+        &call.receiver_hint,
+        &call.name,
+        false,
+        known_names,
+        None,
+        &[],
+        None,
+    )
 }
 
 /// Separators between a qualifier's segments: `std::fs`, `os.path`,

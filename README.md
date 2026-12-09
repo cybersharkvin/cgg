@@ -1575,6 +1575,9 @@ with in-degree zero is not an incomplete graph but a false claim. See
   third-party / standard-library code as deduplicated leaf **exit
   nodes** (one node per symbol, all call sites collapsed onto it).
   Edges tagged `ext` / `std`.
+  Python calls through attributes assigned by the receiver's class stay
+  unresolved when their target is unknown. Go package-qualified stdlib
+  calls need a visible standard-library import, not just a matching name.
 - `--dynamic-dispatch` — for interface/trait dispatch, add fan-out edges
   from each method *declaration* to every concrete *implementation*
   (one low-confidence edge per impl), and from a base-class member to its

@@ -379,6 +379,10 @@ pub struct AuditUnresolvedCall {
     /// before owner-based lookup: `"stdlib"`, `"external"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_screen_applied: Option<String>,
+    /// The receiver is a scoped program value, not a library qualifier.
+    /// Internal to linking and classification; not a graph schema field.
+    #[serde(skip)]
+    pub project_receiver: bool,
 }
 
 impl AuditUnresolvedCall {
@@ -405,6 +409,7 @@ impl AuditUnresolvedCall {
             receiver_provenance: ReceiverProvenance::None,
             candidates: CandidateCounts::default(),
             name_screen_applied: None,
+            project_receiver: false,
         }
     }
 }

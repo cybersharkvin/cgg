@@ -493,14 +493,11 @@ pub struct Cli {
     #[arg(long = "shared-state-edges", action = ArgAction::SetTrue)]
     pub shared_state_edges: bool,
 
-    /// Also follow calls made through stored callables: a Python
-    /// instance field (`self.run = self._run`, then `self.run()`) or a
-    /// list holding a method (including through `pop()`), and a C
-    /// struct/union function-pointer field whose store names a
-    /// function (`p->handler(…)`). Edges are added at the call site as
-    /// low-confidence dynamic (`dyn`) edges. Off by default: a run
-    /// without it is byte-identical to one from before the flag
-    /// existed, and none of it can be rebuilt from a saved graph.
+    /// Follow calls through stored callables: Python instance fields,
+    /// list append/pop round-trips and classmethod-populated registries,
+    /// and C struct/union function-pointer fields. Edges are emitted at
+    /// the call site as low-confidence dynamic (`dyn`) edges. Off by
+    /// default; discovery cannot be replayed from a saved graph.
     #[arg(long = "indirect-calls", action = ArgAction::SetTrue)]
     pub indirect_calls: bool,
 

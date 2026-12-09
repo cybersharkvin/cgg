@@ -335,6 +335,8 @@ struct LangTable {
 /// its bases resolved to keys.
 pub(crate) struct QualifiedHierarchy {
     langs: HashMap<String, LangTable>,
+    /// (file, class qualified name as written) -> the class key.
+    class_keys: HashMap<(FileId, String), String>,
     /// (file, def start) -> the key of the def's owner class.
     def_keys: HashMap<(FileId, u32), String>,
     /// Java/C#: (file, def start) -> the resolved bases a method record
@@ -912,6 +914,7 @@ impl QualifiedHierarchy {
     pub(crate) fn build(facts: &[FileFacts]) -> Self {
         let mut langs: HashMap<String, LangTable> = HashMap::new();
         let mut def_keys: HashMap<(FileId, u32), String> = HashMap::new();
+        let mut class_keys: HashMap<(FileId, String), String> = HashMap::new();
         let mut modules = ModuleIndex::default();
         let mut raws: Vec<RawBases> = Vec::new();
         // (file, def start, owner key, namespace, file index, bases,
@@ -944,6 +947,7 @@ impl QualifiedHierarchy {
             for c in &f.classes {
                 if let Some(key) = owner_key(&names, &c.class_qn, None) {
                     declare(table, &key);
+                    class_keys.insert((f.file, c.class_qn.clone()), key.clone());
                     recorded.insert(key.clone(), &c.base_types);
                     raws.push(RawBases {
                         language: f.language.clone(),
@@ -1102,10 +1106,18 @@ impl QualifiedHierarchy {
         }
         QualifiedHierarchy {
             langs,
+            class_keys,
             def_keys,
             method_bases,
             memo: RefCell::default(),
         }
+    }
+
+    /// The key of the class declared at `(file, qualified name)`.
+    pub(crate) fn class_key(&self, file: FileId, owner: &str) -> Option<&str> {
+        self.class_keys
+            .get(&(file, owner.to_string()))
+            .map(String::as_str)
     }
 
     /// The key of the class owning the definition at `(file, start)`.

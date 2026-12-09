@@ -18,6 +18,9 @@ says what changed under *Compatibility*.
 - `--indirect-calls` adds possible C and Python callable-field targets
   from direct stores, and Python targets from list append/pop
   round-trips. The default graph is unchanged.
+- `--indirect-calls` also follows Python registry calls where a classmethod
+  stores an explicitly passed callback under a dictionary key. Literal
+  keys and qualified class ownership constrain the candidates.
 
 ### Compatibility
 

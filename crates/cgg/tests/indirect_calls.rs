@@ -39,7 +39,9 @@ fn indirect(g: &Value) -> BTreeSet<(&str, &str, &str)> {
             let resolver = e["resolver"].as_str()?;
             if !matches!(
                 resolver,
-                "dispatch:field-store" | "dispatch:container-roundtrip"
+                "dispatch:field-store"
+                    | "dispatch:container-roundtrip"
+                    | "dispatch:registry-callback"
             ) {
                 return None;
             }
@@ -255,4 +257,250 @@ void run_other(struct Parser *p) { p->slot(0); }
         .unwrap()
         .0;
     assert_capped(&capped, run, "slot", 2);
+}
+
+#[test]
+fn python_registry_callbacks_respect_class_and_key_without_module_nodes() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let fixtures = r#"def fallback(obj): pass
+def right(obj): pass
+def alternate(obj): pass
+def unwanted(obj): pass
+
+class Base:
+    callbacks = {}
+    alternate = {}
+
+    @classmethod
+    def register(cls, key, value):
+        if 'callbacks' not in cls.__dict__:
+            cls.callbacks = cls.callbacks.copy()
+        cls.callbacks[key] = value
+
+    @classmethod
+    def add_alternate(cls, key, *, value):
+        if 'alternate' not in cls.__dict__:
+            cls.alternate = cls.alternate.copy()
+        cls.alternate[key] = value
+
+    def any(self, key):
+        return self.callbacks[key](self)
+
+    def fallback(self):
+        return self.callbacks[None](self)
+
+    def other(self):
+        return self.alternate["x"](self)
+
+class Left(Base):
+    def target(self): pass
+
+    def by_key(self, key):
+        return self.callbacks[key](self)
+
+    def literal(self):
+        return self.callbacks['x'](self)
+
+    def missing(self):
+        return self.callbacks['missing'](self)
+
+    def bytes_key(self):
+        return self.callbacks[b'x'](self)
+
+    def rebound(self, other):
+        self = other
+        return self.callbacks["x"](self)
+
+class Right(Base):
+    pass
+
+class Opaque(Left):
+    callbacks = unknown()
+
+    def blocked(self):
+        return self.callbacks["x"](self)
+
+class InstanceOverride(Left):
+    def __init__(self):
+        self.callbacks = unknown()
+
+    def blocked(self):
+        return self.callbacks["x"](self)
+
+class Override(Left):
+    @classmethod
+    def register(cls, key, value):
+        value = unknown()
+        cls.callbacks[key] = value
+
+class Shadow(Base):
+    pass
+
+class Unrelated:
+    callbacks = {}
+
+    @classmethod
+    def register(cls, key, value):
+        cls.callbacks[key] = value
+
+Base.register(None, fallback)
+Left.register(
+    "x", Left.target
+)
+Right.register(value=right, key="x")
+Left.add_alternate("x", value=alternate)
+Override.register("ignored", unwanted)
+Shadow = unknown()
+Shadow.register("ignored", unwanted)
+Unrelated.register("x", unwanted)
+"#;
+    fs::write(src.path().join("machine.py"), fixtures).unwrap();
+    fs::write(
+        src.path().join("other.py"),
+        "class Base:\n    callbacks = {}\n    @classmethod\n    def register(cls, key, value):\n        cls.callbacks[key] = value\n\ndef unrelated(obj): pass\nBase.register('x', unrelated)\n",
+    )
+    .unwrap();
+    let off = graph(src.path(), &out.path().join("off.json"), &[]);
+    assert!(indirect(&off).is_empty());
+    let on = graph(
+        src.path(),
+        &out.path().join("on.json"),
+        &["--indirect-calls", "--fanout-cap", "3"],
+    );
+    let expected = [
+        ("machine.Base.any", "machine.fallback"),
+        ("machine.Base.any", "machine.Left.target"),
+        ("machine.Base.any", "machine.right"),
+        ("machine.Base.fallback", "machine.fallback"),
+        ("machine.Base.other", "machine.alternate"),
+        ("machine.Left.by_key", "machine.fallback"),
+        ("machine.Left.by_key", "machine.Left.target"),
+        ("machine.Left.literal", "machine.Left.target"),
+    ];
+    let actual: BTreeSet<_> = indirect(&on)
+        .into_iter()
+        .map(|(src, dst, resolver)| {
+            assert_eq!(resolver, "dispatch:registry-callback");
+            (src, dst)
+        })
+        .collect();
+    assert_eq!(actual, BTreeSet::from(expected));
+    let literal_byte = fixtures.find("self.callbacks['x'](self)").unwrap();
+    let [(_, _, e)] = edges(&on)
+        .filter(|(src, _, e)| {
+            *src == "machine.Left.literal"
+                && e["resolver"] == "dispatch:registry-callback"
+        })
+        .collect::<Vec<_>>()[..]
+    else {
+        panic!("expected exactly one literal registry edge");
+    };
+    assert_eq!(e["site_byte"], literal_byte as u64);
+    assert!(!on["callables"].as_object().unwrap().values().any(|c| {
+        c["qualified_name"]
+            .as_str()
+            .is_some_and(|n| n.starts_with("<module>"))
+    }));
+    assert!(on["unresolved"].as_array().unwrap().iter().any(|call| {
+        call["name"] == "self.callbacks['missing']"
+            && call["reason"]["stage"] == "no-candidate-cross-file"
+    }));
+
+    let capped = graph(
+        src.path(),
+        &out.path().join("capped.json"),
+        &["--indirect-calls", "--fanout-cap", "2"],
+    );
+    assert_capped(&capped, "machine.Base.any", "self.callbacks[key]", 3);
+    assert!(indirect(&capped).contains(&(
+        "machine.Left.literal",
+        "machine.Left.target",
+        "dispatch:registry-callback",
+    )));
+}
+
+#[test]
+fn python_registry_registration_resolves_in_its_own_modules_scope() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    fs::write(
+        src.path().join("registry.py"),
+        r"class Base:
+    entries = {}
+
+    @classmethod
+    def register(owner, key, fn):
+        if not 'entries' in owner.__dict__:
+            owner.entries = owner.entries.copy()
+        owner.entries[key] = fn
+
+    def read(self, key):
+        return self.entries[key](self)
+",
+    )
+    .unwrap();
+    fs::write(
+        src.path().join("clients.py"),
+        r"from registry import Base as Imported
+from registry import Base as Masked
+import registry as package
+
+class Child(Imported):
+    def own(self, key):
+        return self.entries[key](self)
+
+def child_callback(obj): pass
+def base_callback(obj): pass
+def alias_callback(obj): pass
+def unwanted(obj): pass
+
+Child.register('child', child_callback)
+package.Base.register('base', base_callback)
+Imported.register('alias', alias_callback)
+Masked = unrelated()
+Masked.register('wrong', unwanted)
+",
+    )
+    .unwrap();
+    let on = graph(
+        src.path(),
+        &out.path().join("on.json"),
+        &["--indirect-calls"],
+    );
+    assert_eq!(
+        indirect(&on),
+        BTreeSet::from([
+            (
+                "registry.Base.read",
+                "clients.child_callback",
+                "dispatch:registry-callback"
+            ),
+            (
+                "registry.Base.read",
+                "clients.base_callback",
+                "dispatch:registry-callback"
+            ),
+            (
+                "registry.Base.read",
+                "clients.alias_callback",
+                "dispatch:registry-callback"
+            ),
+            (
+                "clients.Child.own",
+                "clients.child_callback",
+                "dispatch:registry-callback"
+            ),
+            (
+                "clients.Child.own",
+                "clients.base_callback",
+                "dispatch:registry-callback"
+            ),
+            (
+                "clients.Child.own",
+                "clients.alias_callback",
+                "dispatch:registry-callback"
+            ),
+        ]),
+    );
 }

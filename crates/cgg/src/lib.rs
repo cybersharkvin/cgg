@@ -1950,7 +1950,7 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     graph
         .unresolved
         .retain(|c| !resolved_at(c.file, c.site_byte, &c.name));
-    for call in indirect.capped {
+    for call in indirect.unresolved {
         if let Some(&i) = rec_idx.get(&call.file) {
             let rec = &mut file_records[i];
             if let Some(b) = metrics.by_language.get_mut(&rec.language) {

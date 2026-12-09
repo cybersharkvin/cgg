@@ -702,6 +702,8 @@ pub struct FileFacts {
     pub python_indirect: Vec<crate::indirect::PythonClassStores>,
     #[serde(skip)]
     pub c_indirect: Option<Box<crate::indirect_c::CIndirectFacts>>,
+    #[serde(skip)]
+    pub python_registry: Option<Box<crate::indirect::PythonRegistryFacts>>,
     /// C++ declarations this file made that were merged into a body in
     /// another file, as `(simple_name, qualified_name)`. The prototype is
     /// gone from `definitions`, but a file that `#include`s this one still
@@ -1310,6 +1312,7 @@ impl FileFacts {
             project_receiver_calls: Vec::new(),
             python_indirect: Vec::new(),
             c_indirect: None,
+            python_registry: None,
             unified_decls: Vec::new(),
             type_aliases: Vec::new(),
             untyped_receivers: Vec::new(),

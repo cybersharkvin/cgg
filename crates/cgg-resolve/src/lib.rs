@@ -25,6 +25,7 @@ pub mod go_iface;
 mod heads;
 pub mod indirect;
 mod indirect_c;
+mod indirect_registry;
 pub mod intra_file;
 mod libscope;
 mod modules;

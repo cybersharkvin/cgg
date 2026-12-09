@@ -1,4 +1,4 @@
-//! Candidate edges for calls through fields that the ordinary linkers did not resolve.
+//! Candidate edges for calls through fields and registries.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -24,19 +24,19 @@ type SiteKey<'a> = (FileId, u32, &'a str);
 #[derive(Debug, Default)]
 pub struct IndirectOutput<'a> {
     pub edges: Vec<CallEdge>,
-    pub capped: Vec<AuditUnresolvedCall>,
+    pub unresolved: Vec<AuditUnresolvedCall>,
     handled: HashSet<SiteKey<'a>>,
 }
 
 impl IndirectOutput<'_> {
-    /// A replacement for this exact written call: edges or one cap diagnostic.
+    /// A replacement for this exact written call: edges or a diagnostic.
     pub fn handled(&self, file: FileId, byte: u32, name: &str) -> bool {
         self.handled.contains(&(file, byte, name))
     }
 }
 
-/// Resolve only sites still in the ordinary audit buckets. The cap bounds
-/// the union of distinct targets, not the number of stores or paths.
+/// Resolve field calls left in the audit buckets and Python subscript calls
+/// omitted by ordinary extraction. The cap bounds distinct targets per site.
 pub fn discover<'a>(
     graph: &Graph,
     facts: &'a [FileFacts],
@@ -48,6 +48,7 @@ pub fn discover<'a>(
     collect_python(graph, facts, &mut sites);
     super::indirect_c::collect(graph, facts, &mut sites);
     let mut result = IndirectOutput::default();
+    collect_registries(graph, facts, &ordinary_resolved, cap, &mut result);
     if sites.is_empty() {
         return result;
     }
@@ -95,33 +96,92 @@ pub fn discover<'a>(
         }
         if count > cap {
             let mut capped = (*call).clone();
-            capped.reason = UnresolvedReason::FanoutCapExceeded {
-                candidates: count as u32,
-            };
+            capped.reason = cap_reason(count);
             capped.name_screen_applied = None;
             capped.project_receiver = true;
-            result.capped.push(capped);
+            result.unresolved.push(capped);
         } else {
             result.edges.extend(
                 site.direct
                     .into_iter()
                     .map(|dst| (dst, &field_store))
                     .chain(site.container.into_iter().map(|dst| (dst, &roundtrip)))
-                    .map(|(dst, resolver)| CallEdge {
-                        src,
-                        dst,
-                        site_line: site.site_line,
-                        site_byte: site.site_byte,
-                        confidence: Confidence::Low,
-                        via: Via::Dynamic,
-                        resolver: resolver.clone(),
-                        weight: 1,
-                        uncertain: None,
+                    .map(|(dst, resolver)| {
+                        edge(src, dst, site.site_line, site.site_byte, resolver)
                     }),
             );
         }
     }
     result
+}
+
+fn collect_registries<'a>(
+    graph: &Graph,
+    facts: &'a [FileFacts],
+    ordinary_resolved: &impl Fn(FileId, u32, &str) -> bool,
+    cap: usize,
+    out: &mut IndirectOutput<'a>,
+) {
+    let resolver = ResolverId::new("dispatch:registry-callback");
+    for mut site in super::indirect_registry::collect(graph, facts) {
+        let key = (site.file, site.site_byte, site.name);
+        if ordinary_resolved(site.file, site.site_byte, site.name)
+            || !out.handled.insert(key)
+        {
+            continue;
+        }
+        site.targets.sort_unstable();
+        site.targets.dedup();
+        let count = site.targets.len();
+        if count == 0 || count > cap {
+            let reason = if count == 0 {
+                UnresolvedReason::NoCandidateCrossFile
+            } else {
+                cap_reason(count)
+            };
+            let mut call = AuditUnresolvedCall::new(
+                Some(site.src),
+                site.file,
+                site.site_line,
+                site.site_byte,
+                site.name.to_owned(),
+                String::new(),
+                reason,
+            );
+            call.project_receiver = true;
+            out.unresolved.push(call);
+        } else {
+            out.edges.extend(site.targets.into_iter().map(|dst| {
+                edge(site.src, dst, site.site_line, site.site_byte, &resolver)
+            }));
+        }
+    }
+}
+
+fn cap_reason(count: usize) -> UnresolvedReason {
+    UnresolvedReason::FanoutCapExceeded {
+        candidates: count as u32,
+    }
+}
+
+fn edge(
+    src: CallableId,
+    dst: CallableId,
+    site_line: u32,
+    site_byte: u32,
+    resolver: &ResolverId,
+) -> CallEdge {
+    CallEdge {
+        src,
+        dst,
+        site_line,
+        site_byte,
+        confidence: Confidence::Low,
+        via: Via::Dynamic,
+        resolver: resolver.clone(),
+        weight: 1,
+        uncertain: None,
+    }
 }
 
 fn collect_python<'a>(

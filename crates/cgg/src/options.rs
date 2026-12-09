@@ -175,6 +175,12 @@ pub struct RunOptions {
     /// Redux action types; [`cgg_resolve::frameworks::shared_state`]);
     /// `--shared-state-edges` on the CLI. Off by default.
     pub shared_state_edges: bool,
+    /// Follow calls made through stored callables: Python instance
+    /// fields and lists holding a method, and C struct/union
+    /// function-pointer fields. `--indirect-calls` on the CLI. Off by
+    /// default: a run without it is byte-identical to one from before
+    /// the flag existed.
+    pub indirect_calls: bool,
     /// Suppress synthesized `<framework-entry>` nodes. Negative sense
     /// to match the flag; entry nodes are ON by default.
     pub no_entry_nodes: bool,
@@ -251,6 +257,7 @@ impl Default for RunOptions {
             module_scope_calls: false,
             property_edges: false,
             shared_state_edges: false,
+            indirect_calls: false,
             no_entry_nodes: false,
             no_test_entries: false,
             framework_coverage: false,
@@ -389,6 +396,7 @@ impl From<&crate::cli::Cli> for RunOptions {
             module_scope_calls,
             property_edges,
             shared_state_edges,
+            indirect_calls,
             dead_code,
             dead_code_confidence,
             ignore_names,
@@ -456,6 +464,7 @@ impl From<&crate::cli::Cli> for RunOptions {
             module_scope_calls: *module_scope_calls,
             property_edges: *property_edges,
             shared_state_edges: *shared_state_edges,
+            indirect_calls: *indirect_calls,
             no_entry_nodes: *no_entry_nodes,
             no_test_entries: *no_test_entries,
             framework_coverage: *framework_coverage,

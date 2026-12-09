@@ -257,6 +257,24 @@ test("options match the equivalent CLI flags", { skip: !haveBin && `no binary at
   assert.ok(changedAny, "no option changed the graph — parity was vacuous");
 });
 
+test("indirectCalls emits the same stored target as the CLI", { skip: !haveBin && `no binary at ${BIN}` }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cgg-indirect-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "example.py"), `class Machine:
+    def __init__(self):
+        self.slot = self.target
+    def target(self):
+        pass
+    def run(self):
+        self.slot()
+`);
+  const got = (await cgg.analyze(dir, { indirectCalls: true })).toJson();
+  const graph = JSON.parse(got);
+  const stored = graph.edges.find((e) => e.resolver === "dispatch:field-store");
+  assert.strictEqual(graph.callables[stored?.dst]?.qualified_name, "example.Machine.target");
+  assert.strictEqual(stripMs(got), stripMs(cli([dir, "-t", "json", "--indirect-calls"])));
+});
+
 test("mermaid numbers its nodes by default", async () => {
   const g = await cgg.analyze(TREE);
   const text = g.toMermaid();

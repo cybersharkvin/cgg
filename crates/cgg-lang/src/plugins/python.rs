@@ -21,6 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use cgg_core::indirect::{PythonClassStores, PythonSite, PythonStore};
 use cgg_core::{
     CallAssign, DefRecord, DefVariant, FieldType, FileFacts, FunctionReturn,
     ImportRecord, LocalType, MemberAlias, RefRecord, ids::FileId,
@@ -201,6 +202,7 @@ struct MethodReceiver<'a> {
     on_class: bool,
     calls: Vec<usize>,
     writes: BTreeSet<&'a str>,
+    stores: Vec<PythonStore>,
 }
 
 #[derive(Default)]
@@ -208,6 +210,7 @@ struct ReceiverFields<'a> {
     class: BTreeSet<&'a str>,
     instance: BTreeSet<&'a str>,
     calls: Vec<(usize, bool)>,
+    stores: Vec<PythonStore>,
 }
 
 impl<'a> Walker<'a> {
@@ -272,6 +275,33 @@ impl<'a> Walker<'a> {
                 self.walk_children(node);
                 self.receiver = outer_receiver;
                 if let Some(fields) = self.receiver_fields.pop() {
+                    if !fields.stores.is_empty() {
+                        self.facts.python_indirect.push(PythonClassStores {
+                            owner: self.scope.join("."),
+                            start_byte: node.start_byte() as u32,
+                            end_byte: node.end_byte() as u32,
+                            stores: fields.stores,
+                            sites: fields
+                                .calls
+                                .iter()
+                                .filter_map(|&(i, on_class)| {
+                                    let r = &self.facts.references[i];
+                                    (!on_class
+                                        && fields.instance.contains(r.name.as_str()))
+                                    .then(|| PythonSite {
+                                        site_byte: r.site_byte,
+                                        site_line: r.site_line,
+                                        field: r.name.clone(),
+                                    })
+                                })
+                                .collect(),
+                            assigned: fields
+                                .class
+                                .union(&fields.instance)
+                                .map(|s| (*s).to_owned())
+                                .collect(),
+                        });
+                    }
                     self.facts.project_receiver_calls.extend(
                         fields.calls.into_iter().filter_map(|(i, on_class)| {
                             let r = &self.facts.references[i];
@@ -350,6 +380,9 @@ impl<'a> Walker<'a> {
                 return;
             }
             "call" => {
+                if self.ctx.indirect_calls {
+                    self.record_receiver_push(node);
+                }
                 let context = match self.ref_from_call(node) {
                     Some(r) => {
                         // Django's `urls.py` is ordinary Python:
@@ -1139,9 +1172,9 @@ impl<'a> Walker<'a> {
         let Some(left) = assign.child_by_field_name("left") else {
             return;
         };
-        if assign.child_by_field_name("right").is_none() {
+        let Some(right) = assign.child_by_field_name("right") else {
             return;
-        }
+        };
         if left.kind() == "identifier" && self.scope_is_class.last() == Some(&true) {
             if let Some(fields) = self.receiver_fields.last_mut()
                 && let Ok(name) = left.utf8_text(self.source)
@@ -1164,11 +1197,58 @@ impl<'a> Walker<'a> {
             && let Ok(name) = attr.utf8_text(self.source)
         {
             receiver.writes.insert(name);
+            if self.ctx.indirect_calls && !receiver.on_class {
+                let field = name.to_owned();
+                let store = if let Some(method) =
+                    receiver_attribute(right, self.source, receiver.name)
+                {
+                    PythonStore::Bind {
+                        field,
+                        method: method.to_owned(),
+                    }
+                } else if right.kind() == "list" && syntax_items(right).next().is_none() {
+                    PythonStore::List { field }
+                } else if let Some((container, args)) =
+                    receiver_list_call(right, self.source, receiver.name, "pop")
+                    && syntax_items(args).next().is_none()
+                {
+                    PythonStore::Pop {
+                        field,
+                        container: container.to_owned(),
+                    }
+                } else {
+                    PythonStore::Opaque { field }
+                };
+                receiver.stores.push(store);
+            }
+        }
+    }
+
+    fn record_receiver_push(&mut self, node: Node) {
+        if let Some(receiver) = &mut self.receiver
+            && !receiver.on_class
+            && node.start_byte() >= receiver.body_start
+            && let Some((container, args)) =
+                receiver_list_call(node, self.source, receiver.name, "append")
+        {
+            let mut args = syntax_items(args);
+            if let Some(arg) = args.next()
+                && args.next().is_none()
+                && let Some(method) = receiver_attribute(arg, self.source, receiver.name)
+            {
+                receiver.stores.push(PythonStore::Push {
+                    container: container.to_owned(),
+                    method: method.to_owned(),
+                });
+            }
         }
     }
 
     fn finish_receiver(&mut self, node: Node, receiver: MethodReceiver<'a>) {
-        if receiver.calls.is_empty() && receiver.writes.is_empty() {
+        if receiver.calls.is_empty()
+            && receiver.writes.is_empty()
+            && receiver.stores.is_empty()
+        {
             return;
         }
         let bound = node
@@ -1182,6 +1262,7 @@ impl<'a> Walker<'a> {
                 fields.class.extend(receiver.writes);
             } else {
                 fields.instance.extend(receiver.writes);
+                fields.stores.extend(receiver.stores);
             }
             fields
                 .calls
@@ -1254,6 +1335,53 @@ impl<'a> Walker<'a> {
     }
 }
 
+fn syntax_items(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    (0..node.named_child_count())
+        .filter_map(move |i| node.named_child(i as u32))
+        .filter(|n| n.kind() != "comment")
+}
+
+fn receiver_attribute<'a>(
+    node: Node,
+    source: &'a [u8],
+    receiver: &str,
+) -> Option<&'a str> {
+    if node.kind() != "attribute" {
+        return None;
+    }
+    let object = node.child_by_field_name("object")?;
+    if object.kind() != "identifier" || object.utf8_text(source).ok()? != receiver {
+        return None;
+    }
+    node.child_by_field_name("attribute")?
+        .utf8_text(source)
+        .ok()
+}
+
+fn receiver_list_call<'tree, 'src>(
+    node: Node<'tree>,
+    source: &'src [u8],
+    receiver: &str,
+    operation: &str,
+) -> Option<(&'src str, Node<'tree>)> {
+    if node.kind() != "call" {
+        return None;
+    }
+    let func = node.child_by_field_name("function")?;
+    if func.kind() != "attribute"
+        || func
+            .child_by_field_name("attribute")?
+            .utf8_text(source)
+            .ok()?
+            != operation
+    {
+        return None;
+    }
+    let container =
+        receiver_attribute(func.child_by_field_name("object")?, source, receiver)?;
+    Some((container, node.child_by_field_name("arguments")?))
+}
+
 /// The first positional parameter is passed by the descriptor.
 fn first_receiver<'a>(
     node: Node<'_>,
@@ -1282,6 +1410,7 @@ fn first_receiver<'a>(
         on_class,
         calls: Vec::new(),
         writes: BTreeSet::new(),
+        stores: Vec::new(),
     })
 }
 

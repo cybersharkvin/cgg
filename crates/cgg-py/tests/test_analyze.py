@@ -183,6 +183,35 @@ def test_parity_with_cli_under_options(tree: Path) -> None:
     )
 
 
+def test_indirect_calls_matches_cli(tmp_path: Path) -> None:
+    binary = _cli()
+    if not binary.exists():
+        pytest.skip("cgg binary not built")
+    (tmp_path / "example.py").write_text(
+        "class Machine:\n"
+        "    def __init__(self):\n"
+        "        self.slot = self.target\n"
+        "    def target(self):\n"
+        "        pass\n"
+        "    def run(self):\n"
+        "        self.slot()\n"
+    )
+    got = json.loads(cgg.analyze(tmp_path, indirect_calls=True).to_json())
+    targets = [
+        got["callables"][edge["dst"]]["qualified_name"]
+        for edge in got["edges"]
+        if edge["resolver"] == "dispatch:field-store"
+    ]
+    assert targets == ["example.Machine.target"]
+    proc = subprocess.run(
+        [str(binary), str(tmp_path), "-t", "json", "--indirect-calls"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert structure(got) == structure(json.loads(proc.stdout))
+
+
 # --- basics ------------------------------------------------------------
 
 

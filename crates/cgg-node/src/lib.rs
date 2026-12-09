@@ -124,6 +124,10 @@ pub struct AnalyzeOptions {
     /// Link store writers to readers of the same key (react-query keys,
     /// Redux action types). Off by default.
     pub shared_state_edges: Option<bool>,
+    /// Follow calls through stored callables: Python instance fields and
+    /// lists holding a method, and C struct/union function-pointer
+    /// fields. Off by default.
+    pub indirect_calls: Option<bool>,
 }
 
 /// One callable in the graph.
@@ -356,6 +360,7 @@ fn build_options(
         module_scope_calls: o.module_scope_calls.unwrap_or(false),
         property_edges: o.property_edges.unwrap_or(false),
         shared_state_edges: o.shared_state_edges.unwrap_or(false),
+        indirect_calls: o.indirect_calls.unwrap_or(false),
         externals: match o.externals {
             None | Some(Either3::A(false)) => None,
             Some(Either3::A(true)) => Some(cgg_core::ExternalsSpec::default()),

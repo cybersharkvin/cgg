@@ -26,6 +26,8 @@ pub mod facts;
 pub mod frameworks;
 pub mod graph;
 pub mod ids;
+pub mod indirect;
+pub mod indirect_c;
 pub mod lang_family;
 pub mod profile;
 pub mod rust_types;

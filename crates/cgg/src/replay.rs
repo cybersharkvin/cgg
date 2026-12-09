@@ -92,9 +92,14 @@ fn unsupported(opts: &RunOptions) -> Vec<(&'static str, &'static str)> {
             "adds edges during resolution; re-run the analysis with them on",
         ));
     }
-    if opts.property_edges || opts.module_scope_calls || opts.shared_state_edges {
+    if opts.property_edges
+        || opts.module_scope_calls
+        || opts.shared_state_edges
+        || opts.indirect_calls
+    {
         out.push((
-            "--property-edges / --module-scope-calls / --shared-state-edges",
+            "--property-edges / --module-scope-calls / --shared-state-edges / \
+             --indirect-calls",
             "adds edges during extraction and resolution; re-run the \
              analysis with them on",
         ));
@@ -545,7 +550,7 @@ mod tests {
         .to_string();
         assert!(err.contains("--include-external"), "{err}");
 
-        // REGRESSION: these four used to be accepted and silently ignored.
+        // REGRESSION: these five used to be accepted and silently ignored.
         for (opts, flag) in [
             (
                 RunOptions {
@@ -560,6 +565,13 @@ mod tests {
                     ..RunOptions::default()
                 },
                 "--module-scope-calls",
+            ),
+            (
+                RunOptions {
+                    indirect_calls: true,
+                    ..RunOptions::default()
+                },
+                "--indirect-calls",
             ),
             (
                 RunOptions {

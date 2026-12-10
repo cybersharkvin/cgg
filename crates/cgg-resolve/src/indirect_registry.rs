@@ -46,16 +46,7 @@ use cgg_core::indirect::{
 use cgg_core::{CallableId, CallableKind, FileFacts, FileId, Graph};
 
 use crate::class_scope::QualifiedHierarchy;
-
-/// A proven read of a registry dictionary, and the callables it may run.
-pub(crate) struct RegistrySite<'a> {
-    pub(crate) src: CallableId,
-    pub(crate) file: FileId,
-    pub(crate) site_line: u32,
-    pub(crate) site_byte: u32,
-    pub(crate) name: &'a str,
-    pub(crate) targets: Vec<CallableId>,
-}
+use crate::indirect::CallbackSite;
 
 struct StoreRef<'a> {
     field: &'a str,
@@ -600,7 +591,7 @@ fn bind<'a>(
 pub(crate) fn collect<'a>(
     graph: &Graph,
     facts: &'a [FileFacts],
-) -> Vec<RegistrySite<'a>> {
+) -> Vec<CallbackSite<'a>> {
     if !facts.iter().any(|f| {
         f.python_registry
             .as_ref()
@@ -701,7 +692,7 @@ pub(crate) fn collect<'a>(
                 }
                 targets.sort_unstable();
                 targets.dedup();
-                out.push(RegistrySite {
+                out.push(CallbackSite {
                     src: *src,
                     file: f.file,
                     site_line: site.site_line,

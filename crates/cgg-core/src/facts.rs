@@ -988,6 +988,10 @@ pub struct FnMacro {
     /// definition under an outer branch that is not itself guaranteed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guard_end: Option<u32>,
+    /// Start byte of the enclosing `#if` arm this definition sits in, if
+    /// any. A nested helper in the same arm co-activates with its caller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preproc_arm: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

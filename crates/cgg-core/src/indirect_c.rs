@@ -12,6 +12,12 @@
 //! site's receiver to an exact aggregate declaration reachable from the
 //! file's own `#include` chain, then binds the declared field's stores.
 //!
+//! The same pass carries the callback half: a call written through a
+//! function parameter (`cb(…)`) and the bare functions a caller passed at
+//! that parameter's position (`walk(&c, visitor)`). The resolver joins the
+//! supplying call's own direct edge, or a proven macro-forwarded call, to
+//! the site, so neither half is a bare-name match.
+//!
 //! Facts are keyed by declaration, not by bare name: a type resolves to the
 //! `(file, declaration byte)` aggregate it names, so two `struct Node`
 //! declarations in unrelated headers never merge.
@@ -164,6 +170,41 @@ pub struct CMacroCall {
     pub actuals: Vec<CMacroActual>,
 }
 
+/// A call written through a parameter of the enclosing function:
+/// `cb(…)` / `(*cb)(…)`. `cb` is a formal the resolver can bind to a
+/// function a caller passed at that position.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CCallbackSite {
+    /// The formal parameter's name (`cb` in either callee form).
+    pub name: String,
+    /// Zero-based parameter position the formal occupies.
+    pub position: u32,
+    /// The start byte the enclosing definition's record carries (the real
+    /// header, past any macro the grammar folded in front of it), so the
+    /// resolver finds the exact function without rescanning spans.
+    pub owner_byte: u32,
+    pub site_byte: u32,
+    pub site_line: u32,
+}
+
+/// One bare function designator passed at a callback parameter position:
+/// `walk(&c, visitor)`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CCallbackArg {
+    /// The supplying call's callee exactly as written.
+    pub callee: String,
+    /// Zero-based argument position.
+    pub position: u32,
+    /// The bare function name (`&f` keeps `f`).
+    pub value: String,
+    /// The supplying call's byte; the direct call edge of `callee` sits
+    /// at this same byte.
+    pub site_byte: u32,
+    /// The supplying call is written in a macro body, so the resolver
+    /// must go through the macro's own body edge, not a direct edge here.
+    pub from_macro: bool,
+}
+
 /// A named function stored into a field: `p->field = f` / `p.field = &f`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CFieldStore {
@@ -188,6 +229,10 @@ pub struct CIndirectFacts {
     pub sites: Vec<CFieldSite>,
     /// Calls whose arguments a not-yet-resolved macro body may consume.
     pub macro_calls: Vec<CMacroCall>,
+    /// Calls written through a parameter of the enclosing function.
+    pub callback_sites: Vec<CCallbackSite>,
+    /// Bare functions passed at a supplying call's argument position.
+    pub callback_args: Vec<CCallbackArg>,
     /// Source order, for lookup by a local-store witness.
     pub stores: Vec<CFieldStore>,
     /// Aggregate declarations by `(declaring byte)`, for anonymous types
@@ -209,6 +254,8 @@ impl CIndirectFacts {
     pub fn is_empty(&self) -> bool {
         self.sites.is_empty()
             && self.macro_calls.is_empty()
+            && self.callback_sites.is_empty()
+            && self.callback_args.is_empty()
             && self.stores.is_empty()
             && self.typedefs.is_empty()
             && self.aggregates.is_empty()

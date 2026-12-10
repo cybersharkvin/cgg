@@ -42,6 +42,7 @@ fn indirect(g: &Value) -> BTreeSet<(&str, &str, &str)> {
                 "dispatch:field-store"
                     | "dispatch:container-roundtrip"
                     | "dispatch:registry-callback"
+                    | "dispatch:callback-parameter"
             ) {
                 return None;
             }
@@ -76,6 +77,175 @@ fn assert_capped(g: &Value, owner: &str, field: &str, count: u32) {
 
 fn c_name(name: &str) -> &str {
     name.rsplit("::").next().unwrap()
+}
+
+#[test]
+fn c_callback_parameters_do_not_merge_same_named_static_runners() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    for driver in ["alpha", "beta"] {
+        fs::write(src.path().join(format!("{driver}.c")), format!(
+            "static void run(void (*cb)(void)) {{ cb(); }}\nstatic void {driver}(void) {{}}\nvoid register_{driver}(void) {{ run({driver}); }}\n"
+        )).unwrap();
+    }
+    let g = graph(
+        src.path(),
+        &out.path().join("cap1.json"),
+        &["--indirect-calls", "--fanout-cap", "1"],
+    );
+    let targets: Vec<_> = edges(&g)
+        .filter(|(_, _, e)| e["resolver"] == "dispatch:callback-parameter")
+        .map(|(_, d, e)| {
+            assert_eq!(
+                g["callables"][e["src"].as_str().unwrap()]["file"],
+                g["callables"][e["dst"].as_str().unwrap()]["file"]
+            );
+            c_name(d)
+        })
+        .collect();
+    assert_eq!(targets.len(), 2);
+    assert_eq!(
+        targets.into_iter().collect::<BTreeSet<_>>(),
+        BTreeSet::from(["alpha", "beta"])
+    );
+}
+
+#[test]
+fn c_callback_parameters_join_by_resolved_function_and_position() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let runner = "#include \"run.h\"\nvoid run(int x, Hook cb, Hook unused) { cb(x); }\n";
+    for (file, text) in [
+        (
+            "run.h",
+            "typedef void (*Hook)(int);\nvoid run(int, Hook, Hook);\n",
+        ),
+        ("run.c", runner),
+        (
+            "driver.c",
+            r#"#include "run.h"
+static void first(int x) {}
+static void second(int x) {}
+static void decoy(int x) {}
+void prototype_only(int);
+static void replacement(Hook cb) { cb = decoy; cb(0); }
+static void shadow(Hook cb) { { Hook cb = decoy; cb(0); } }
+static void escaped(Hook cb) { Hook *slot = &cb; *slot = decoy; cb(0); }
+void register_hooks(void) {
+    run(0, first, decoy);
+    run(1, &second, decoy);
+    run(2, first, decoy);
+    run(3, prototype_only, decoy);
+    replacement(first);
+    shadow(first);
+    escaped(first);
+}
+void unknown(Hook decoy) { run(3, decoy, first); }
+"#,
+        ),
+        (
+            "isolated.c",
+            r#"typedef void (*Hook)(int);
+static void run_local(int x, Hook cb) { (*cb)(x); }
+static void local(int x) {}
+void register_local(void) { run_local(0, local); }
+"#,
+        ),
+    ] {
+        fs::write(src.path().join(file), text).unwrap();
+    }
+    let resolver = "dispatch:callback-parameter";
+    let off = graph(src.path(), &out.path().join("off.json"), &[]);
+    assert!(indirect(&off).is_empty());
+    let on = graph(
+        src.path(),
+        &out.path().join("on.json"),
+        &["--indirect-calls", "--fanout-cap", "2"],
+    );
+    let found: Vec<_> = edges(&on)
+        .filter(|(_, _, e)| e["resolver"] == resolver)
+        .collect();
+    assert_eq!(found.len(), 3, "{found:?}");
+    let targets: BTreeSet<_> = found
+        .iter()
+        .map(|(s, d, e)| {
+            assert_eq!(
+                c_name(s),
+                if c_name(d) == "local" {
+                    "run_local"
+                } else {
+                    "run"
+                }
+            );
+            assert_eq!(e["via"]["kind"], "dynamic");
+            assert_eq!(e["confidence"], "low");
+            if c_name(d) != "local" {
+                assert_eq!(e["site_line"], 2);
+                assert_eq!(e["site_byte"], runner.find("cb(x)").unwrap());
+            }
+            c_name(d)
+        })
+        .collect();
+    assert_eq!(targets, BTreeSet::from(["first", "second", "local"]));
+    let capped = graph(
+        src.path(),
+        &out.path().join("capped.json"),
+        &["--indirect-calls", "--fanout-cap", "1"],
+    );
+    let owner = found
+        .iter()
+        .find(|(_, d, _)| c_name(d) == "first")
+        .unwrap()
+        .2["src"]
+        .as_str()
+        .unwrap();
+    let diag: Vec<_> = capped["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|u| u["src"] == owner && u["site_byte"] == runner.find("cb(x)").unwrap())
+        .collect();
+    assert_eq!(diag.len(), 1, "{diag:?}");
+    assert_eq!(diag[0]["reason"]["detail"]["candidates"], 2);
+    assert_eq!(diag[0]["reason"]["stage"], "fanout-cap-exceeded");
+    let remaining: Vec<_> = edges(&capped)
+        .filter(|(_, _, e)| e["resolver"] == resolver)
+        .map(|(_, d, _)| c_name(d))
+        .collect();
+    assert_eq!(remaining, ["local"]);
+}
+
+#[test]
+fn c_macro_callback_arguments_follow_forwarded_slots_not_spelling() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let source = r#"typedef void (*Hook)(void);
+void invoke(const char *label, Hook cb) { cb(); }
+void yes(void) {}
+void ignored(void) {}
+void other(void) {}
+#define REGISTER(a,b) invoke(#a,(b))
+#if SWITCH
+#define MAYBE(a,b) invoke(#a,a)
+#else
+#define MAYBE(a,b) invoke(#a,b)
+#endif
+void drive(void) { REGISTER(ignored, yes); MAYBE(ignored, other); }
+"#;
+    fs::write(src.path().join("hooks.c"), source).unwrap();
+    let g = graph(
+        src.path(),
+        &out.path().join("on.json"),
+        &["--indirect-calls"],
+    );
+    let actual: Vec<_> = edges(&g)
+        .filter(|(_, _, e)| e["resolver"] == "dispatch:callback-parameter")
+        .map(|(s, d, e)| (c_name(s), c_name(d), e["site_byte"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        actual,
+        [("invoke", "yes", source.find("cb();").unwrap() as u64)]
+    );
 }
 
 #[test]

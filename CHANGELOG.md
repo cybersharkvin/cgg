@@ -38,8 +38,9 @@ says what changed under *Compatibility*.
 - The default C graph adds medium-confidence edges from macro invocations
   to functions called by bare name in the replacement text. The existing
   edges to the macro remain. Guarded defaults and exhaustive conditional
-  definitions can bind when their visible alternatives agree on the direct
-  callee. Token pasting, nested expansion, and indirect calls are not inferred.
+  definitions can bind when their visible alternatives agree. Nested
+  function-like macros can lead to a named function at the original
+  invocation; token-pasted names and indirect calls are not inferred.
 - Unbound Python calls through fields assigned by the receiver's class
   no longer create external exit nodes. Go standard-library qualifiers
   must name a visible standard-library import; a local value that

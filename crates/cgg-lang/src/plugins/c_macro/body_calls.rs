@@ -348,6 +348,9 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
         macros,
     };
     let mut cache = HashMap::new();
+    // Reuse the worklist across invocations. It doubles as the visited
+    // set: a repeated macro body adds no new terminal names at this byte.
+    let mut work = Vec::new();
     let mut field_cache = HashMap::new();
     let mut parser = Parser::new();
     parser
@@ -368,51 +371,49 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
             else {
                 continue;
             };
-            let calls = cache.entry(id).or_insert_with(|| {
-                let extract =
-                    |(file, i): MacroId, p: &mut Parser| calls(&macros[file][i], p);
-                let result = extract(id, &mut parser);
-                if !previous.contains_key(&id) {
-                    return result;
-                }
-                // For alternatives, compare outer calls only: nested macros
-                // may discard their arguments. Ignore definitions after the site.
-                let outer = |mut targets: Vec<(String, Vec<String>)>| {
-                    targets.retain(|(_, parents)| parents.is_empty());
-                    targets.sort_unstable();
-                    targets.dedup();
-                    targets
-                };
-                let agreed = outer(result);
-                let mut cursor = id;
-                while let Some(&prev) = previous.get(&cursor) {
-                    if agreed.is_empty() || outer(extract(prev, &mut parser)) != agreed {
-                        return Vec::new();
-                    }
-                    cursor = prev;
-                }
-                agreed
-            });
-            let is_macro = |name| {
-                matches!(
-                    index.lookup(file, site.site_byte, name),
-                    Some(Binding::Function(_) | Binding::Blocked)
-                )
-            };
+            const MAX_BODIES_PER_SITE: usize = 32;
+            work.clear();
+            work.push(id);
             let start = refs.len();
-            for (name, outer) in calls {
-                if is_macro(name.as_str())
-                    || outer.iter().any(|p| is_macro(p))
-                    || refs[start..].iter().any(|r| r.name == *name)
-                {
-                    continue;
-                }
-                refs.push(RefRecord {
-                    name: name.clone(),
-                    site_byte: site.site_byte,
-                    site_line: site.site_line,
-                    ..Default::default()
+            let mut next = 0;
+            while next < work.len() {
+                let id = work[next];
+                next += 1;
+                // Cache syntax, not terminal bindings: the latter depend on
+                // the includes and redefinitions visible at this invocation.
+                let body = cache.entry(id).or_insert_with(|| {
+                    BodyCalls::agreed(id, macros, &previous, &mut parser)
                 });
+                for (name, outer) in &body.named {
+                    if outer.iter().any(|p| {
+                        matches!(
+                            index.lookup(file, site.site_byte, p),
+                            Some(Binding::Function(_) | Binding::Blocked)
+                        )
+                    }) {
+                        continue; // an enclosing macro can discard this argument
+                    }
+                    match index.lookup(file, site.site_byte, name) {
+                        Some(Binding::Function(child)) => {
+                            if body.follow_wrappers
+                                && work.len() < MAX_BODIES_PER_SITE
+                                && !work.contains(&child)
+                            {
+                                work.push(child);
+                            }
+                        }
+                        Some(Binding::Blocked) => {}
+                        _ if !refs[start..].iter().any(|r| r.name == *name) => {
+                            refs.push(RefRecord {
+                                name: name.clone(),
+                                site_byte: site.site_byte,
+                                site_line: site.site_line,
+                                ..Default::default()
+                            });
+                        }
+                        _ => {}
+                    }
+                }
             }
         }
         f.c_macro_body_refs = refs;
@@ -496,14 +497,54 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
     }
 }
 
+#[derive(Default)]
+struct BodyCalls {
+    named: Vec<(String, Vec<String>)>,
+    // A nested body can use a name shadowed by a declaration in the
+    // outer body. Without substituting lexical scopes, don't follow it.
+    follow_wrappers: bool,
+}
+
+impl BodyCalls {
+    fn agreed(
+        id: MacroId,
+        macros: &[Vec<FnMacro>],
+        previous: &HashMap<MacroId, MacroId>,
+        parser: &mut Parser,
+    ) -> Self {
+        let mut result = calls(&macros[id.0][id.1], parser);
+        let Some(mut prev) = previous.get(&id).copied() else {
+            return result;
+        };
+        // Only compare outer calls. Arguments can disappear on expansion.
+        let outer = |body: &mut Self| {
+            body.named.retain(|(_, parents)| parents.is_empty());
+            body.named.sort_unstable();
+            body.named.dedup();
+        };
+        outer(&mut result);
+        while !result.named.is_empty() {
+            let mut alt = calls(&macros[prev.0][prev.1], parser);
+            outer(&mut alt);
+            if alt.named != result.named {
+                return Self::default();
+            }
+            result.follow_wrappers &= alt.follow_wrappers;
+            let Some(&p) = previous.get(&prev) else { break };
+            prev = p;
+        }
+        result
+    }
+}
+
 /// The outer call names matter: a macro may discard its arguments, so
 /// `MACRO(helper())` does not by itself make `helper` an executable call.
-fn calls(m: &FnMacro, parser: &mut Parser) -> Vec<(String, Vec<String>)> {
+fn calls(m: &FnMacro, parser: &mut Parser) -> BodyCalls {
     let Some((tree, text)) = body_tree(m, parser) else {
-        return Vec::new();
+        return BodyCalls::default();
     };
     let Some(body) = body_node(&tree) else {
-        return Vec::new();
+        return BodyCalls::default();
     };
     let locals = crate::locals::collect("c", &tree, text.as_bytes());
     let mut out = Vec::new();
@@ -550,7 +591,10 @@ fn calls(m: &FnMacro, parser: &mut Parser) -> Vec<(String, Vec<String>)> {
         pending.extend(n.named_children(&mut cursor));
     }
     out.reverse();
-    out
+    BodyCalls {
+        named: out,
+        follow_wrappers: locals.is_empty(),
+    }
 }
 
 #[derive(PartialEq, Eq)]

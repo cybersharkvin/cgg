@@ -2486,9 +2486,11 @@ know](#adding-a-framework-cgg-does-not-know).
   function calls spelled in an unambiguous function-like macro body are
   resolved in the caller's scope and reported at the macro invocation,
   alongside the edge to the macro. Guarded defaults and complete `#if` /
-  `#else` alternatives can bind when they agree on the direct target. This
-  does not evaluate build flags, expand nested macros, or resolve calls
-  through macro parameters or fields by default (see `--indirect-calls`).
+  `#else` alternatives can bind when they agree at each step. cgg can
+  follow nested function-like macros to a named function (up to 32
+  distinct macro bodies per invocation). It does not infer calls from a
+  nested macro's arguments, evaluate build flags, or resolve calls through
+  macro parameters or fields by default (see `--indirect-calls`).
 - Type inference is partial — handles parameters, constructors, return types,
   and (opt-in via `--dynamic-dispatch`) dispatch to known implementors and
   overrides: Rust traits, C++ virtuals, class inheritance in Python, Java, C#,

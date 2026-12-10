@@ -670,8 +670,9 @@ silently guessing.
   and read the file back rather than re-running.
 - C/C++ function-like macros are listed as callables; a macro that
   defines functions (`DEFINE_GETTER(foo)` at file scope) is expanded one
-  level, so the generated `get_foo` is a node. Nothing else is
-  preprocessed — no nested expansion, no `#if` evaluation.
+  level, so the generated `get_foo` is a node. In C, nested function-like
+  macros can also contribute a call to a named function at the written
+  invocation. cgg does not evaluate `#if` build flags.
 - `--profile` prints a per-phase timing breakdown to stderr.
 - Type inference is partial: it handles parameters, locals,
   constructors, and return types, but not full generic resolution.

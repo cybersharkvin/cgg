@@ -273,6 +273,7 @@ impl<'a> Walker<'a> {
                         class_qn: parts.join("."),
                         base_types: bases.clone(),
                         line: (node.start_position().row as u32) + 1,
+                        ..Default::default()
                     });
                 }
                 self.bases.push(bases);

@@ -159,6 +159,7 @@ impl<'a> JavaWalker<'a> {
                         class_qn: self.qn(&name),
                         base_types: bases.clone(),
                         line: (node.start_position().row as u32) + 1,
+                        ..Default::default()
                     });
                     self.scope.push(name);
                     self.bases.push(bases);

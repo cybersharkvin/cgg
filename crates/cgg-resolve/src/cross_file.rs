@@ -11101,6 +11101,7 @@ mod tests {
             class_qn: "Derived".into(),
             base_types: vec!["Base".into()],
             line: 1,
+            ..Default::default()
         });
         let out = resolve_default(&g, &[use_f, base_f, derived_f]);
         assert_eq!(

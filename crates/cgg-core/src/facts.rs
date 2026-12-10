@@ -622,6 +622,33 @@ pub struct RefRecord {
 /// not a type.
 pub const ARG_VAR_PREFIX: &str = "=";
 
+/// A call that can enter a base body with the current Python receiver.
+/// A named base additionally needs a matching direct call edge; `super()`
+/// starts lookup after the enclosing class in the runtime receiver's MRO.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PythonDelegate {
+    Super(String),
+    Base {
+        site_byte: u32,
+        class: String,
+        method: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PythonDispatchFields {
+    pub owner: String,
+    pub class: Vec<String>,
+    pub instance: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PythonDispatchFacts {
+    pub delegates: Vec<(u32, PythonDelegate)>,
+    /// Written receiver attributes, grouped by declaring class.
+    pub fields: Vec<PythonDispatchFields>,
+}
+
 /// The two-phase AST pass output for a single file.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FileFacts {
@@ -697,6 +724,8 @@ pub struct FileFacts {
     /// Python class. Sorted for screening; does not provide a target.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub project_receiver_calls: Vec<(u32, String)>,
+    #[serde(skip)]
+    pub python_dispatch: Option<Box<PythonDispatchFacts>>,
     /// Callable stores and their eligible read sites, recorded only on request.
     #[serde(skip)]
     pub python_indirect: Vec<crate::indirect::PythonClassStores>,
@@ -1064,6 +1093,12 @@ pub struct ClassFieldDecl {
     pub line: u32,
 }
 
+/// Placeholder in [`ClassDecl::base_types`] for a Python base that is
+/// not a written type name (`class C(make_base(), B)`). It keeps the
+/// base list's order and position; a reader that only matches class
+/// names ignores it.
+pub const PY_OPAQUE_BASE: &str = "?";
+
 /// A class declaration and the bases it names, recorded for every
 /// class the plugin sees — including one with no methods at all.
 ///
@@ -1071,13 +1106,20 @@ pub struct ClassFieldDecl {
 /// (`class Middle(Base): pass`) has no method record, so an inheritance
 /// chain seeded from methods alone ends at it and an override two
 /// levels down never links to the base method it overrides.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ClassDecl {
     /// Qualified name of the class (`module.ClassName`).
     pub class_qn: String,
     /// Base types as written, in declaration order.
     pub base_types: Vec<String>,
     pub line: u32,
+    /// Python: every base expression in source order, with
+    /// [`PY_OPAQUE_BASE`] where one names no type
+    /// (`class C(make_base(), B)`). Only filled when
+    /// `--dynamic-dispatch` is on; [`Self::base_types`] omits the
+    /// sentinels.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub python_bases: Vec<String>,
 }
 
 /// A top-level import / use / include descriptor — not yet interpreted.
@@ -1310,6 +1352,7 @@ impl FileFacts {
             class_fields: Vec::new(),
             classes: Vec::new(),
             project_receiver_calls: Vec::new(),
+            python_dispatch: None,
             python_indirect: Vec::new(),
             c_indirect: None,
             python_registry: None,

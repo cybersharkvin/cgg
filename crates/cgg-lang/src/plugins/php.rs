@@ -176,6 +176,7 @@ impl<'a> PhpWalker<'a> {
                         class_qn: fqn,
                         base_types: Vec::new(),
                         line: (node.start_position().row as u32) + 1,
+                        ..Default::default()
                     });
                     self.facts.classes.len() - 1
                 });

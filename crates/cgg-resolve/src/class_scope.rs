@@ -30,9 +30,16 @@
 //! * bare — Swift: one module per build target, which the tree does not
 //!   record, and no import narrower than a module. Keyed by bare name, as
 //!   before.
+//!
+//! Python alone gets a full C3 linearization ([`QualifiedHierarchy::python_mros`])
+//! from those declaration-identity bases. An unresolved base is an
+//! outside type and stays as a terminal label; a base expression that
+//! names no type stays as `PY_OPAQUE_BASE`. A class whose order is
+//! inconsistent or cyclic, or whose base is ambiguous between two
+//! imports, has no linearization past that point.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use cgg_core::FileFacts;
@@ -220,23 +227,49 @@ impl FileNames {
                         .insert(alias.to_string(), Target::Path(dotted(path)));
                 }
                 ("typescript" | "javascript" | "python", "from-import") => {
-                    let (orig, local) = split_alias(&imp.alias);
-                    if local == "*" {
-                        names.wildcards.push(path.to_string());
-                    } else if !local.is_empty() && orig != "default" {
-                        names.singles.insert(
-                            local.to_string(),
-                            Target::Module {
-                                spec: path.to_string(),
-                                name: Some(orig.to_string()),
-                            },
-                        );
+                    // The Python plugin joins `from m import a, b as c`
+                    // into one alias list.
+                    for item in imp.alias.split(',') {
+                        let (orig, local) = split_alias(item);
+                        if local == "*" {
+                            names.wildcards.push(path.to_string());
+                        } else if !local.is_empty() && orig != "default" {
+                            names.singles.insert(
+                                local.to_string(),
+                                Target::Module {
+                                    spec: path.to_string(),
+                                    name: Some(orig.to_string()),
+                                },
+                            );
+                        }
                     }
                 }
                 (
                     "typescript" | "javascript" | "python" | "dart" | "solidity",
                     "import",
                 ) => {
+                    if f.language == "python" {
+                        // `import a, b as c`: path and alias are parallel,
+                        // comma-joined lists.
+                        let paths: Vec<&str> = path.split(',').map(str::trim).collect();
+                        let aliases: Vec<&str> =
+                            imp.alias.split(',').map(str::trim).collect();
+                        for (i, p) in paths.iter().enumerate() {
+                            match aliases.get(i).copied().unwrap_or("") {
+                                "" => names.plain_modules.push(p.to_string()),
+                                a => {
+                                    names.singles.insert(
+                                        a.to_string(),
+                                        Target::Module {
+                                            spec: p.to_string(),
+                                            name: None,
+                                        },
+                                    );
+                                }
+                            }
+                        }
+                        continue;
+                    }
                     let alias = imp.alias.trim();
                     if !alias.is_empty() {
                         names.singles.insert(
@@ -246,8 +279,6 @@ impl FileNames {
                                 name: None,
                             },
                         );
-                    } else if f.language == "python" {
-                        names.plain_modules.push(path.to_string());
                     } else if matches!(f.language.as_str(), "dart" | "solidity") {
                         names.wildcards.push(path.to_string());
                     }
@@ -331,6 +362,28 @@ struct LangTable {
     bases: HashMap<String, Vec<String>>,
 }
 
+/// One Python base, resolved by declaration identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum PyBase {
+    /// A class this tree declares.
+    Declared(String),
+    /// A written name the tree does not declare. It ends the exact
+    /// part of a linearization; the name itself is kept.
+    External(String),
+    /// A base expression that names no type (`class C(make_base())`).
+    /// Kept as the position where the hierarchy goes blind.
+    Opaque,
+}
+
+impl PyBase {
+    fn label(&self) -> &str {
+        match self {
+            PyBase::Declared(k) | PyBase::External(k) => k,
+            PyBase::Opaque => cgg_core::PY_OPAQUE_BASE,
+        }
+    }
+}
+
 /// Every class the tree declares, keyed by where it is declared, with
 /// its bases resolved to keys.
 pub(crate) struct QualifiedHierarchy {
@@ -344,6 +397,12 @@ pub(crate) struct QualifiedHierarchy {
     method_bases: HashMap<(FileId, u32), Vec<String>>,
     #[allow(clippy::type_complexity)]
     memo: RefCell<HashMap<String, HashMap<String, Rc<Vec<String>>>>>,
+    /// Python: class key -> its bases in written order, resolved by
+    /// declaration identity. Built for every class; the C3 pass over it
+    /// ([`QualifiedHierarchy::python_mros`]) is lazy.
+    python_bases: BTreeMap<String, Vec<PyBase>>,
+    #[allow(clippy::type_complexity)]
+    python_mros: RefCell<Option<Rc<BTreeMap<String, Rc<Vec<String>>>>>>,
 }
 
 /// The key of a class or def owner, from the qualified name the plugin
@@ -814,6 +873,41 @@ impl Ctx<'_> {
         found(all).unwrap_or(Res::Unresolved)
     }
 
+    /// Resolve one Python base of `owner` by declaration identity.
+    /// Python is module-space only: the file's scopes, single-name
+    /// imports (aliases included), plain module imports and star
+    /// imports — never a bare-name fallback. An unplaceable name is an
+    /// outside type; two placeable ones are ambiguous and go opaque.
+    fn resolve_python(&self, names: &FileNames, owner: &str, written: &str) -> PyBase {
+        let written = written.trim();
+        if written.is_empty() || written == cgg_core::PY_OPAQUE_BASE {
+            return PyBase::Opaque;
+        }
+        let clean = written
+            .split(['<', '[', '('])
+            .next()
+            .unwrap_or(written)
+            .trim();
+        let stem = clean.rsplit('.').next().unwrap_or(clean).trim();
+        if stem.is_empty() {
+            return PyBase::Opaque;
+        }
+        let mut hit = match self.resolve_module(names, owner, clean) {
+            Res::Found(v) => v,
+            Res::External | Res::Unresolved => Vec::new(),
+        };
+        hit.sort();
+        hit.dedup();
+        if hit.len() > 1 {
+            PyBase::Opaque
+        } else {
+            match hit.pop() {
+                Some(k) => PyBase::Declared(k),
+                None => PyBase::External(stem.to_string()),
+            }
+        }
+    }
+
     /// Resolve `written`, a base of `owner`, to declared keys. The empty
     /// list means the base names no class of the tree.
     fn resolve(
@@ -910,6 +1004,66 @@ fn walk(start: &str, bases: &HashMap<String, Vec<String>>) -> Vec<String> {
     out
 }
 
+// Bound work on generated hierarchies. An incomplete MRO supplies no edges.
+const MAX_PYTHON_MRO: usize = 256;
+
+/// C3 merge of already-linearized sequences and the direct base list.
+/// `None` when no head is a valid candidate (an inconsistent order).
+fn c3_merge(mut seqs: Vec<&[String]>) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    loop {
+        seqs.retain(|s| !s.is_empty());
+        if seqs.is_empty() {
+            return Some(out);
+        }
+        let mut pick = None;
+        'candidates: for s in &seqs {
+            let head = &s[0];
+            if seqs.iter().any(|t| t[1..].contains(head)) {
+                continue 'candidates;
+            }
+            pick = Some(head);
+            break;
+        }
+        let pick = pick?;
+        for s in &mut seqs {
+            if s.first() == Some(pick) {
+                *s = &s[1..];
+            }
+        }
+        if out.len() >= MAX_PYTHON_MRO - 1 {
+            return None;
+        }
+        out.push(pick.clone());
+    }
+}
+
+fn python_mro_of(
+    key: &str,
+    own: &[PyBase],
+    known: &BTreeMap<String, Rc<Vec<String>>>,
+) -> Option<Rc<Vec<String>>> {
+    if own.len() >= MAX_PYTHON_MRO {
+        return None;
+    }
+    let direct: Vec<_> = own.iter().map(|b| b.label().to_owned()).collect();
+    let mut seen = HashSet::new();
+    let mut seqs = Vec::with_capacity(own.len() + 1);
+    for (base, label) in own.iter().zip(&direct) {
+        if !seen.insert(label) {
+            return None;
+        }
+        seqs.push(match base {
+            PyBase::Declared(k) => known.get(k)?.as_slice(),
+            _ => std::slice::from_ref(label),
+        });
+    }
+    seqs.push(&direct);
+    let mut out = vec![key.to_owned()];
+    out.extend(c3_merge(seqs)?);
+    Some(Rc::new(out))
+}
+
 impl QualifiedHierarchy {
     pub(crate) fn build(facts: &[FileFacts]) -> Self {
         let mut langs: HashMap<String, LangTable> = HashMap::new();
@@ -917,6 +1071,8 @@ impl QualifiedHierarchy {
         let mut class_keys: HashMap<(FileId, String), String> = HashMap::new();
         let mut modules = ModuleIndex::default();
         let mut raws: Vec<RawBases> = Vec::new();
+        // (file index, class key, bases in written order).
+        let mut python_raws: Vec<(usize, String, Vec<String>)> = Vec::new();
         // (file, def start, owner key, namespace, file index, bases,
         // whether the class record of the owner writes those bases).
         type MethodRaw = (FileId, u32, String, String, usize, Vec<String>, bool);
@@ -949,6 +1105,14 @@ impl QualifiedHierarchy {
                     declare(table, &key);
                     class_keys.insert((f.file, c.class_qn.clone()), key.clone());
                     recorded.insert(key.clone(), &c.base_types);
+                    if f.language == "python" {
+                        let written = if c.python_bases.is_empty() {
+                            c.base_types.clone()
+                        } else {
+                            c.python_bases.clone()
+                        };
+                        python_raws.push((idx, key.clone(), written));
+                    }
                     raws.push(RawBases {
                         language: f.language.clone(),
                         namespace: names.namespace_of(&key),
@@ -1074,6 +1238,22 @@ impl QualifiedHierarchy {
                 break;
             }
         }
+        let mut python_bases: BTreeMap<String, Vec<PyBase>> = BTreeMap::new();
+        for (idx, key, written) in python_raws {
+            let Some(names) = all_names[idx].as_ref() else {
+                continue;
+            };
+            let ctx = Ctx {
+                table: &langs["python"],
+                modules: &modules,
+                prev: &empty,
+            };
+            let bases = written
+                .iter()
+                .map(|w| ctx.resolve_python(names, &key, w))
+                .collect();
+            python_bases.insert(key, bases);
+        }
         let mut method_bases: HashMap<(FileId, u32), Vec<String>> = HashMap::new();
         for (file, start, key, ns, idx, written, named) in method_raws {
             let Some(names) = all_names[idx].as_ref() else {
@@ -1110,6 +1290,8 @@ impl QualifiedHierarchy {
             def_keys,
             method_bases,
             memo: RefCell::default(),
+            python_bases,
+            python_mros: RefCell::default(),
         }
     }
 
@@ -1123,6 +1305,57 @@ impl QualifiedHierarchy {
     /// The key of the class owning the definition at `(file, start)`.
     pub(crate) fn def_key(&self, file: FileId, start: u32) -> Option<&str> {
         self.def_keys.get(&(file, start)).map(String::as_str)
+    }
+
+    /// Python: each declared class's C3 linearization, by declaration
+    /// identity and in iteration-stable key order, with the class itself
+    /// first. Computed on first call and memoized.
+    ///
+    /// An outside base stays as a terminal label and an unplaceable base
+    /// expression as [`cgg_core::PY_OPAQUE_BASE`], so everything before
+    /// the first of either is exact. A class whose base order is
+    /// inconsistent or cyclic, or which repeats a base, has no entry; so
+    /// does a class descending from one, because its own linearization
+    /// is then unknowable.
+    pub(crate) fn python_mros(&self) -> Rc<BTreeMap<String, Rc<Vec<String>>>> {
+        if let Some(mros) = self.python_mros.borrow().as_ref() {
+            return mros.clone();
+        }
+        let mut mros = BTreeMap::new();
+        let mut children: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut pending = HashMap::new();
+        let mut ready = Vec::new();
+        for (key, bases) in &self.python_bases {
+            let mut count = 0usize;
+            for base in bases {
+                if let PyBase::Declared(k) = base {
+                    children.entry(k).or_default().push(key);
+                    count += 1;
+                }
+            }
+            if count == 0 {
+                ready.push(key.as_str());
+            } else {
+                pending.insert(key.as_str(), count);
+            }
+        }
+        // Only a successfully linearized parent releases its children.
+        // Cycles and children of an inconsistent class never become ready.
+        while let Some(key) = ready.pop() {
+            if let Some(mro) = python_mro_of(key, &self.python_bases[key], &mros) {
+                mros.insert(key.to_owned(), mro);
+                for child in children.remove(key).into_iter().flatten() {
+                    let remaining = pending.get_mut(child).unwrap();
+                    *remaining -= 1;
+                    if *remaining == 0 {
+                        ready.push(child);
+                    }
+                }
+            }
+        }
+        let mros = Rc::new(mros);
+        *self.python_mros.borrow_mut() = Some(mros.clone());
+        mros
     }
 
     /// Whether the tree declares the class `key`.
@@ -1176,5 +1409,240 @@ impl QualifiedHierarchy {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cgg_core::{ClassDecl, ImportRecord};
+
+    /// One module: `(path, classes)` where a class is `(name, written
+    /// bases)`. A base of `"?"` goes only in the raw `python_bases`.
+    fn module(idx: u32, path: &str, classes: &[(&str, &[&str])]) -> FileFacts {
+        let stem = path.rsplit('/').next().unwrap().trim_end_matches(".py");
+        let mut f = FileFacts::new(FileId::new(idx), path.into(), "python");
+        f.packages.push(stem.into());
+        for (name, bases) in classes {
+            let written: Vec<String> = bases.iter().map(|b| b.to_string()).collect();
+            f.classes.push(ClassDecl {
+                class_qn: format!("{stem}.{name}"),
+                base_types: written
+                    .iter()
+                    .filter(|b| b.as_str() != cgg_core::PY_OPAQUE_BASE)
+                    .cloned()
+                    .collect(),
+                python_bases: written,
+                line: 1,
+            });
+        }
+        f
+    }
+
+    fn star(f: &mut FileFacts, path: &str) {
+        f.imports.push(ImportRecord {
+            kind: "from-import".into(),
+            path: path.into(),
+            alias: "*".into(),
+            site_line: 1,
+            site_byte: 0,
+            scope: None,
+        });
+    }
+
+    fn key(idx: u32, path: &str) -> String {
+        format!("{idx}#{path}")
+    }
+
+    fn mro(facts: &[FileFacts], idx: u32, path: &str) -> Option<Vec<String>> {
+        QualifiedHierarchy::build(facts)
+            .python_mros()
+            .get(&key(idx, path))
+            .map(|m| (**m).clone())
+    }
+
+    #[test]
+    fn c3_orders_a_diamond_and_keeps_an_external_tail() {
+        let mut facts = vec![
+            module(0, "pkg/m.py", &[("A", &[]), ("B", &["A"]), ("C", &["A"])]),
+            module(
+                1,
+                "pkg/n.py",
+                &[
+                    ("D", &["B", "C"]),
+                    ("E", &["B", "absent.Missing"]),
+                    ("F", &["B", "?"]),
+                ],
+            ),
+        ];
+        star(&mut facts[1], ".m");
+        assert_eq!(
+            mro(&facts, 1, "D").unwrap(),
+            [key(1, "D"), key(0, "B"), key(0, "C"), key(0, "A")]
+        );
+        // Everything before the outside base is the sound prefix.
+        assert_eq!(
+            mro(&facts, 1, "E").unwrap(),
+            [key(1, "E"), key(0, "B"), key(0, "A"), "Missing".into()]
+        );
+        // An unplaceable expression keeps its position the same way.
+        assert_eq!(
+            mro(&facts, 1, "F").unwrap(),
+            [key(1, "F"), key(0, "B"), key(0, "A"), "?".into()]
+        );
+    }
+
+    #[test]
+    fn a_relative_star_import_resolves_and_an_alias_binds_its_source() {
+        let mut mods = vec![
+            module(0, "pkg/base.py", &[("Base", &[])]),
+            module(1, "pkg/mod.py", &[("Sub", &["Base"]), ("Alias", &["B"])]),
+        ];
+        star(&mut mods[1], ".base");
+        mods[1].imports.push(ImportRecord {
+            kind: "from-import".into(),
+            path: ".base".into(),
+            alias: "Base as B".into(),
+            site_line: 1,
+            site_byte: 0,
+            scope: None,
+        });
+        assert_eq!(
+            mro(&mods, 1, "Sub").unwrap(),
+            [key(1, "Sub"), key(0, "Base")]
+        );
+        assert_eq!(
+            mro(&mods, 1, "Alias").unwrap(),
+            [key(1, "Alias"), key(0, "Base")]
+        );
+    }
+
+    #[test]
+    fn one_from_import_record_binding_several_names_binds_each() {
+        let mut mods = vec![
+            module(0, "pkg/base.py", &[("A", &[]), ("B", &[])]),
+            module(1, "pkg/mod.py", &[("C", &["A", "B"])]),
+        ];
+        mods[1].imports.push(ImportRecord {
+            kind: "from-import".into(),
+            path: ".base".into(),
+            alias: "A, B".into(),
+            site_line: 1,
+            site_byte: 0,
+            scope: None,
+        });
+        assert_eq!(
+            mro(&mods, 1, "C").unwrap(),
+            [key(1, "C"), key(0, "A"), key(0, "B")]
+        );
+    }
+
+    #[test]
+    fn a_plain_module_import_reaches_through_its_dotted_base() {
+        let mut mods = vec![
+            module(0, "pkg/one.py", &[("Base", &[])]),
+            module(1, "pkg/two.py", &[("Other", &[])]),
+            module(2, "pkg/mod.py", &[("C", &["pkg.one.Base", "t.Other"])]),
+        ];
+        mods[2].imports.push(ImportRecord {
+            kind: "import".into(),
+            path: "pkg.one,two".into(),
+            alias: ",t".into(),
+            site_line: 1,
+            site_byte: 0,
+            scope: None,
+        });
+        assert_eq!(
+            mro(&mods, 2, "C").unwrap(),
+            [key(2, "C"), key(0, "Base"), key(1, "Other")]
+        );
+    }
+
+    #[test]
+    fn a_bare_name_is_not_matched_across_modules() {
+        let facts = [
+            module(0, "pkg/a.py", &[("Base", &[])]),
+            module(1, "pkg/b.py", &[("Base", &[])]),
+            module(2, "pkg/c.py", &[("C", &["Base"])]),
+        ];
+        // No import: neither declared `Base` is the base.
+        assert_eq!(mro(&facts, 2, "C").unwrap(), [key(2, "C"), "Base".into()]);
+    }
+
+    #[test]
+    fn two_star_imports_naming_one_class_are_ambiguous() {
+        let mut mods = vec![
+            module(0, "pkg/a.py", &[("Base", &[])]),
+            module(1, "pkg/b.py", &[("Base", &[])]),
+            module(2, "pkg/c.py", &[("Base", &[])]),
+            module(3, "pkg/d.py", &[("Sub", &["Base"]), ("Deep", &["Sub"])]),
+        ];
+        star(&mut mods[3], ".a");
+        star(&mut mods[3], ".c");
+        assert_eq!(mro(&mods, 3, "Sub").unwrap(), [key(3, "Sub"), "?".into()]);
+        // A descendant of an ambiguous class is ambiguous too.
+        assert_eq!(
+            mro(&mods, 3, "Deep").unwrap(),
+            [key(3, "Deep"), key(3, "Sub"), "?".into()]
+        );
+    }
+
+    #[test]
+    fn cyclic_and_inconsistent_orders_have_no_entry() {
+        let facts = [
+            module(0, "pkg/m.py", &[("A", &["B"]), ("B", &["A"])]),
+            module(
+                1,
+                "pkg/n.py",
+                &[
+                    ("X", &["A2", "B2"]),
+                    ("Y", &["B2", "A2"]),
+                    ("Z", &["X", "Y"]),
+                ],
+            ),
+        ];
+        let h = QualifiedHierarchy::build(&facts);
+        let mros = h.python_mros();
+        for path in ["m.A", "m.B", "n.Z"] {
+            let k = key(if path.starts_with("m.") { 0 } else { 1 }, path);
+            assert!(!mros.contains_key(&k), "{path} linearized");
+        }
+        // The two parents themselves are linearizable.
+        assert!(mro(&facts, 1, "X").is_some());
+        assert!(mro(&facts, 1, "Y").is_some());
+    }
+
+    #[test]
+    fn repeated_base_and_self_base_are_rejected() {
+        let facts = [module(
+            0,
+            "pkg/m.py",
+            &[("A", &[]), ("B", &["A", "A"]), ("S", &["S"])],
+        )];
+        let h = QualifiedHierarchy::build(&facts);
+        let mros = h.python_mros();
+        assert_eq!((*mros[&key(0, "A")]).clone(), [key(0, "A")]);
+        assert!(!mros.contains_key(&key(0, "B")));
+        assert!(!mros.contains_key(&key(0, "S")));
+    }
+
+    #[test]
+    fn overlong_mro_is_not_used_as_a_partial_receiver() {
+        let mut facts = module(0, "chain.py", &[("C0", &[])]);
+        for i in 1..=MAX_PYTHON_MRO + 1 {
+            let base = format!("C{}", i - 1);
+            facts.classes.push(ClassDecl {
+                class_qn: format!("chain.C{i}"),
+                base_types: vec![base.clone()],
+                python_bases: vec![base],
+                line: 1,
+            });
+        }
+        let mros = QualifiedHierarchy::build(&[facts]).python_mros();
+        assert_eq!(mros.len(), MAX_PYTHON_MRO);
+        assert_eq!(
+            mros[&key(0, &format!("C{}", MAX_PYTHON_MRO - 1))].len(),
+            MAX_PYTHON_MRO
+        );
     }
 }

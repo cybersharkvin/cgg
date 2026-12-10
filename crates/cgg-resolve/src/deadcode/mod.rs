@@ -2403,6 +2403,7 @@ mod tests {
                     class_qn: owner_path.to_string(),
                     base_types: d.base_types.clone(),
                     line: 1,
+                    ..Default::default()
                 });
             }
         }

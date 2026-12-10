@@ -1760,6 +1760,19 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         graph.edges.append(&mut added);
     }
 
+    // Unlike declaration links, a Python mixin edge resolves an actual
+    // previously unbound call. Let it clear its exact audit/exit record
+    // before leaf synthesis. Keep declaration links out of reconciliation.
+    let inheritance = if opts.dynamic_dispatch {
+        cgg_resolve::dispatch::inheritance_dispatch(
+            &graph,
+            &all_facts,
+            opts.fanout_cap as usize,
+        )
+    } else {
+        Vec::new()
+    };
+
     // --- Phase 3e: audit reconciliation -----------------------------------
     let _phase_post_reconcile = cgg_core::profile::span("post::reconcile");
     // intra_file is the first resolver and gets first crack at every
@@ -1792,7 +1805,11 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         .filter(|f| !f.module_returns.is_empty())
         .map(|f| (f.file, f.module_returns.as_slice()))
         .collect();
-    for e in &graph.edges {
+    for e in graph.edges.iter().chain(
+        inheritance
+            .iter()
+            .filter(|e| e.resolver.0 == "dispatch:python-mixin-site"),
+    ) {
         let (Some(src), Some(dst)) =
             (graph.callables.get(&e.src), graph.callables.get(&e.dst))
         else {
@@ -2146,11 +2163,7 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         for e in cgg_resolve::dispatch::fanout(&graph) {
             graph.add_edge(e);
         }
-        for e in cgg_resolve::dispatch::inheritance_dispatch(
-            &graph,
-            &all_facts,
-            opts.fanout_cap as usize,
-        ) {
+        for e in inheritance {
             graph.add_edge(e);
         }
         for e in cgg_resolve::go_iface::go_interface_fanout(&graph, &all_facts) {

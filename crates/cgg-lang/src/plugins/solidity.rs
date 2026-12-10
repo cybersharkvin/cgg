@@ -108,6 +108,7 @@ impl<'a> SolidityWalker<'a> {
                             class_qn: self.scope.join("."),
                             base_types: bases.clone(),
                             line: (node.start_position().row as u32) + 1,
+                            ..Default::default()
                         });
                     }
                     self.in_library.push(node.kind() == "library_declaration");

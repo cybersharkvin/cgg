@@ -332,6 +332,7 @@ impl<'a> KtWalker<'a, '_> {
             class_qn: self.qn(name),
             base_types: bases.to_vec(),
             line: (node.start_position().row as u32) + 1,
+            ..Default::default()
         });
     }
 

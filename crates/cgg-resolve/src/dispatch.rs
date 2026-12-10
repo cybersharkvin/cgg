@@ -31,6 +31,8 @@ use cgg_core::{
 
 use crate::names::owner_from_qn;
 
+mod python_sites;
+
 /// Produce declaration → implementation fan-out edges for every trait
 /// method that has both a declaration node and one or more concrete
 /// implementations. Pure over the graph; emits no edge when a trait has
@@ -426,134 +428,16 @@ pub fn inheritance_dispatch(
         }
     }
     if python_site_cap > 0 {
-        let sites =
-            python_override_sites(graph, facts, &hierarchy, &edges, python_site_cap);
-        edges.extend(sites);
+        edges.extend(python_sites::sites(
+            graph,
+            facts,
+            &hierarchy,
+            &by_span,
+            python_site_cap,
+        ));
     }
     edges.sort_by_key(|e| (e.src, e.dst, e.site_byte));
     edges
-}
-
-/// Project declaration → override links onto real receiver calls. The
-/// declaration can belong to an ancestor of the caller's class, so its
-/// overrides alone are too broad: they include siblings of that class.
-fn python_override_sites(
-    graph: &Graph,
-    facts: &[FileFacts],
-    hierarchy: &crate::class_scope::QualifiedHierarchy,
-    declaration_edges: &[CallEdge],
-    cap: usize,
-) -> Vec<CallEdge> {
-    const PY: &str = "python";
-    let names: HashMap<_, _> = facts
-        .iter()
-        .filter(|f| f.language == PY)
-        .flat_map(|f| {
-            f.references
-                .iter()
-                .filter(|r| r.invocant)
-                .map(|r| ((f.file, r.site_byte), r.name.as_str()))
-        })
-        .collect();
-    if names.is_empty() {
-        return Vec::new();
-    }
-    let mut overrides: HashMap<CallableId, Vec<CallableId>> = HashMap::new();
-    for e in declaration_edges {
-        if graph.callables[&e.src].language == PY {
-            overrides.entry(e.src).or_default().push(e.dst);
-        }
-    }
-    if overrides.is_empty() {
-        return Vec::new();
-    }
-    let mut bound: HashMap<_, Option<&CallEdge>> = HashMap::new();
-    for e in &graph.edges {
-        if e.via != Via::Direct {
-            continue;
-        }
-        let caller = &graph.callables[&e.src];
-        let Some(&name) = names.get(&(caller.file, e.site_byte)) else {
-            continue;
-        };
-        if graph.callables[&e.dst].simple_name != name {
-            continue; // The inner and outer call in `self.f().g()` can share a byte.
-        }
-        bound
-            .entry((e.src, e.site_byte))
-            .and_modify(|prior| {
-                if prior.is_some_and(|p| p.dst != e.dst) {
-                    *prior = None;
-                }
-            })
-            .or_insert(Some(e));
-    }
-    let mut extra = Vec::new();
-    let mut capped = 0;
-    let resolver = ResolverId::new("dispatch:python-override-site");
-    for edge in bound.into_values().flatten() {
-        if edge.confidence == Confidence::Low {
-            continue;
-        }
-        let Some(targets) = overrides.get(&edge.dst) else {
-            continue;
-        };
-        let src = &graph.callables[&edge.src];
-        let base = &graph.callables[&edge.dst];
-        let name = &base.simple_name;
-        // Python name mangling separates private methods by declaring
-        // class, and a property's result, not its getter, is called.
-        if (name.starts_with("__") && !name.ends_with("__"))
-            || base.kind == cgg_core::graph::CallableKind::Property
-        {
-            continue;
-        }
-        let (Some(owner), Some(base_owner)) = (
-            hierarchy.def_key(src.file, src.start_byte),
-            hierarchy.def_key(base.file, base.start_byte),
-        ) else {
-            continue;
-        };
-        if owner != base_owner
-            && !hierarchy
-                .ancestors(PY, owner)
-                .iter()
-                .any(|a| a == base_owner)
-        {
-            continue;
-        }
-        let before = extra.len();
-        for &id in targets {
-            let dst = &graph.callables[&id];
-            let Some(child) = hierarchy.def_key(dst.file, dst.start_byte) else {
-                continue;
-            };
-            if dst.kind == cgg_core::graph::CallableKind::Property
-                || child == owner
-                || !hierarchy.ancestors(PY, child).iter().any(|a| a == owner)
-            {
-                continue;
-            }
-            if extra.len() - before == cap {
-                extra.truncate(before);
-                capped += 1;
-                break;
-            }
-            extra.push(CallEdge {
-                src: edge.src,
-                dst: id,
-                site_line: edge.site_line,
-                site_byte: edge.site_byte,
-                confidence: Confidence::Low,
-                via: Via::Dynamic,
-                resolver: resolver.clone(),
-                weight: 1,
-                uncertain: None,
-            });
-        }
-    }
-    cgg_core::profile::count("dispatch::python-site-capped", capped);
-    extra
 }
 
 /// Languages where a member overrides only one whose parameter list
@@ -917,6 +801,7 @@ mod tests {
                 class_qn: qn.into(),
                 base_types: bases,
                 line: 1,
+                ..Default::default()
             });
         }
         let edges = inheritance_fanout(&g, &[f]);
@@ -1048,6 +933,7 @@ mod tests {
             class_qn: "p.Middle".into(),
             base_types: vec!["Base".into()],
             line: 1,
+            ..Default::default()
         });
         let edges = inheritance_fanout(&g, &[f]);
         assert_eq!(edges.len(), 1, "{edges:?}");
@@ -1107,11 +993,13 @@ mod tests {
             class_qn: "p.Ext".into(),
             base_types: vec!["Handler<String>".into()],
             line: 1,
+            ..Default::default()
         });
         f.classes.push(cgg_core::ClassDecl {
             class_qn: "p.Loop".into(),
             base_types: vec!["Loop".into()],
             line: 1,
+            ..Default::default()
         });
         let h = ClassHierarchy::build(&[f]);
         assert_eq!(*h.ancestors("java", "Ext"), vec!["Handler".to_string()]);
@@ -1149,6 +1037,7 @@ mod tests {
             class_qn: qn.into(),
             base_types: bases.iter().map(|s| s.to_string()).collect(),
             line: 1,
+            ..Default::default()
         });
     }
 

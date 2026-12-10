@@ -13,8 +13,10 @@ says what changed under *Compatibility*.
 ### Added
 
 - `--dynamic-dispatch` adds low-confidence edges from Python `self` and
-  `cls` call sites to overrides in subclasses of the calling class. The
-  direct call remains, even if the override set exceeds `--fanout-cap`.
+  `cls` call sites to overrides and sibling-base methods selected by the
+  same receiver's method resolution order. An overriding method that
+  does not call the base body no longer supplies receivers to that body.
+  The direct call remains, even if the extra targets exceed `--fanout-cap`.
 - `--indirect-calls` adds possible C and Python callable-field targets
   from direct stores, and Python targets from list append/pop
   round-trips. The default graph is unchanged.

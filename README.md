@@ -188,7 +188,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
 | `--externals` | off | Inventory every library the tree reaches outside itself, and turn the graph into the branches that end in calls to it — one leaf per library symbol. `KINDS` is `all` or a comma list of `third-party`, `stdlib`, `system`, `native`, `process`, `unattributed`; bare `--externals` shows `third-party,system,native,process` and counts the rest as withheld. Attribution comes only from evidence in the tree (the import a call goes through, a receiver type, an FFI declaration, a literal program or library name); manifests are not read. See [External dependencies](#external-dependencies---externals) |
 | `--externals-format` | text | `text` (ranked, agent-readable) or `json` (`cgg.externals.v1`). Sets the sidecar extension: `.externals.txt` / `.externals.json` |
 | `--externals-report` | sidecar | Force the externals report to a specific file. Without `-o`, `text` goes to stderr and `json` needs this flag or `--no-graph` |
-| `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
+| `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override or mixin method edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
 | `--indirect-calls` | off | Add possible targets for C and Python callable-field stores, Python list append/pop round-trips, and Python callback registries. Tagged `dyn`, low confidence; `--fanout-cap` limits distinct targets per site |
 | `--reference-edges` | off | Emit reference edges for functions passed by name as values (tagged `ref`) |
 | `--guess-unique-names` | off | Rust: bind a call nothing else placed when exactly one callable carries its name — `low` confidence, resolver `cross-file:name-unique`. Never for std names, typed or `self` receivers, external paths, or test helpers from production code |
@@ -1583,9 +1583,11 @@ with in-degree zero is not an incomplete graph but a false claim. See
   from each method *declaration* to every concrete *implementation*
   (one low-confidence edge per impl), and from a base-class member to its
   same-named overrides. In Python, calls on an unmodified method receiver
-  (`self` or `cls`) also link the call site to possible overrides in
-  subclasses of the calling class. If the override set exceeds
-  `--fanout-cap`, no extra site edges are emitted. The direct call edge
+  (`self` or `cls`) also link to possible overrides or to a method
+  supplied by a sibling base of a declared subclass. The receiver's
+  method resolution order must support both the caller body and the
+  target; a shadowed body needs a visible call delegating to it.
+  If the target set exceeds `--fanout-cap`, no extra site edges are emitted. The direct call edge
   stays. Edges tagged `dyn`. `--dead-code` turns this on, as it does
   `--reference-edges`.
 - `--indirect-calls` — add low-confidence `dyn` edges from an unresolved

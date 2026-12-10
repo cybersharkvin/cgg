@@ -242,6 +242,7 @@ struct MethodReceiver<'a> {
     body_start: usize,
     on_class: bool,
     calls: Vec<usize>,
+    delegates: Vec<cgg_core::facts::PythonDelegate>,
     writes: BTreeSet<&'a str>,
     stores: Vec<PythonStore>,
     registry_writes: BTreeSet<&'a str>,
@@ -290,7 +291,10 @@ impl<'a> Walker<'a> {
                 }
                 // `class Encoder(nn.Module)` is the only thing that says
                 // the runtime calls `forward`; nothing else in the file
-                // does.
+                // does. A base that names no static type becomes
+                // `PY_OPAQUE_BASE` in the raw list so the hierarchy pass
+                // keeps the list's order and knows where it goes blind;
+                // `base_types` stays name-only for every other reader.
                 let bases = super::attrs::base_types(node, self.source);
                 // Recorded for every class, methods or not, so an
                 // inheritance chain can pass through
@@ -299,6 +303,11 @@ impl<'a> Walker<'a> {
                     class_qn: self.scope.join("."),
                     base_types: bases.clone(),
                     line: node.start_position().row as u32 + 1,
+                    python_bases: if self.ctx.dynamic_dispatch {
+                        class_bases(node, self.source)
+                    } else {
+                        Vec::new()
+                    },
                 });
                 self.bases.push(bases);
                 collect_class_fields(node, self.source, &self.scope, self.facts);
@@ -336,6 +345,27 @@ impl<'a> Walker<'a> {
                 }
                 self.receiver = outer_receiver;
                 if let Some(fields) = self.receiver_fields.pop() {
+                    if self.ctx.dynamic_dispatch
+                        && (!fields.class.is_empty() || !fields.instance.is_empty())
+                    {
+                        self.facts
+                            .python_dispatch
+                            .get_or_insert_with(Default::default)
+                            .fields
+                            .push(cgg_core::facts::PythonDispatchFields {
+                                owner: self.scope.join("."),
+                                class: fields
+                                    .class
+                                    .iter()
+                                    .map(|s| (*s).to_owned())
+                                    .collect(),
+                                instance: fields
+                                    .instance
+                                    .iter()
+                                    .map(|s| (*s).to_owned())
+                                    .collect(),
+                            });
+                    }
                     if !fields.stores.is_empty() {
                         self.facts.python_indirect.push(PythonClassStores {
                             owner: self.scope.join("."),
@@ -458,6 +488,9 @@ impl<'a> Walker<'a> {
                     self.record_receiver_push(node);
                     self.record_registration(node);
                     self.record_registry_site(node);
+                }
+                if self.ctx.dynamic_dispatch {
+                    self.record_delegation(node);
                 }
                 let context = match self.ref_from_call(node) {
                     Some(r) => {
@@ -1672,10 +1705,73 @@ impl<'a> Walker<'a> {
         Some(facts)
     }
 
+    fn record_delegation(&mut self, node: Node) {
+        use cgg_core::facts::PythonDelegate;
+        let Some(receiver) = self.receiver.as_mut() else {
+            return;
+        };
+        let Some(func) = node.child_by_field_name("function") else {
+            return;
+        };
+        if node.start_byte() < receiver.body_start || func.kind() != "attribute" {
+            return;
+        }
+        let (Some(obj), Some(method)) = (
+            func.child_by_field_name("object"),
+            func.child_by_field_name("attribute")
+                .and_then(|n| n.utf8_text(self.source).ok()),
+        ) else {
+            return;
+        };
+        if obj.kind() == "call"
+            && obj.child_by_field_name("function").is_some_and(|n| {
+                n.kind() == "identifier" && n.utf8_text(self.source) == Ok("super")
+            })
+            && obj.child_by_field_name("arguments").is_some_and(|args| {
+                let mut items = syntax_items(args);
+                let Some(cls) = items.next() else { return true };
+                cls.kind() == "identifier"
+                    && cls.utf8_text(self.source).is_ok_and(|name| {
+                        name == "__class__"
+                            || self.scope.iter().rev().nth(1).is_some_and(|c| c == name)
+                    })
+                    && items.next().is_some_and(|arg| {
+                        arg.kind() == "identifier"
+                            && arg.utf8_text(self.source) == Ok(receiver.name)
+                    })
+                    && items.next().is_none()
+            })
+        {
+            receiver
+                .delegates
+                .push(PythonDelegate::Super(method.into()));
+        } else if matches!(obj.kind(), "identifier" | "attribute")
+            && node
+                .child_by_field_name("arguments")
+                .and_then(|args| syntax_items(args).next())
+                .is_some_and(|arg| {
+                    arg.kind() == "identifier"
+                        && arg.utf8_text(self.source) == Ok(receiver.name)
+                })
+        {
+            let class = obj.child_by_field_name("attribute").unwrap_or(obj);
+            if let Ok(class) = class.utf8_text(self.source)
+                && cgg_core::looks_like_type_name(class)
+            {
+                receiver.delegates.push(PythonDelegate::Base {
+                    site_byte: node.start_byte() as u32,
+                    class: class.into(),
+                    method: method.into(),
+                });
+            }
+        }
+    }
+
     fn finish_receiver(&mut self, node: Node, receiver: MethodReceiver<'a>) {
         if receiver.calls.is_empty()
             && receiver.writes.is_empty()
             && receiver.stores.is_empty()
+            && receiver.delegates.is_empty()
         {
             return;
         }
@@ -1684,6 +1780,18 @@ impl<'a> Walker<'a> {
             .is_some_and(|body| receiver_unmodified(body, self.source, receiver.name));
         for &i in &receiver.calls {
             self.facts.references[i].invocant = bound && self.ctx.dynamic_dispatch;
+        }
+        if bound && !receiver.delegates.is_empty() {
+            self.facts
+                .python_dispatch
+                .get_or_insert_with(Default::default)
+                .delegates
+                .extend(
+                    receiver
+                        .delegates
+                        .into_iter()
+                        .map(|d| (node.start_byte() as u32, d)),
+                );
         }
         if bound && let Some(fields) = self.receiver_fields.last_mut() {
             if receiver.on_class {
@@ -2037,6 +2145,7 @@ fn first_receiver<'a>(
         body_start: node.child_by_field_name("body")?.start_byte(),
         on_class,
         calls: Vec::new(),
+        delegates: Vec::new(),
         writes: BTreeSet::new(),
         stores: Vec::new(),
         registry_writes: BTreeSet::new(),
@@ -2154,15 +2263,24 @@ fn parse_import(text: &str) -> (String, String, String) {
         return ("from-import".into(), module.trim().to_string(), items);
     }
     if let Some(rest) = text.strip_prefix("import ") {
-        let r = rest.trim();
-        if let Some((lhs, alias)) = r.split_once(" as ") {
-            return (
-                "import".into(),
-                lhs.trim().to_string(),
-                alias.trim().to_string(),
-            );
+        // `import a, b as c`: one record, path and alias parallel and
+        // comma-joined, the form the resolver splits.
+        let mut paths: Vec<&str> = Vec::new();
+        let mut aliases: Vec<&str> = Vec::new();
+        for item in rest.split(',') {
+            let item = item.trim();
+            match item.split_once(" as ") {
+                Some((lhs, alias)) => {
+                    paths.push(lhs.trim());
+                    aliases.push(alias.trim());
+                }
+                None => {
+                    paths.push(item);
+                    aliases.push("");
+                }
+            }
         }
-        return ("import".into(), r.to_string(), String::new());
+        return ("import".into(), paths.join(","), aliases.join(","));
     }
     ("import".into(), text.to_string(), String::new())
 }
@@ -2323,6 +2441,73 @@ fn record_annotated_instance_field(
         return;
     };
     fields.insert(name.to_string(), stem);
+}
+
+/// The bases a class header writes, in order. An expression that names
+/// no static type (`class C(make_base())`, `class C(*bases)`) becomes
+/// [`cgg_core::PY_OPAQUE_BASE`]; keyword arguments (`metaclass=Meta`)
+/// are not bases, and `object` is left out (it provides nothing to
+/// dispatch and would truncate the prefix as an outside name). Unlike
+/// `attrs::base_types`, which drops the opaque
+/// ones, this keeps their position so the known prefix before them is
+/// still usable.
+fn class_bases(node: Node, source: &[u8]) -> Vec<String> {
+    let Some(list) = node.child_by_field_name("superclasses") else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut cursor = list.walk();
+    for arg in list.named_children(&mut cursor) {
+        if matches!(arg.kind(), "keyword_argument" | "comment") {
+            continue;
+        }
+        let text = arg.utf8_text(source).unwrap_or("").trim();
+        // `object` contributes no method to dispatch and, as an outside
+        // base, would otherwise truncate every class that writes it.
+        if text == "object" {
+            continue;
+        }
+        if arg.kind() != "list_splat" && python_base_name(text) {
+            out.push(text.to_string());
+        } else {
+            out.push(cgg_core::PY_OPAQUE_BASE.to_string());
+        }
+    }
+    out
+}
+
+/// A dotted identifier path with balanced, trailing type arguments:
+/// `Base`, `yaml.YAMLObject`, `t.Generic[_T]`.
+fn python_base_name(s: &str) -> bool {
+    let (head, args) = match s.find('[') {
+        Some(i) => (&s[..i], &s[i..]),
+        None => (s, ""),
+    };
+    if head.is_empty()
+        || !head.split('.').all(|seg| {
+            seg.starts_with(|c: char| c.is_alphabetic() || c == '_')
+                && seg.chars().all(|c| c.is_alphanumeric() || c == '_')
+        })
+    {
+        return false;
+    }
+    if args.is_empty() {
+        return true;
+    }
+    let mut depth = 0i32;
+    for c in args.chars() {
+        match c {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth < 0 {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    depth == 0 && args.ends_with(']')
 }
 
 /// Generic class-level `name = Type(...)` extraction.
@@ -2569,6 +2754,21 @@ mod tests {
 
     fn extract(src: &str) -> FileFacts {
         extract_with("m.py", src)
+    }
+
+    fn extract_dynamic(src: &str) -> FileFacts {
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_python::LANGUAGE.into())
+            .unwrap();
+        let tree = parser.parse(src, None).unwrap();
+        PythonPlugin.extract(
+            &crate::ExtractCtx::plain().with_dynamic_dispatch(true),
+            FileId::new(0),
+            &PathBuf::from("m.py"),
+            &tree,
+            src.as_bytes(),
+        )
     }
 
     fn extract_refs(src: &str) -> FileFacts {
@@ -3022,6 +3222,11 @@ class C:
         assert_eq!(one_line, "a, b as c");
         let (_, _, plain) = parse_import("from m import a, b as c");
         assert_eq!(plain, "a, b as c");
+        let (kind, path, alias) = parse_import("import a, b as c");
+        assert_eq!(
+            (kind.as_str(), path.as_str(), alias.as_str()),
+            ("import", "a,b", ",c")
+        );
     }
 
     #[test]
@@ -3135,6 +3340,20 @@ class C:
             d.variant,
             DefVariant::InherentMethod,
             "a `_Class` method must not be classified as a free function"
+        );
+    }
+
+    #[test]
+    fn opaque_class_bases_keep_their_place_only_in_the_raw_list() {
+        let src = "class C(object, make_base(), B, *others, metaclass=M):\n    pass\n";
+        let plain = extract(src);
+        assert_eq!(plain.classes[0].base_types, ["B"]);
+        assert!(plain.classes[0].python_bases.is_empty());
+        let dynamic = extract_dynamic(src);
+        assert_eq!(dynamic.classes[0].base_types, ["B"]);
+        assert_eq!(
+            dynamic.classes[0].python_bases,
+            [cgg_core::PY_OPAQUE_BASE, "B", cgg_core::PY_OPAQUE_BASE]
         );
     }
 

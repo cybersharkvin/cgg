@@ -234,3 +234,161 @@ class Second(Root):
             && e["via"]["kind"] == "direct"));
     }
 }
+
+#[test]
+fn sibling_provider_follows_receiver_mro_and_clears_only_the_resolved_call() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    std::fs::write(
+        src.path().join("consumer.py"),
+        "class Consumer:\n    def run(self):\n        return self.read().unknown()\n",
+    )
+    .unwrap();
+    std::fs::write(
+        src.path().join("providers.py"),
+        r#"class Ancestor:
+    def read(self): pass
+class Left(Ancestor): pass
+class Right(Ancestor):
+    def read(self): pass
+class Decoy:
+    def read(self): pass
+class Masked:
+    read = None
+"#,
+    )
+    .unwrap();
+    std::fs::write(
+        src.path().join("use.py"),
+        r#"from consumer import Consumer
+from providers import Left, Right, Decoy, Masked
+class Composite(Consumer, Left, Right): pass
+class Shadowed(Consumer, Decoy):
+    def run(self): pass
+class FieldWins(Consumer, Masked, Decoy): pass
+"#,
+    )
+    .unwrap();
+    let g = graph(
+        src.path(),
+        &out.path().join("g.json"),
+        &["--dynamic-dispatch", "--include-external"],
+    );
+    let pairs: Vec<_> = edges(&g)
+        .filter(|(_, _, e)| e["resolver"] == "dispatch:python-mixin-site")
+        .map(|(s, d, _)| (s, d))
+        .collect();
+    assert_eq!(pairs, [("consumer.Consumer.run", "providers.Right.read")]);
+    let unresolved = |name: &str| {
+        g["unresolved"].as_array().unwrap().iter().any(|u| {
+            u["name"] == name
+                && g["callables"][u["src"].as_str().unwrap_or("")]["qualified_name"]
+                    == "consumer.Consumer.run"
+        })
+    };
+    assert!(!unresolved("read"));
+    assert!(
+        unresolved("unknown")
+            || edges(&g).any(|(s, d, e)| s == "consumer.Consumer.run"
+                && d.ends_with("::unknown")
+                && e["via"]["kind"] == "external")
+    );
+}
+
+#[test]
+fn mixin_cap_counts_distinct_bodies_not_receiver_classes() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    std::fs::write(
+        src.path().join("consumer.py"),
+        "class Runner:\n    def run(self): return self.get()\n",
+    )
+    .unwrap();
+    std::fs::write(
+        src.path().join("joins.py"),
+        r#"from consumer import Runner
+class One:
+    def get(self): pass
+class Two:
+    def get(self): pass
+class A(Runner, One): pass
+class B(A): pass
+class C(Runner, Two): pass
+"#,
+    )
+    .unwrap();
+    for (cap, expected) in [
+        ("0", &[][..]),
+        ("1", &[][..]),
+        ("2", &["joins.One.get", "joins.Two.get"][..]),
+    ] {
+        let g = graph(
+            src.path(),
+            &out.path().join(format!("cap-{cap}.json")),
+            &["--dynamic-dispatch", "--fanout-cap", cap],
+        );
+        let mut targets: Vec<_> = edges(&g)
+            .filter(|(s, _, e)| {
+                *s == "consumer.Runner.run"
+                    && e["resolver"] == "dispatch:python-mixin-site"
+            })
+            .map(|(_, d, _)| d)
+            .collect();
+        targets.sort_unstable();
+        assert_eq!(targets, expected);
+    }
+}
+
+#[test]
+fn caller_shadowing_requires_a_receiver_preserving_delegate() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    std::fs::write(
+        src.path().join("errors.py"),
+        r#"import typing as t
+class Root:
+    @t.overload
+    def show(self): ...
+    def show(self): return self.format()
+    def format(self): pass
+class Hidden(Root):
+    def show(self): return 0
+    def format(self): pass
+class Forward(Root):
+    def show(self): return super().show()
+class InheritedForward(Forward):
+    def format(self): pass
+class Explicit(Root):
+    def show(self): return Root.show(self)
+    def format(self): pass
+class OtherReceiver(Root):
+    def show(self, other): return Root.show(other)
+    def format(self): pass
+class Classic(Root):
+    def show(self): return super(Classic, self).show()
+    def format(self): pass
+class OtherSuper(Root):
+    def show(self, other): return super(OtherSuper, other).show()
+    def format(self): pass
+"#,
+    )
+    .unwrap();
+    let g = graph(
+        src.path(),
+        &out.path().join("g.json"),
+        &["--dynamic-dispatch"],
+    );
+    let mut targets: Vec<_> = override_sites(&g)
+        .filter(|(s, _, _)| *s == "errors.Root.show")
+        .map(|(_, d, _)| d)
+        .collect();
+    targets.sort_unstable();
+    assert_eq!(
+        targets,
+        [
+            "errors.Classic.format",
+            "errors.Explicit.format",
+            "errors.InheritedForward.format"
+        ]
+    );
+}

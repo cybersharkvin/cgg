@@ -699,7 +699,7 @@ pub fn expand(files: &mut [&mut FileFacts], ctx: &crate::ExtractCtx<'_>) {
         .iter_mut()
         .map(|f| std::mem::take(&mut f.fn_macros))
         .collect();
-    body_calls::expand(files, &macros);
+    body_calls::expand(files, &macros, ctx.indirect_calls);
     let invocations: Vec<Vec<MacroInvocation>> = files
         .iter_mut()
         .map(|f| std::mem::take(&mut f.macro_invocations))

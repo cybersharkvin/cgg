@@ -1594,7 +1594,10 @@ with in-degree zero is not an incomplete graph but a false claim. See
   field call to targets stored in that field. In C, the field must be
   declared as a function pointer. The call and store must resolve to the
   same aggregate declaration; the stored function must be defined in
-  the store's file. In Python, the store must look like
+  the store's file. A C macro that calls a member of a parameter can also
+  bind that member at the invocation, including through `&p->member`.
+  The direct macro edge survives even if the callback targets exceed the
+  cap. In Python, the store must look like
   `self.field = self.method` on the same class. This also tracks
   `self.stack.append(self.method)` followed by
   `self.field = self.stack.pop()` for a field initialized to `[]`.
@@ -2481,7 +2484,7 @@ know](#adding-a-framework-cgg-does-not-know).
   alongside the edge to the macro. Guarded defaults and complete `#if` /
   `#else` alternatives can bind when they agree on the direct target. This
   does not evaluate build flags, expand nested macros, or resolve calls
-  through macro parameters or fields.
+  through macro parameters or fields by default (see `--indirect-calls`).
 - Type inference is partial — handles parameters, constructors, return types,
   and (opt-in via `--dynamic-dispatch`) dispatch to known implementors and
   overrides: Rust traits, C++ virtuals, class inheritance in Python, Java, C#,

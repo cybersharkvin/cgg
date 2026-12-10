@@ -67,6 +67,11 @@ impl CTypeRef {
 pub struct CMember {
     pub name: String,
     pub ty: CTypeRef,
+    /// The member is declared directly as a pointer to a function
+    /// (`int (*handler)(void)`). A plain object pointer and a function
+    /// returning a pointer are not one; a callable typedef name is left
+    /// to the resolver's alias following.
+    pub function_pointer: bool,
     /// The member's declarator starts here; two declarations of the same
     /// tag are compared by it.
     pub decl_byte: u32,
@@ -111,8 +116,46 @@ pub struct CFieldSite {
     pub recv: CTypeRef,
     /// Written with `->` rather than `.`.
     pub arrow: bool,
+    /// The invocation names `macro_name` whose body makes this call on
+    /// one of its formals, so `field` and `arrow` are the body's, while
+    /// `recv` and `projection` come from the invocation argument bound
+    /// to that formal. `None` for an ordinary written call.
+    pub macro_name: Option<String>,
+    /// One member between the root receiver and `field`, with `true` for
+    /// `->`. The root's type is always `recv`.
+    pub projection: Option<(String, bool)>,
+    /// The invocation argues on the address: of the projected member when
+    /// `projection` is set, otherwise of the root.
+    pub address_of: bool,
     pub site_byte: u32,
     pub site_line: u32,
+}
+
+/// One typed invocation argument, at its formal position.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CMacroActual {
+    /// Zero-based formal position among the invocation's arguments.
+    pub position: u32,
+    /// The lexical root receiver's declared type.
+    pub recv: CTypeRef,
+    pub projection: Option<(String, bool)>,
+    pub address_of: bool,
+}
+
+/// A call that might name a macro, with the typed arguments a body formal
+/// could make a field call on. Extraction records it before the macro is
+/// resolved (the definition may live in another file); the macro pass
+/// turns a matching formal-to-member call into a [`CFieldSite`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CMacroCall {
+    /// The invocation callee name.
+    pub macro_name: String,
+    /// The invocation call site, which is also the site of the macro
+    /// invocation edge the resolver requires.
+    pub site_byte: u32,
+    pub site_line: u32,
+    /// Only positions whose argument names a typed receiver.
+    pub actuals: Vec<CMacroActual>,
 }
 
 /// A named function stored into a field: `p->field = f` / `p.field = &f`.
@@ -137,6 +180,8 @@ pub struct CIndirectFacts {
     pub typedefs: Vec<CTypedef>,
     pub aggregates: Vec<CAggregate>,
     pub sites: Vec<CFieldSite>,
+    /// Calls whose arguments a not-yet-resolved macro body may consume.
+    pub macro_calls: Vec<CMacroCall>,
     pub stores: Vec<CFieldStore>,
     /// Aggregate declarations by `(declaring byte)`, for anonymous types
     /// a member or a typedef names by position.
@@ -148,6 +193,7 @@ impl CIndirectFacts {
     /// typedefs and aggregates, so those count too.
     pub fn is_empty(&self) -> bool {
         self.sites.is_empty()
+            && self.macro_calls.is_empty()
             && self.stores.is_empty()
             && self.typedefs.is_empty()
             && self.aggregates.is_empty()

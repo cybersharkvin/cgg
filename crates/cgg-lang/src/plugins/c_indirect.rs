@@ -18,14 +18,15 @@
 //!   (`a.b->f`) and arbitrary pointer flow stay out.
 //! * A store's right-hand side must be a bare name (`f`, `&f`). Locals
 //!   shadowing that name are recorded, not followed.
-//! * Only C's direct field syntax is read; macro bodies are walked like any
-//!   other text and simply fail to type their receivers.
+//! * Only C's direct field syntax is read. A macro invocation's typed
+//!   arguments are kept on the side; the macro pass (`c_macro`) turns a
+//!   matching formal-to-member call in the resolved body into a site.
 
 use std::collections::HashSet;
 
 use cgg_core::indirect_c::{
-    CAggregate, CFieldSite, CFieldStore, CIndirectFacts, CMember, CTypeBase, CTypeRef,
-    CTypedef,
+    CAggregate, CFieldSite, CFieldStore, CIndirectFacts, CMacroActual, CMacroCall,
+    CMember, CTypeBase, CTypeRef, CTypedef,
 };
 use tree_sitter::{Node, Tree};
 
@@ -66,6 +67,7 @@ pub(super) fn collect(tree: &Tree, src: &[u8]) -> CIndirectFacts {
     out.aggregates.shrink_to_fit();
     out.typedefs.shrink_to_fit();
     out.sites.shrink_to_fit();
+    out.macro_calls.shrink_to_fit();
     out.stores.shrink_to_fit();
     out
 }
@@ -118,6 +120,7 @@ impl Walk<'_> {
             }
             "call_expression" => {
                 self.record_call(node);
+                self.record_macro_actuals(node);
                 self.walk_children(node);
                 return;
             }
@@ -343,6 +346,7 @@ impl Walk<'_> {
                     base: base.clone(),
                     stars: pointer_depth(d).min(u8::MAX as u32) as u8,
                 },
+                function_pointer: declared_function_pointer(d),
                 decl_byte: d.start_byte() as u32,
             };
             if let Some(a) = self.out.aggregates.get_mut(idx) {
@@ -409,9 +413,69 @@ impl Walk<'_> {
             field: field.name,
             recv: binding.ty,
             arrow,
+            macro_name: None,
+            projection: None,
+            address_of: false,
             site_byte,
             site_line: (node.start_position().row as u32) + 1,
         });
+    }
+
+    /// The typed arguments of a call written `NAME(…)`: a macro body may
+    /// use one as a receiver. Which formal it is only the resolved macro
+    /// knows, so every eligible position is kept. Ordinary calls whose
+    /// name is no macro simply never match.
+    fn record_macro_actuals(&mut self, node: Node) {
+        let Some(func) = node.child_by_field_name("function") else {
+            return;
+        };
+        if func.kind() != "identifier" {
+            return;
+        }
+        let Some(args) = node.child_by_field_name("arguments") else {
+            return;
+        };
+        let macro_name = self.text(func);
+        if macro_name.is_empty() {
+            return;
+        }
+        let mut actuals = Vec::new();
+        let mut position = 0u32;
+        let mut c = args.walk();
+        for arg in args.named_children(&mut c) {
+            if arg.kind() == "comment" {
+                continue;
+            }
+            let at = position;
+            position += 1;
+            let Some((root, projection, address_of)) = actual_receiver(arg, self.src)
+            else {
+                continue;
+            };
+            let Some(binding) = self.binding_at(&root.name, root.byte) else {
+                continue;
+            };
+            // An uninteresting base cannot name an aggregate; a
+            // projection does not change the root's kind.
+            if binding.ty.base == CTypeBase::Other {
+                continue;
+            }
+            actuals.push(CMacroActual {
+                position: at,
+                recv: binding.ty,
+                projection,
+                address_of,
+            });
+        }
+        if !actuals.is_empty() {
+            let macro_name = macro_name.to_string();
+            self.out.macro_calls.push(CMacroCall {
+                macro_name,
+                site_byte: node.start_byte() as u32,
+                site_line: (node.start_position().row as u32) + 1,
+                actuals,
+            });
+        }
     }
 
     /// The innermost typed binding of `name` in scope at `byte`; `None`
@@ -464,6 +528,103 @@ struct RecvField {
 }
 struct RecvIdent {
     name: String,
+}
+
+struct ActualRoot {
+    name: String,
+    byte: u32,
+}
+
+/// An invocation argument that can become a receiver: a bare identifier
+/// or one field projection on one, optionally `&`-taken and parenthesised.
+/// Anything computed (calls, casts, indexing) is not admitted.
+fn actual_receiver(
+    node: Node,
+    src: &[u8],
+) -> Option<(ActualRoot, Option<(String, bool)>, bool)> {
+    let mut n = unwrap_parens(node);
+    let mut address_of = false;
+    if n.kind() == "pointer_expression" {
+        let op = n.child_by_field_name("operator")?;
+        if op.utf8_text(src).ok()? != "&" {
+            return None;
+        }
+        address_of = true;
+        n = unwrap_parens(n.child_by_field_name("argument")?);
+    }
+    let root = |n: Node| {
+        Some(ActualRoot {
+            name: n.utf8_text(src).ok()?.to_string(),
+            byte: n.start_byte() as u32,
+        })
+    };
+    match n.kind() {
+        "identifier" => Some((root(n)?, None, address_of)),
+        "field_expression" => {
+            let arg = unwrap_parens(n.child_by_field_name("argument")?);
+            if arg.kind() != "identifier" {
+                return None;
+            }
+            let field = n.child_by_field_name("field")?;
+            let name = field.utf8_text(src).ok()?.to_string();
+            let arrow = match n.child_by_field_name("operator")?.utf8_text(src).ok()? {
+                "->" => true,
+                "." => false,
+                _ => return None,
+            };
+            Some((root(arg)?, Some((name, arrow)), address_of))
+        }
+        _ => None,
+    }
+}
+
+/// A declarator of a function returning a pointer is not a function
+/// pointer, so only a pointer written around the name itself counts.
+fn declared_function_pointer(mut n: Node) -> bool {
+    for _ in 0..16 {
+        match n.kind() {
+            "function_declarator" => {
+                let Some(d) = n.child_by_field_name("declarator") else {
+                    return false;
+                };
+                return pointer_around_name(d);
+            }
+            "pointer_declarator"
+            | "array_declarator"
+            | "attributed_declarator"
+            | "init_declarator"
+            | "parenthesized_declarator" => {
+                n = match n
+                    .child_by_field_name("declarator")
+                    .or_else(|| n.named_children(&mut n.walk()).last())
+                {
+                    Some(d) => d,
+                    None => return false,
+                };
+            }
+            _ => return false,
+        }
+    }
+    false
+}
+
+fn pointer_around_name(mut d: Node) -> bool {
+    for _ in 0..8 {
+        match d.kind() {
+            "pointer_declarator" => return true,
+            "parenthesized_declarator" | "attributed_declarator" => {
+                d = match d
+                    .child_by_field_name("declarator")
+                    .or_else(|| d.named_children(&mut d.walk()).last())
+                {
+                    Some(x) => x,
+                    None => return false,
+                };
+            }
+            _ => return false,
+        }
+    }
+    false
 }
 
 /// The bare name on a store's right-hand side: `f` or `&f`.
@@ -604,4 +765,70 @@ fn find_parameters(mut n: Node) -> Option<Node> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn collect_src(text: &str) -> CIndirectFacts {
+        let mut p = tree_sitter::Parser::new();
+        p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
+        let tree = p.parse(text, None).unwrap();
+        collect(&tree, text.as_bytes())
+    }
+
+    #[test]
+    fn function_pointer_members_are_only_direct_pointer_declarators() {
+        let facts = collect_src(
+            "struct s { int(PTRCALL *handler)(struct s *state); void *p; void (*g)(int); int *f(void); };\n",
+        );
+        let agg = &facts.aggregates[0];
+        assert!(agg.member("handler").unwrap().function_pointer);
+        assert!(agg.member("g").unwrap().function_pointer);
+        assert!(!agg.member("p").unwrap().function_pointer);
+        // A function returning a pointer is not represented as a member.
+        assert!(agg.member("f").is_none());
+        assert_eq!(agg.member("handler").unwrap().ty.stars, 1);
+    }
+
+    #[test]
+    fn invocation_actuals_keep_root_type_projection_and_address() {
+        let facts = collect_src(
+            "void f(struct s *p, struct s v) {\n A(&p->m); B(v); C((&(p->m))); D(p->m, v.m); E(p->m()); F((struct s *)p); G(p[0]); H(q);\n}\n",
+        );
+        let got: Vec<_> = facts
+            .macro_calls
+            .iter()
+            .flat_map(|call| {
+                call.actuals.iter().map(|a| {
+                    assert!(matches!(a.recv.base, CTypeBase::Tag { .. }));
+                    (
+                        call.macro_name.as_str(),
+                        a.position,
+                        a.address_of,
+                        a.projection.clone(),
+                    )
+                })
+            })
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("A", 0, true, Some(("m".into(), true))),
+                ("B", 0, false, None),
+                ("C", 0, true, Some(("m".into(), true))),
+                ("D", 0, false, Some(("m".into(), true))),
+                ("D", 1, false, Some(("m".into(), false))),
+            ]
+        );
+        assert_eq!(facts.macro_calls[0].actuals[0].recv.stars, 1);
+        assert_eq!(facts.macro_calls[1].actuals[0].recv.stars, 0);
+    }
+
+    #[test]
+    fn an_object_pointer_root_is_not_an_actual() {
+        let facts = collect_src("void f(int *p) { X(p); }\n");
+        assert!(facts.macro_calls.is_empty());
+    }
 }

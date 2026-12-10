@@ -15,6 +15,9 @@ pub(crate) struct FieldSite<'a> {
     pub(crate) site_byte: u32,
     pub(crate) site_line: u32,
     pub(crate) name: &'a str,
+    /// A call inside a replacement list supplements the written macro
+    /// edge; it does not replace an unresolved call to the field.
+    pub(crate) macro_name: Option<&'a str>,
     pub(crate) direct: Vec<CallableId>,
     pub(crate) container: Vec<CallableId>,
 }
@@ -53,8 +56,10 @@ pub fn discover<'a>(
         return result;
     }
 
+    let macro_sources = macro_sources(graph, &sites);
     let wanted: HashSet<_> = sites
         .iter()
+        .filter(|s| s.macro_name.is_none())
         .map(|s| (s.file, s.site_byte, s.name))
         .collect();
     let mut anchors = HashMap::new();
@@ -76,14 +81,26 @@ pub fn discover<'a>(
     let roundtrip = ResolverId::new("dispatch:container-roundtrip");
     for mut site in sites {
         let key = (site.file, site.site_byte, site.name);
-        if ordinary_resolved(site.file, site.site_byte, site.name) {
-            continue;
-        }
-        let Some(call) = anchors.get(&key).filter(|c| c.site_line == site.site_line)
-        else {
-            continue;
+        let call = anchors
+            .get(&key)
+            .copied()
+            .filter(|c| c.site_line == site.site_line);
+        let src = if let Some(name) = site.macro_name {
+            let Some(&Some(src)) =
+                macro_sources.get(&(site.file, site.site_byte, site.site_line, name))
+            else {
+                continue;
+            };
+            src
+        } else {
+            if ordinary_resolved(site.file, site.site_byte, site.name) {
+                continue;
+            }
+            let Some(src) = call.and_then(|c| c.src) else {
+                continue;
+            };
+            src
         };
-        let Some(src) = call.src else { continue };
         site.direct.sort_unstable();
         site.direct.dedup();
         site.container.sort_unstable();
@@ -91,12 +108,26 @@ pub fn discover<'a>(
         site.container
             .retain(|id| site.direct.binary_search(id).is_err());
         let count = site.direct.len() + site.container.len();
-        if count == 0 || !result.handled.insert(key) {
+        if count == 0 || (site.macro_name.is_none() && !result.handled.insert(key)) {
             continue;
         }
         if count > cap {
-            let mut capped = (*call).clone();
-            capped.reason = cap_reason(count);
+            let mut capped =
+                if let Some(call) = call.filter(|_| site.macro_name.is_none()) {
+                    let mut capped = call.clone();
+                    capped.reason = cap_reason(count);
+                    capped
+                } else {
+                    AuditUnresolvedCall::new(
+                        Some(src),
+                        site.file,
+                        site.site_line,
+                        site.site_byte,
+                        site.name.to_owned(),
+                        String::new(),
+                        cap_reason(count),
+                    )
+                };
             capped.name_screen_applied = None;
             capped.project_receiver = true;
             result.unresolved.push(capped);
@@ -113,6 +144,43 @@ pub fn discover<'a>(
         }
     }
     result
+}
+
+/// Anchor an inferred body call on an actual direct edge to the written
+/// macro, never on an unrelated direct call sharing its line or byte.
+fn macro_sources<'a>(
+    graph: &'a Graph,
+    sites: &[FieldSite<'a>],
+) -> HashMap<(FileId, u32, u32, &'a str), Option<CallableId>> {
+    let mut sources: HashMap<_, _> = sites
+        .iter()
+        .filter_map(|s| Some(((s.file, s.site_byte, s.site_line, s.macro_name?), None)))
+        .collect();
+    if !sources.is_empty() {
+        for e in &graph.edges {
+            if !matches!(e.via, Via::Direct) {
+                continue;
+            }
+            let Some(dst) = graph.callables.get(&e.dst) else {
+                continue;
+            };
+            if !dst.attributes.iter().any(|a| a == "macro") {
+                continue;
+            }
+            let Some(src) = graph.callables.get(&e.src) else {
+                continue;
+            };
+            let key = (src.file, e.site_byte, e.site_line, dst.simple_name.as_str());
+            if let Some(slot) = sources.get_mut(&key) {
+                if slot.is_some_and(|prior| prior != e.src) {
+                    sources.remove(&key);
+                } else {
+                    *slot = Some(e.src);
+                }
+            }
+        }
+    }
+    sources
 }
 
 fn collect_registries<'a>(
@@ -273,6 +341,7 @@ fn collect_python<'a>(
                         site_byte: site.site_byte,
                         site_line: site.site_line,
                         name,
+                        macro_name: None,
                         direct: direct.into_iter().flatten().copied().collect(),
                         container: container.into_iter().flatten().copied().collect(),
                     });

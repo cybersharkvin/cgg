@@ -4,7 +4,9 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use cgg_core::{FileFacts, FnMacro, RefRecord, facts::CMacroDirective};
+use cgg_core::{
+    FileFacts, FnMacro, RefRecord, facts::CMacroDirective, indirect_c::CFieldSite,
+};
 use tree_sitter::{Node, Parser};
 
 use super::{INCLUDE_DEPTH, MAX_EXPANSION_BYTES, Tok, lex, normalize};
@@ -239,7 +241,7 @@ impl Index<'_> {
     }
 }
 
-pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
+pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], sites: bool) {
     let directives: Vec<_> = files
         .iter_mut()
         .map(|f| std::mem::take(&mut f.c_macro_directives))
@@ -346,6 +348,7 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
         macros,
     };
     let mut cache = HashMap::new();
+    let mut field_cache = HashMap::new();
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_c::LANGUAGE.into())
@@ -413,82 +416,76 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
             }
         }
         f.c_macro_body_refs = refs;
+        if !sites {
+            continue;
+        }
+        let Some(cf) = f.c_indirect.as_deref_mut() else {
+            continue;
+        };
+        let calls = std::mem::take(&mut cf.macro_calls);
+        for call in &calls {
+            let Some(Binding::Function(id)) =
+                index.lookup(file, call.site_byte, &call.macro_name)
+            else {
+                continue;
+            };
+            let target = field_cache.entry(id).or_insert_with(|| {
+                let extract =
+                    |(f, i): MacroId, p: &mut Parser| field_template(&macros[f][i], p);
+                let target = extract(id, &mut parser)?;
+                let mut cursor = id;
+                while let Some(&prev) = previous.get(&cursor) {
+                    if extract(prev, &mut parser).as_ref() != Some(&target) {
+                        return None;
+                    }
+                    cursor = prev;
+                }
+                Some(target)
+            });
+            let Some(target) = target else { continue };
+            let Some(actual) =
+                call.actuals.iter().find(|a| a.position == target.position)
+            else {
+                continue;
+            };
+            // `F(&p->state)` with `#define F(x) x->slot()` does *not*
+            // call a member of (&p->state): postfix -> binds before &.
+            if (actual.address_of && !target.parenthesized)
+                || matches!(
+                    index.lookup(file, call.site_byte, &target.field),
+                    Some(Binding::Blocked | Binding::Function(_))
+                )
+            {
+                continue;
+            }
+            cf.sites.push(CFieldSite {
+                field: target.field.clone(),
+                recv: actual.recv.clone(),
+                arrow: target.arrow,
+                macro_name: Some(call.macro_name.clone()),
+                projection: actual.projection.clone(),
+                address_of: actual.address_of,
+                site_byte: call.site_byte,
+                site_line: call.site_line,
+            });
+        }
     }
 }
 
 /// The outer call names matter: a macro may discard its arguments, so
 /// `MACRO(helper())` does not by itself make `helper` an executable call.
 fn calls(m: &FnMacro, parser: &mut Parser) -> Vec<(String, Vec<String>)> {
-    if m.body.len() > MAX_EXPANSION_BYTES || !m.body.contains('(') {
-        return Vec::new();
-    }
-    let mut text = String::with_capacity(m.body.len() + 28);
-    text.push_str("void cgg_macro(void) {\n");
-    // C splices physical lines before lexing, even inside an identifier.
-    let mut rest = m.body.as_str();
-    while let Some(i) = rest.find('\\') {
-        text.push_str(&rest[..i]);
-        rest = &rest[i + 1..];
-        if let Some(tail) = rest
-            .strip_prefix("\r\n")
-            .or_else(|| rest.strip_prefix('\n'))
-        {
-            rest = tail;
-        } else {
-            text.push('\\');
-        }
-    }
-    text.push_str(rest);
-    text.push_str("\n;\n}");
-    if text.contains('#') {
-        // `#param` contributes a string literal, never a call. Preserve
-        // that syntactic role without substituting invocation arguments.
-        let Some(tokens) = lex(&text) else {
-            return Vec::new();
-        };
-        let mut tokens = tokens.into_iter();
-        let mut parsed = String::with_capacity(text.len());
-        while let Some(token) = tokens.next() {
-            match token {
-                Tok::Other("##") => return Vec::new(),
-                Tok::Other("#") => {
-                    if !matches!(tokens.find(|t| *t != Tok::Ws), Some(Tok::Ident(p)) if m.params.iter().any(|name| name == p))
-                    {
-                        return Vec::new();
-                    }
-                    parsed.push_str("\"\"");
-                }
-                Tok::Ws => parsed.push(' '),
-                Tok::Ident(s) | Tok::Other(s) => parsed.push_str(s),
-            }
-        }
-        text = parsed;
-    }
-    let Some(tree) = parser.parse(&text, None) else {
+    let Some((tree, text)) = body_tree(m, parser) else {
         return Vec::new();
     };
-    if tree.root_node().has_error() || crate::exceeds_depth(&tree, 4000) {
-        return Vec::new();
-    }
-    let Some(body) = tree
-        .root_node()
-        .named_child(0)
-        .and_then(|n| n.child_by_field_name("body"))
-    else {
+    let Some(body) = body_node(&tree) else {
         return Vec::new();
     };
     let locals = crate::locals::collect("c", &tree, text.as_bytes());
     let mut out = Vec::new();
     let mut pending = vec![body];
     while let Some(n) = pending.pop() {
-        if matches!(
-            n.kind(),
-            "sizeof_expression"
-                | "alignof_expression"
-                | "generic_expression"
-                | "typeof_specifier"
-                | "function_definition"
-        ) {
+        if skipped(n) {
             continue;
         }
         if n.kind() == "call_expression" {
@@ -530,4 +527,278 @@ fn calls(m: &FnMacro, parser: &mut Parser) -> Vec<(String, Vec<String>)> {
     }
     out.reverse();
     out
+}
+
+#[derive(PartialEq, Eq)]
+struct FieldTemplate {
+    position: u32,
+    field: String,
+    arrow: bool,
+    parenthesized: bool,
+}
+
+/// One callback slot per invocation. Multiple distinct slots at the
+/// same byte cannot be independently anchored and capped.
+fn field_template(m: &FnMacro, parser: &mut Parser) -> Option<FieldTemplate> {
+    if !m.body.contains(['.', '>']) {
+        return None;
+    }
+    let (tree, text) = body_tree(m, parser)?;
+    let body = body_node(&tree)?;
+    let locals = crate::locals::collect("c", &tree, text.as_bytes());
+    let mut out = None;
+    let mut pending = vec![body];
+    while let Some(n) = pending.pop() {
+        if skipped(n) {
+            continue;
+        }
+        if n.kind() == "call_expression" {
+            if let Some(target) = field_call(n, m, &text, &locals) {
+                if out.as_ref().is_some_and(|other| *other != target) {
+                    return None;
+                }
+                out = Some(target);
+            }
+            // An outer macro may discard its arguments without evaluation.
+            continue;
+        }
+        let mut cursor = n.walk();
+        pending.extend(n.named_children(&mut cursor));
+    }
+    out
+}
+
+fn field_call(
+    call: Node,
+    m: &FnMacro,
+    text: &str,
+    locals: &[cgg_core::LocalBinding],
+) -> Option<FieldTemplate> {
+    let f = unwrap_parens(call.child_by_field_name("function")?);
+    if f.kind() != "field_expression" {
+        return None;
+    }
+    let receiver = f.child_by_field_name("argument")?;
+    let arg = unwrap_parens(receiver);
+    if arg.kind() != "identifier" {
+        return None;
+    }
+    let name = &text[arg.byte_range()];
+    let position = m.params.iter().position(|p| p == name)?;
+    if m.variadic && position + 1 == m.params.len() {
+        return None;
+    }
+    let byte = arg.start_byte() as u32;
+    if locals
+        .iter()
+        .any(|b| b.name == name && b.start_byte <= byte && byte < b.end_byte)
+    {
+        return None;
+    }
+    let field = f.child_by_field_name("field")?;
+    let field = &text[field.byte_range()];
+    if m.params.iter().any(|p| p == field) {
+        return None;
+    }
+    let arrow = match f
+        .child_by_field_name("operator")?
+        .utf8_text(text.as_bytes())
+        .ok()?
+    {
+        "->" => true,
+        "." => false,
+        _ => return None,
+    };
+    Some(FieldTemplate {
+        position: position as u32,
+        field: field.into(),
+        arrow,
+        parenthesized: receiver != arg,
+    })
+}
+
+fn unwrap_parens(mut n: Node) -> Node {
+    for _ in 0..8 {
+        if n.kind() != "parenthesized_expression" {
+            break;
+        }
+        match n.named_child(0) {
+            Some(inner) => n = inner,
+            None => break,
+        }
+    }
+    n
+}
+
+fn skipped(n: Node) -> bool {
+    matches!(
+        n.kind(),
+        "sizeof_expression"
+            | "alignof_expression"
+            | "generic_expression"
+            | "typeof_specifier"
+            | "function_definition"
+    )
+}
+
+/// `m`'s replacement list parsed as a statement in a function body, with
+/// its text. `None` when empty, oversized, errorful, or using a token
+/// whose syntactic role cannot be kept without expansion.
+fn body_tree(m: &FnMacro, parser: &mut Parser) -> Option<(tree_sitter::Tree, String)> {
+    if m.body.len() > MAX_EXPANSION_BYTES || !m.body.contains('(') {
+        return None;
+    }
+    let mut text = String::with_capacity(m.body.len() + 28);
+    text.push_str("void cgg_macro(void) {\n");
+    // C splices physical lines before lexing, even inside an identifier.
+    let mut rest = m.body.as_str();
+    while let Some(i) = rest.find('\\') {
+        text.push_str(&rest[..i]);
+        rest = &rest[i + 1..];
+        if let Some(tail) = rest
+            .strip_prefix("\r\n")
+            .or_else(|| rest.strip_prefix('\n'))
+        {
+            rest = tail;
+        } else {
+            text.push('\\');
+        }
+    }
+    text.push_str(rest);
+    text.push_str("\n;\n}");
+    if text.contains('#') {
+        // `#param` contributes a string literal, never a call. Preserve
+        // that syntactic role without substituting invocation arguments.
+        let tokens = lex(&text)?;
+        let mut tokens = tokens.into_iter();
+        let mut parsed = String::with_capacity(text.len());
+        while let Some(token) = tokens.next() {
+            match token {
+                Tok::Other("##") => return None,
+                Tok::Other("#") => {
+                    if !matches!(tokens.find(|t| *t != Tok::Ws), Some(Tok::Ident(p)) if m.params.iter().any(|name| name == p))
+                    {
+                        return None;
+                    }
+                    parsed.push_str("\"\"");
+                }
+                Tok::Ws => parsed.push(' '),
+                Tok::Ident(s) | Tok::Other(s) => parsed.push_str(s),
+            }
+        }
+        text = parsed;
+    }
+    let tree = parser.parse(&text, None)?;
+    if tree.root_node().has_error() || crate::exceeds_depth(&tree, 4000) {
+        return None;
+    }
+    Some((tree, text))
+}
+
+fn body_node(tree: &tree_sitter::Tree) -> Option<Node<'_>> {
+    tree.root_node()
+        .named_child(0)
+        .and_then(|n| n.child_by_field_name("body"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn macro_with(body: &str) -> FnMacro {
+        FnMacro {
+            name: "M".into(),
+            params: vec!["state".into(), "other".into()],
+            body: body.into(),
+            ..Default::default()
+        }
+    }
+
+    fn fields(body: &str) -> Vec<(u32, String, bool)> {
+        let mut p = Parser::new();
+        p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
+        field_template(&macro_with(body), &mut p)
+            .into_iter()
+            .map(|t| (t.position, t.field, t.arrow))
+            .collect()
+    }
+
+    #[test]
+    fn only_a_member_call_on_a_formal_is_a_field_target() {
+        assert_eq!(
+            fields("(((state)->handler)(state))"),
+            [(0, "handler".into(), true)]
+        );
+        assert_eq!(
+            fields("(state.handler(other))"),
+            [(0, "handler".into(), false)]
+        );
+        assert!(fields("other(state.handler())").is_empty());
+        assert!(fields("state->other()").is_empty());
+        assert!(fields("state->handler(); other->handler()").is_empty());
+        assert!(fields("(get())->handler()").is_empty());
+        assert_eq!(fields("(other)->handler()"), [(1, "handler".into(), true)]);
+        assert!(fields("(third)->handler()").is_empty());
+        assert_eq!(
+            fields("state->other_handler()"),
+            [(0, "other_handler".into(), true)]
+        );
+        assert!(fields("sizeof(state->handler())").is_empty());
+    }
+
+    #[test]
+    fn a_local_shadowing_the_formal_drops_the_target() {
+        assert!(
+            fields("do { int (*state)(void) = 0; (state)->handler(); } while (0)")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn guarded_alternatives_must_agree_on_position_field_and_operator() {
+        let mut a = macro_with("((state)->handler(state))");
+        a.start_byte = 0;
+        a.conditional = true;
+        a.guard_end = Some(1);
+        let mut b = macro_with("((state)->handler(state))");
+        b.start_byte = 10;
+        b.conditional = true;
+        b.guard_end = Some(11);
+        assert_eq!(
+            expand_one(vec![a, b.clone()], 100),
+            [(100, "handler".into(), true)]
+        );
+        let mut c = b;
+        c.body = "(state.handler(state))".into();
+        assert!(
+            expand_one(vec![macro_with("((state)->handler(state))"), c], 100).is_empty()
+        );
+    }
+
+    /// One C file with the two guarded definitions and one invocation.
+    fn expand_one(macros: Vec<FnMacro>, site: u32) -> Vec<(u32, String, bool)> {
+        let mut facts =
+            FileFacts::new(cgg_core::FileId(0), std::path::PathBuf::from("a.c"), "c");
+        let mut cf = cgg_core::indirect_c::CIndirectFacts::default();
+        cf.macro_calls.push(cgg_core::indirect_c::CMacroCall {
+            macro_name: "M".into(),
+            site_byte: site,
+            site_line: 1,
+            actuals: vec![cgg_core::indirect_c::CMacroActual {
+                position: 0,
+                ..Default::default()
+            }],
+        });
+        facts.c_indirect = Some(Box::new(cf));
+        let mut files = vec![&mut facts];
+        expand(&mut files, &[macros], true);
+        facts
+            .c_indirect
+            .as_ref()
+            .unwrap()
+            .sites
+            .iter()
+            .map(|s| (site, s.field.clone(), s.arrow))
+            .collect()
+    }
 }

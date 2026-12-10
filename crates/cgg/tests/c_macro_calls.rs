@@ -219,3 +219,90 @@ int negative(struct callback *p) {
     targets.sort_unstable();
     assert_eq!(targets, [("first", "hit"), ("redefined", "helper")]);
 }
+
+#[test]
+fn guarded_defaults_require_a_visible_binding_and_agreeing_targets() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let header = r#"#ifndef API_H
+#define API_H
+void run(const char *);
+void other(const char *);
+#ifndef EXEC
+#if VERSION
+#define EXEC(...) run(NAME(__VA_ARGS__))
+#endif
+#endif
+#ifndef EXEC
+#ifdef LEGACY
+#define EXEC(x, line) run(#x)
+#else
+#define EXEC(x) run(#x)
+#endif
+#endif
+#if CONFIG == 1
+#define STEP(x) run(x)
+#elif CONFIG == 2
+#define STEP(x) run("two")
+#else
+#define STEP(x) run("three")
+#endif
+#if CONFIG
+#define SPLIT(x) run(x)
+#else
+#define SPLIT(x) other(x)
+#endif
+#ifdef MAYBE
+#define OPTIONAL(x) run(x)
+#endif
+#endif
+"#;
+    for (file, body) in [
+        ("api.h", header),
+        (
+            "public.h",
+            "#ifndef PUBLIC_H\n#define PUBLIC_H\n#ifdef __cplusplus\nextern \"C\"\n{\n#endif\n#include \"api.h\"\n#ifdef __cplusplus\n}\n#endif\n#endif\n",
+        ),
+        (
+            "impl.c",
+            "#include \"api.h\"\nvoid run(const char *s) {}\nvoid other(const char *s) {}\n",
+        ),
+        (
+            "use.c",
+            "#include \"public.h\"\nvoid good(void) { EXEC(x); STEP(x); SPLIT(x); OPTIONAL(x); }\n#undef EXEC\nvoid gone(void) { EXEC(x); }\n",
+        ),
+        (
+            "override.c",
+            "#define EXEC(x) 0\n#include \"api.h\"\nvoid overridden(void) { EXEC(x); }\n",
+        ),
+        (
+            "unknown.c",
+            "#include \"config.h\"\n#include \"api.h\"\nvoid unknown(void) { EXEC(x); }\n",
+        ),
+        (
+            "late.c",
+            "void late(void) { EXEC(x); }\n#include \"api.h\"\n",
+        ),
+    ] {
+        std::fs::write(src.path().join(file), body).unwrap();
+    }
+    let g = graph(src.path(), &out.path().join("guard.json"), &[]);
+    let mut targets: Vec<_> = inferred(&g)
+        .map(|e| {
+            (
+                node(&g, e, "src")["simple_name"].as_str().unwrap(),
+                node(&g, e, "dst")["simple_name"].as_str().unwrap(),
+                e["site_byte"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    targets.sort_unstable();
+    let source = std::fs::read_to_string(src.path().join("use.c")).unwrap();
+    assert_eq!(
+        targets,
+        [
+            ("good", "run", source.find("EXEC(x)").unwrap() as u64),
+            ("good", "run", source.find("STEP(x)").unwrap() as u64),
+        ]
+    );
+}

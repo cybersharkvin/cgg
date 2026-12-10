@@ -979,6 +979,15 @@ pub struct FnMacro {
     /// Under a configuration branch other than a conventional include guard.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub conditional: bool,
+    /// The byte offset after which this definition binds when no earlier
+    /// definition of the same name overrides it: the end of an enclosing
+    /// self-default `#ifndef NAME`, or of an alternative chain whose every
+    /// arm defines the same name and whose last arm is a guaranteed
+    /// `#else`. The self-default consequent and that final `#else` carry
+    /// the offset; an earlier alternative arm does not, nor does a
+    /// definition under an outer branch that is not itself guaranteed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guard_end: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

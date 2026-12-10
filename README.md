@@ -2478,8 +2478,10 @@ know](#adding-a-framework-cgg-does-not-know).
   `UFUNCTION(…)`) are rewritten same-length before parsing. For C, bare
   function calls spelled in an unambiguous function-like macro body are
   resolved in the caller's scope and reported at the macro invocation,
-  alongside the edge to the macro. This does not evaluate `#if`, expand
-  nested macros, or resolve calls through macro parameters or fields.
+  alongside the edge to the macro. Guarded defaults and complete `#if` /
+  `#else` alternatives can bind when they agree on the direct target. This
+  does not evaluate build flags, expand nested macros, or resolve calls
+  through macro parameters or fields.
 - Type inference is partial — handles parameters, constructors, return types,
   and (opt-in via `--dynamic-dispatch`) dispatch to known implementors and
   overrides: Rust traits, C++ virtuals, class inheritance in Python, Java, C#,

@@ -42,16 +42,46 @@ pub(in crate::plugins) fn conditional(node: Node, src: &[u8]) -> bool {
             "preproc_if" | "preproc_else" | "preproc_elif" | "preproc_elifdef" => {
                 return true;
             }
-            "preproc_ifdef" if !include_guard(n, src) => return true,
+            "preproc_ifdef" if !include_guard(n, src) && !linkage_wrapper(n, src) => {
+                return true;
+            }
             _ => parent = n.parent(),
         }
     }
     false
 }
 
+/// In dual-language headers, only the `extern "C" {` and `}` tokens
+/// are conditional. The C grammar can put everything between the two
+/// `#endif`s inside a single linkage specification and `preproc_ifdef`.
+pub(super) fn linkage_wrapper(n: Node, src: &[u8]) -> bool {
+    if !n
+        .child_by_field_name("name")
+        .is_some_and(|name| &src[name.byte_range()] == b"__cplusplus")
+    {
+        return false;
+    }
+    let mut lines = src[n.byte_range()]
+        .split(|&b| b == b'\n')
+        .map(<[u8]>::trim_ascii);
+    if lines.next() != Some(b"#ifdef __cplusplus")
+        || lines.next_back() != Some(b"#endif")
+        || lines.next_back() != Some(b"}")
+        || lines.next_back() != Some(b"#ifdef __cplusplus")
+    {
+        return false;
+    }
+    let open = match lines.next() {
+        Some(b"extern \"C\" {") => true,
+        Some(b"extern \"C\"") => lines.next() == Some(b"{"),
+        _ => false,
+    };
+    open && lines.next() == Some(b"#endif")
+}
+
 /// A file-enclosing `#ifndef NAME` with a leading `#define NAME` and no
 /// alternative is read as an include guard, not a configuration choice.
-fn include_guard(node: Node, src: &[u8]) -> bool {
+pub(super) fn include_guard(node: Node, src: &[u8]) -> bool {
     if node.child(0).is_none_or(|n| n.kind() != "#ifndef")
         || node.parent().is_none_or(|n| n.kind() != "translation_unit")
         || node.child_by_field_name("alternative").is_some()
@@ -84,7 +114,7 @@ fn include_guard(node: Node, src: &[u8]) -> bool {
 
 type MacroId = (usize, usize);
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Binding {
     Function(MacroId),
     Blocked,
@@ -95,10 +125,19 @@ struct Definition {
     file: usize,
     byte: u32,
     binding: Binding,
+    /// Earliest offset where this definition guarantees a binding, even
+    /// without knowing which preprocessor branch is active.
+    ready_at: Option<u32>,
+}
+
+impl Definition {
+    fn guarded(&self) -> bool {
+        self.ready_at != Some(self.byte)
+    }
 }
 
 struct Include {
-    file: usize,
+    file: Option<usize>,
     byte: u32,
     conditional: bool,
 }
@@ -106,6 +145,13 @@ struct Include {
 struct Index<'a> {
     names: HashMap<&'a str, Vec<Definition>>,
     includes: Vec<Vec<Include>>,
+    macros: &'a [Vec<FnMacro>],
+}
+
+struct Search {
+    path: [usize; INCLUDE_DEPTH as usize + 1],
+    budget: usize,
+    missing_header: bool,
 }
 
 impl Index<'_> {
@@ -113,14 +159,19 @@ impl Index<'_> {
     /// one of several active candidates or resolve through a guessed path.
     fn lookup(&self, file: usize, byte: u32, name: &str) -> Option<Binding> {
         let defs = self.names.get(name)?;
-        self.in_scope(
-            file,
-            byte,
-            defs,
-            &mut [usize::MAX; INCLUDE_DEPTH as usize + 1],
-            0,
-            &mut 128,
-        )
+        let mut search = Search {
+            path: [usize::MAX; INCLUDE_DEPTH as usize + 1],
+            budget: 128,
+            missing_header: false,
+        };
+        let binding = self.in_scope(file, byte, defs, 0, &mut search)?;
+        if search.missing_header
+            && matches!(binding, Binding::Function((f,i)) if self.macros[f][i].conditional)
+        {
+            Some(Binding::Blocked)
+        } else {
+            Some(binding)
+        }
     }
 
     fn in_scope(
@@ -128,38 +179,49 @@ impl Index<'_> {
         file: usize,
         byte: u32,
         defs: &[Definition],
-        path: &mut [usize],
         depth: usize,
-        budget: &mut usize,
+        search: &mut Search,
     ) -> Option<Binding> {
-        if path[..depth].contains(&file) {
+        if search.path[..depth].contains(&file) {
             return None;
         }
-        if depth == path.len() || *budget == 0 {
+        if depth == search.path.len() || search.budget == 0 {
             return Some(Binding::Blocked);
         }
-        *budget -= 1;
-        path[depth] = file;
+        search.budget -= 1;
+        search.path[depth] = file;
         let defs_here = || defs.iter().filter(|d| d.file == file && d.byte < byte);
         let reset = defs_here()
             .filter(|d| matches!(d.binding, Binding::Undef))
             .map(|d| d.byte)
             .max();
         let after_reset = |b| reset.is_none_or(|r| r < b);
-        let mut choices = defs_here()
-            .filter(|d| after_reset(d.byte))
-            .map(|d| d.binding);
-        let local = choices.next();
-        if choices.next().is_some() || matches!(local, Some(Binding::Blocked)) {
+        let mut found = None;
+        let mut available = false;
+        let mut guarded = true;
+        for d in defs_here().filter(|d| after_reset(d.byte)) {
+            guarded &= d.guarded();
+            if matches!(d.binding, Binding::Blocked) || (found.is_some() && !guarded) {
+                return Some(Binding::Blocked);
+            }
+            found = Some(d.binding);
+            available |= d.ready_at.is_some_and(|end| end <= byte);
+        }
+        if found.is_some() && !available {
             return Some(Binding::Blocked);
         }
-        let mut found = local;
         for inc in &self.includes[file] {
             if inc.byte >= byte || !after_reset(inc.byte) {
                 continue;
             }
+            let Some(included) = inc.file else {
+                // An unresolved quoted header can override a guarded
+                // default. Do not guess the header from its basename.
+                search.missing_header = true;
+                continue;
+            };
             if let Some(binding) =
-                self.in_scope(inc.file, u32::MAX, defs, path, depth + 1, budget)
+                self.in_scope(included, u32::MAX, defs, depth + 1, search)
             {
                 if inc.conditional || !matches!(binding, Binding::Function(_)) {
                     return Some(Binding::Blocked);
@@ -182,9 +244,11 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
         .iter_mut()
         .map(|f| std::mem::take(&mut f.c_macro_directives))
         .collect();
-    if !files.iter().zip(macros).any(|(f, ms)| {
-        f.language == "c" && ms.iter().any(|m| !m.conditional && m.body.contains('('))
-    }) {
+    if !files
+        .iter()
+        .zip(macros)
+        .any(|(f, ms)| f.language == "c" && ms.iter().any(|m| m.body.contains('(')))
+    {
         return;
     }
     let mut names: HashMap<&str, Vec<Definition>> = HashMap::new();
@@ -193,15 +257,16 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
             continue;
         }
         for (i, m) in ms.iter().enumerate() {
-            let binding = if m.conditional {
-                Binding::Blocked
-            } else {
-                Binding::Function((file, i))
-            };
+            let binding = Binding::Function((file, i));
             names.entry(&m.name).or_default().push(Definition {
                 file,
                 byte: m.start_byte,
                 binding,
+                ready_at: if m.conditional {
+                    m.guard_end
+                } else {
+                    Some(m.start_byte)
+                },
             });
         }
         for d in &directives[file] {
@@ -226,7 +291,26 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
                 file,
                 byte,
                 binding,
+                ready_at: Some(byte),
             });
+        }
+    }
+    // Only definitions of the same name in the same file can form a
+    // guard group. A reset, object definition or unconditional override
+    // splits it. Never borrow a fallback from another include path.
+    let mut previous = HashMap::new();
+    for defs in names.values_mut().filter(|defs| defs.len() > 1) {
+        defs.sort_unstable_by_key(|d| (d.file, d.byte));
+        for pair in defs.windows(2) {
+            let [a, b] = pair else { unreachable!() };
+            if a.file == b.file
+                && a.guarded()
+                && b.guarded()
+                && let (Binding::Function(first), Binding::Function(next)) =
+                    (a.binding, b.binding)
+            {
+                previous.insert(next, first);
+            }
         }
     }
     let paths: HashMap<_, _> = files
@@ -243,20 +327,24 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
             f.imports
                 .iter()
                 .filter(|i| i.kind == "include")
-                .filter_map(|i| {
-                    let &file = paths.get(&normalize(&dir.join(&i.path)))?;
+                .map(|i| {
+                    let file = paths.get(&normalize(&dir.join(&i.path))).copied();
                     let conditional =
                         dirs.contains(&CMacroDirective::ConditionalInclude(i.site_byte));
-                    Some(Include {
+                    Include {
                         file,
                         byte: i.site_byte,
                         conditional,
-                    })
+                    }
                 })
                 .collect()
         })
         .collect();
-    let index = Index { names, includes };
+    let index = Index {
+        names,
+        includes,
+        macros,
+    };
     let mut cache = HashMap::new();
     let mut parser = Parser::new();
     parser
@@ -277,9 +365,31 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>]) {
             else {
                 continue;
             };
-            let calls = cache
-                .entry(id)
-                .or_insert_with(|| calls(&macros[id.0][id.1], &mut parser));
+            let calls = cache.entry(id).or_insert_with(|| {
+                let extract =
+                    |(file, i): MacroId, p: &mut Parser| calls(&macros[file][i], p);
+                let result = extract(id, &mut parser);
+                if !previous.contains_key(&id) {
+                    return result;
+                }
+                // For alternatives, compare outer calls only: nested macros
+                // may discard their arguments. Ignore definitions after the site.
+                let outer = |mut targets: Vec<(String, Vec<String>)>| {
+                    targets.retain(|(_, parents)| parents.is_empty());
+                    targets.sort_unstable();
+                    targets.dedup();
+                    targets
+                };
+                let agreed = outer(result);
+                let mut cursor = id;
+                while let Some(&prev) = previous.get(&cursor) {
+                    if agreed.is_empty() || outer(extract(prev, &mut parser)) != agreed {
+                        return Vec::new();
+                    }
+                    cursor = prev;
+                }
+                agreed
+            });
             let is_macro = |name| {
                 matches!(
                     index.lookup(file, site.site_byte, name),
@@ -330,11 +440,29 @@ fn calls(m: &FnMacro, parser: &mut Parser) -> Vec<(String, Vec<String>)> {
     }
     text.push_str(rest);
     text.push_str("\n;\n}");
-    if text.contains('#')
-        && lex(&text)
-            .is_none_or(|ts| ts.iter().any(|t| matches!(t, Tok::Other("#" | "##"))))
-    {
-        return Vec::new();
+    if text.contains('#') {
+        // `#param` contributes a string literal, never a call. Preserve
+        // that syntactic role without substituting invocation arguments.
+        let Some(tokens) = lex(&text) else {
+            return Vec::new();
+        };
+        let mut tokens = tokens.into_iter();
+        let mut parsed = String::with_capacity(text.len());
+        while let Some(token) = tokens.next() {
+            match token {
+                Tok::Other("##") => return Vec::new(),
+                Tok::Other("#") => {
+                    if !matches!(tokens.find(|t| *t != Tok::Ws), Some(Tok::Ident(p)) if m.params.iter().any(|name| name == p))
+                    {
+                        return Vec::new();
+                    }
+                    parsed.push_str("\"\"");
+                }
+                Tok::Ws => parsed.push(' '),
+                Tok::Ident(s) | Tok::Other(s) => parsed.push_str(s),
+            }
+        }
+        text = parsed;
     }
     let Some(tree) = parser.parse(&text, None) else {
         return Vec::new();

@@ -23,6 +23,9 @@ says what changed under *Compatibility*.
 - In C, `--indirect-calls` also follows a macro that calls a typed callback
   member on its argument. The invocation keeps its direct macro edge;
   over-cap callback sets are reported instead of emitting partial targets.
+- Before applying the cap, C field calls can narrow to the callback just
+  assigned to a fresh local object. Calls on shared state still consider
+  the full set of functions stored in that field.
 - `--indirect-calls` also follows Python registry calls where a classmethod
   stores an explicitly passed callback under a dictionary key. Literal
   keys and qualified class ownership constrain the candidates.

@@ -1596,6 +1596,10 @@ with in-degree zero is not an incomplete graph but a false claim. See
   same aggregate declaration; the stored function must be defined in
   the store's file. A C macro that calls a member of a parameter can also
   bind that member at the invocation, including through `&p->member`.
+  In a self-contained C file, a local `struct S s;` immediately followed
+  by `s.slot = f; s.slot();` can resolve to just `f` before the cap.
+  A macro that expands to just that field call can use the same proof.
+  Earlier includes, intervening calls, and shared receivers disable it.
   The direct macro edge survives even if the callback targets exceed the
   cap. In Python, the store must look like
   `self.field = self.method` on the same class. This also tracks

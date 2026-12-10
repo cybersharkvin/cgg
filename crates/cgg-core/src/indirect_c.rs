@@ -127,6 +127,9 @@ pub struct CFieldSite {
     /// The invocation argues on the address: of the projected member when
     /// `projection` is set, otherwise of the root.
     pub address_of: bool,
+    /// The immediately preceding definite store's `site_byte` in the same
+    /// file, when extraction proved one on the same local; `None` otherwise.
+    pub local_store: Option<u32>,
     pub site_byte: u32,
     pub site_line: u32,
 }
@@ -140,6 +143,9 @@ pub struct CMacroActual {
     pub recv: CTypeRef,
     pub projection: Option<(String, bool)>,
     pub address_of: bool,
+    /// The same as [`CFieldSite::local_store`], before the expander
+    /// compares the final member: a candidate store byte, not yet a match.
+    pub local_store: Option<u32>,
 }
 
 /// A call that might name a macro, with the typed arguments a body formal
@@ -182,6 +188,7 @@ pub struct CIndirectFacts {
     pub sites: Vec<CFieldSite>,
     /// Calls whose arguments a not-yet-resolved macro body may consume.
     pub macro_calls: Vec<CMacroCall>,
+    /// Source order, for lookup by a local-store witness.
     pub stores: Vec<CFieldStore>,
     /// Aggregate declarations by `(declaring byte)`, for anonymous types
     /// a member or a typedef names by position.
@@ -189,6 +196,14 @@ pub struct CIndirectFacts {
 }
 
 impl CIndirectFacts {
+    pub fn store_at(&self, byte: u32) -> Option<&CFieldStore> {
+        let i = self
+            .stores
+            .binary_search_by_key(&byte, |s| s.site_byte)
+            .ok()?;
+        Some(&self.stores[i])
+    }
+
     /// Nothing worth sending to the resolver. A header can carry only
     /// typedefs and aggregates, so those count too.
     pub fn is_empty(&self) -> bool {

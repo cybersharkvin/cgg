@@ -432,17 +432,21 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
             let target = field_cache.entry(id).or_insert_with(|| {
                 let extract =
                     |(f, i): MacroId, p: &mut Parser| field_template(&macros[f][i], p);
-                let target = extract(id, &mut parser)?;
+                let (target, mut transparent) = extract(id, &mut parser)?;
                 let mut cursor = id;
                 while let Some(&prev) = previous.get(&cursor) {
-                    if extract(prev, &mut parser).as_ref() != Some(&target) {
+                    let (other, other_transparent) = extract(prev, &mut parser)?;
+                    if other != target {
                         return None;
                     }
+                    transparent &= other_transparent;
                     cursor = prev;
                 }
-                Some(target)
+                Some((target, transparent))
             });
-            let Some(target) = target else { continue };
+            let Some((target, transparent)) = target.as_ref() else {
+                continue;
+            };
             let Some(actual) =
                 call.actuals.iter().find(|a| a.position == target.position)
             else {
@@ -458,6 +462,25 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
             {
                 continue;
             }
+            // Only a replacement list that *is* this one member call makes
+            // the argument expression evaluate exactly at the call, so the
+            // store immediately before the invocation still dominates it.
+            // The store must be the definite local one extraction found,
+            // on the same member, written with the operator the argument
+            // shape needs for the body's operator.
+            let local_store = if *transparent
+                && let Some(byte) = actual.local_store
+                && actual.projection.is_none()
+                && let Some(store) = cf.store_at(byte)
+                && !store.arrow
+                && !store.shadowed
+                && store.field == target.field
+                && actual.address_of == target.arrow
+            {
+                Some(byte)
+            } else {
+                None
+            };
             cf.sites.push(CFieldSite {
                 field: target.field.clone(),
                 recv: actual.recv.clone(),
@@ -465,6 +488,7 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 macro_name: Some(call.macro_name.clone()),
                 projection: actual.projection.clone(),
                 address_of: actual.address_of,
+                local_store,
                 site_byte: call.site_byte,
                 site_line: call.site_line,
             });
@@ -538,15 +562,18 @@ struct FieldTemplate {
 }
 
 /// One callback slot per invocation. Multiple distinct slots at the
-/// same byte cannot be independently anchored and capped.
-fn field_template(m: &FnMacro, parser: &mut Parser) -> Option<FieldTemplate> {
+/// same byte cannot be independently anchored and capped. The flag is
+/// true only when the whole replacement list is this call with no
+/// arguments of its own, so the bound argument is evaluated exactly
+/// here and nothing can run between a preceding store and the call.
+fn field_template(m: &FnMacro, parser: &mut Parser) -> Option<(FieldTemplate, bool)> {
     if !m.body.contains(['.', '>']) {
         return None;
     }
     let (tree, text) = body_tree(m, parser)?;
     let body = body_node(&tree)?;
     let locals = crate::locals::collect("c", &tree, text.as_bytes());
-    let mut out = None;
+    let mut out: Option<(FieldTemplate, bool)> = None;
     let mut pending = vec![body];
     while let Some(n) = pending.pop() {
         if skipped(n) {
@@ -554,10 +581,12 @@ fn field_template(m: &FnMacro, parser: &mut Parser) -> Option<FieldTemplate> {
         }
         if n.kind() == "call_expression" {
             if let Some(target) = field_call(n, m, &text, &locals) {
-                if out.as_ref().is_some_and(|other| *other != target) {
+                if out.as_ref().is_some_and(|(other, _)| *other != target) {
                     return None;
                 }
-                out = Some(target);
+                let transparent =
+                    sole_call(body, n) && out.as_ref().is_none_or(|(_, t)| *t);
+                out = Some((target, transparent));
             }
             // An outer macro may discard its arguments without evaluation.
             continue;
@@ -628,6 +657,33 @@ fn unwrap_parens(mut n: Node) -> Node {
         }
     }
     n
+}
+
+/// The replacement list body is exactly `call` (parentheses around it are
+/// kept syntactically inert) and the call itself takes no arguments.
+fn sole_call(body: Node, call: Node) -> bool {
+    if call
+        .child_by_field_name("arguments")
+        .is_some_and(|a| a.named_child_count() != 0)
+    {
+        return false;
+    }
+    let Some(stmt) = sole_named_child(body) else {
+        return false;
+    };
+    let Some(expr) =
+        sole_named_child(stmt).filter(|_| stmt.kind() == "expression_statement")
+    else {
+        return false;
+    };
+    unwrap_parens(expr) == call
+}
+
+fn sole_named_child(node: Node<'_>) -> Option<Node<'_>> {
+    let mut c = node.walk();
+    let mut named = node.named_children(&mut c);
+    let first = named.next()?;
+    named.next().is_none().then_some(first)
 }
 
 fn skipped(n: Node) -> bool {
@@ -704,6 +760,7 @@ fn body_node(tree: &tree_sitter::Tree) -> Option<Node<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cgg_core::indirect_c::{CFieldStore, CMacroActual, CMacroCall};
 
     fn macro_with(body: &str) -> FnMacro {
         FnMacro {
@@ -719,8 +776,26 @@ mod tests {
         p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
         field_template(&macro_with(body), &mut p)
             .into_iter()
-            .map(|t| (t.position, t.field, t.arrow))
+            .map(|(t, _)| (t.position, t.field, t.arrow))
             .collect()
+    }
+
+    fn transparent(body: &str) -> bool {
+        let mut p = Parser::new();
+        p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
+        field_template(&macro_with(body), &mut p).is_some_and(|(_, t)| t)
+    }
+
+    #[test]
+    fn only_a_whole_sole_member_call_is_transparent() {
+        assert!(transparent("state->handler()"));
+        assert!(transparent("((state)->handler())"));
+        assert!(transparent("state.handler()"));
+        assert!(!transparent("state->handler(other)"));
+        assert!(!transparent("other(state->handler())"));
+        assert!(!transparent("do { state->handler(); } while (0)"));
+        assert!(!transparent("state->handler(); other->handler()"));
+        assert!(!transparent("(void)state->handler()"));
     }
 
     #[test]
@@ -775,30 +850,167 @@ mod tests {
         );
     }
 
-    /// One C file with the two guarded definitions and one invocation.
-    fn expand_one(macros: Vec<FnMacro>, site: u32) -> Vec<(u32, String, bool)> {
+    /// One C file with the given definitions, stores and one invocation.
+    fn run(
+        macros: Vec<FnMacro>,
+        call: CMacroCall,
+        stores: Vec<CFieldStore>,
+    ) -> Vec<CFieldSite> {
         let mut facts =
             FileFacts::new(cgg_core::FileId(0), std::path::PathBuf::from("a.c"), "c");
         let mut cf = cgg_core::indirect_c::CIndirectFacts::default();
-        cf.macro_calls.push(cgg_core::indirect_c::CMacroCall {
-            macro_name: "M".into(),
-            site_byte: site,
-            site_line: 1,
-            actuals: vec![cgg_core::indirect_c::CMacroActual {
-                position: 0,
-                ..Default::default()
-            }],
-        });
+        cf.stores = stores;
+        cf.macro_calls.push(call);
         facts.c_indirect = Some(Box::new(cf));
         let mut files = vec![&mut facts];
         expand(&mut files, &[macros], true);
-        facts
-            .c_indirect
-            .as_ref()
-            .unwrap()
-            .sites
-            .iter()
-            .map(|s| (site, s.field.clone(), s.arrow))
-            .collect()
+        facts.c_indirect.as_ref().unwrap().sites.clone()
+    }
+
+    fn expand_one(macros: Vec<FnMacro>, site: u32) -> Vec<(u32, String, bool)> {
+        run(
+            macros,
+            CMacroCall {
+                macro_name: "M".into(),
+                site_byte: site,
+                site_line: 1,
+                actuals: vec![CMacroActual {
+                    position: 0,
+                    ..Default::default()
+                }],
+            },
+            Vec::new(),
+        )
+        .into_iter()
+        .map(|s| (site, s.field, s.arrow))
+        .collect()
+    }
+
+    fn expand_store(
+        body: &str,
+        address_of: bool,
+        store: (u32, &str, bool, bool),
+    ) -> Option<u32> {
+        let (byte, field, arrow, shadowed) = store;
+        let sites = run(
+            vec![macro_with(body)],
+            CMacroCall {
+                macro_name: "M".into(),
+                site_byte: 100,
+                site_line: 1,
+                actuals: vec![CMacroActual {
+                    position: 0,
+                    address_of,
+                    local_store: Some(byte),
+                    ..Default::default()
+                }],
+            },
+            vec![CFieldStore {
+                field: field.into(),
+                arrow,
+                shadowed,
+                site_byte: byte,
+                ..Default::default()
+            }],
+        );
+        assert_eq!(sites.len(), 1);
+        sites[0].local_store
+    }
+
+    #[test]
+    fn a_sole_member_call_keeps_the_preceding_local_store() {
+        assert_eq!(
+            expand_store("(state)->handler()", true, (50, "handler", false, false)),
+            Some(50)
+        );
+        assert_eq!(
+            expand_store("((state)->handler())", true, (50, "handler", false, false)),
+            Some(50)
+        );
+        assert_eq!(
+            expand_store("(state.handler())", false, (50, "handler", false, false)),
+            Some(50)
+        );
+    }
+
+    #[test]
+    fn a_nontransparent_or_mismatching_store_falls_back_to_pooling() {
+        // Another member, a shadowed value, the wrong operator shape, or a
+        // macro that does more than this call leave the site unreduced.
+        assert_eq!(
+            expand_store("(state)->handler()", true, (50, "other", false, false)),
+            None
+        );
+        assert_eq!(
+            expand_store("(state)->handler()", true, (50, "handler", false, true)),
+            None
+        );
+        assert_eq!(
+            expand_store("(state)->handler()", true, (50, "handler", true, false)),
+            None
+        );
+        assert_eq!(
+            expand_store("(state)->handler()", false, (50, "handler", false, false)),
+            None
+        );
+        assert_eq!(
+            expand_store(
+                "(void)((state)->handler())",
+                true,
+                (50, "handler", false, false)
+            ),
+            None
+        );
+        assert_eq!(
+            expand_store("(state)->handler(0)", true, (50, "handler", false, false)),
+            None
+        );
+    }
+
+    #[test]
+    fn guarded_alternatives_must_agree_on_transparency() {
+        let guarded = |body: &str, start: u32| {
+            let mut m = macro_with(body);
+            m.start_byte = start;
+            m.conditional = true;
+            m.guard_end = Some(start + 1);
+            m
+        };
+        let call = CMacroCall {
+            macro_name: "M".into(),
+            site_byte: 100,
+            site_line: 1,
+            actuals: vec![CMacroActual {
+                position: 0,
+                address_of: true,
+                local_store: Some(50),
+                ..Default::default()
+            }],
+        };
+        let store = CFieldStore {
+            field: "handler".into(),
+            site_byte: 50,
+            ..Default::default()
+        };
+        let both = run(
+            vec![
+                guarded("(state)->handler()", 0),
+                guarded("((state)->handler())", 10),
+            ],
+            call.clone(),
+            vec![store.clone()],
+        );
+        assert_eq!(both.len(), 1);
+        assert_eq!(both[0].local_store, Some(50));
+        let mixed = run(
+            vec![
+                guarded("(state)->handler()", 0),
+                guarded("(state)->handler(0)", 10),
+            ],
+            call,
+            vec![store],
+        );
+        assert_eq!(mixed.len(), 1);
+        assert_eq!(mixed[0].local_store, None);
     }
 }

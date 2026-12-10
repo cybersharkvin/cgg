@@ -33,7 +33,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use cgg_core::indirect_c::{
-    CAggregate, CFieldSite, CMember, CTypeBase, CTypeRef, CTypedef,
+    CAggregate, CFieldSite, CIndirectFacts, CMember, CTypeBase, CTypeRef, CTypedef,
 };
 use cgg_core::{CallableId, CallableKind, FileFacts, FileId, Graph};
 
@@ -60,6 +60,26 @@ struct Idx<'a> {
     typedefs: HashMap<&'a str, Vec<(FileId, &'a CTypedef)>>,
     /// Function definitions by file and name (macros excluded).
     defs: HashMap<FileId, HashMap<&'a str, Vec<CallableId>>>,
+}
+
+impl Idx<'_> {
+    /// The witness names a store, not a function. Its RHS must resolve
+    /// unambiguously in the store's file, just as in the typed store index.
+    fn local_target(
+        &self,
+        file: FileId,
+        facts: &CIndirectFacts,
+        site: &CFieldSite,
+    ) -> Option<CallableId> {
+        let store = facts.store_at(site.local_store?)?;
+        if store.shadowed || store.field != site.field {
+            return None;
+        }
+        let [id] = self.defs.get(&file)?.get(store.value.as_str())?.as_slice() else {
+            return None;
+        };
+        Some(*id)
+    }
 }
 
 /// Push one candidate site per call that resolves to at least one
@@ -206,21 +226,29 @@ pub(crate) fn collect<'a>(
             if !idx.callable_member(&member.ty, member.function_pointer, &mclosure) {
                 continue;
             }
-            let mut direct: Vec<CallableId> = Vec::new();
-            for (afile, agg) in &recv.aggs {
-                if exact.is_some_and(|byte| *afile != owner || agg.decl_byte != byte) {
+            let direct = if let Some(decl) = exact {
+                let Some(ids) = stored.get(&(owner, decl, site.field.as_str())) else {
                     continue;
+                };
+                match idx.local_target(f.file, cf, site) {
+                    Some(id) if ids.contains(&id) => vec![id],
+                    _ => ids.clone(),
                 }
-                if let Some(ids) =
-                    stored.get(&(*afile, agg.decl_byte, site.field.as_str()))
-                {
-                    for id in ids {
-                        if !direct.contains(id) {
-                            direct.push(*id);
+            } else {
+                let mut ids = Vec::new();
+                for (file, agg) in &recv.aggs {
+                    if let Some(targets) =
+                        stored.get(&(*file, agg.decl_byte, site.field.as_str()))
+                    {
+                        for id in targets {
+                            if !ids.contains(id) {
+                                ids.push(*id);
+                            }
                         }
                     }
                 }
-            }
+                ids
+            };
             if direct.is_empty() {
                 continue;
             }

@@ -367,6 +367,58 @@ void data(struct Payload *p) { p->slot = first; }
 }
 
 #[test]
+fn fresh_c_local_narrows_before_cap_but_shared_or_modified_state_does_not() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    fs::write(
+        src.path().join("state.c"),
+        r#"
+struct State { void (*slot)(void); void (*other)(void); };
+static void a(void) {}
+static void b(void) {}
+void install(struct State *s) { s->slot = b; }
+#define RUN(p) (((p)->slot)())
+#define RESET(p) (install(p), ((p)->slot)())
+void plain(void) { struct State s; s.slot = a; s.slot(); }
+void macro(void) { struct State s; s.slot = b; RUN(&s); }
+void escaped(void) { struct State s; s.slot = a; install(&s); RUN(&s); }
+void sibling(void) { struct State s; s.slot = b; s.other = a; RUN(&s); }
+void changed(void) { struct State s; s.slot = a; RESET(&s); }
+void shared(struct State *s) { RUN(s); }
+"#,
+    )
+    .unwrap();
+    for (cap, all) in [("1", false), ("2", true)] {
+        let g = graph(
+            src.path(),
+            &out.path().join("g.json"),
+            &["--indirect-calls", "--fanout-cap", cap],
+        );
+        let targets = |owner: &str| -> BTreeSet<&str> {
+            edges(&g)
+                .filter(|(s, _, e)| {
+                    c_name(s) == owner && e["resolver"] == "dispatch:field-store"
+                })
+                .map(|(_, d, _)| c_name(d))
+                .collect()
+        };
+        assert_eq!(targets("plain"), BTreeSet::from(["a"]));
+        assert_eq!(targets("macro"), BTreeSet::from(["b"]));
+        for owner in ["escaped", "sibling", "changed", "shared"] {
+            assert_eq!(
+                targets(owner),
+                if all {
+                    BTreeSet::from(["a", "b"])
+                } else {
+                    BTreeSet::new()
+                },
+                "{owner}"
+            );
+        }
+    }
+}
+
+#[test]
 fn python_registry_callbacks_respect_class_and_key_without_module_nodes() {
     let src = TempDir::new().unwrap();
     let out = TempDir::new().unwrap();

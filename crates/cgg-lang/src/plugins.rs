@@ -53,6 +53,7 @@ pub mod powershell;
 pub(crate) mod preproc;
 pub mod proto;
 pub mod python;
+pub(crate) mod python_receivers;
 pub mod ql;
 pub mod r;
 pub(crate) mod registrar;

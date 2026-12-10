@@ -31,6 +31,7 @@ mod libscope;
 mod modules;
 pub mod names;
 pub mod property_edges;
+mod python_receivers;
 mod scope;
 mod spans;
 pub mod stack_graphs_resolver;

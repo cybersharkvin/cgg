@@ -26,6 +26,9 @@ says what changed under *Compatibility*.
 
 ### Compatibility
 
+- Python calls resolved by method name no longer include unrelated classes
+  when a receiver annotation, field or return type identifies its class
+  family. The fan-out cap still applies; this does not enable new calls.
 - The default C graph adds medium-confidence edges from macro invocations
   to functions called by bare name in the replacement text. The existing
   edges to the macro remain. Conditional macro definitions, token pasting,

@@ -1066,6 +1066,10 @@ fn python_mro_of(
 
 impl QualifiedHierarchy {
     pub(crate) fn build(facts: &[FileFacts]) -> Self {
+        Self::build_from(facts.iter())
+    }
+
+    pub(super) fn build_from<'a>(facts: impl Iterator<Item = &'a FileFacts>) -> Self {
         let mut langs: HashMap<String, LangTable> = HashMap::new();
         let mut def_keys: HashMap<(FileId, u32), String> = HashMap::new();
         let mut class_keys: HashMap<(FileId, String), String> = HashMap::new();
@@ -1077,9 +1081,10 @@ impl QualifiedHierarchy {
         // whether the class record of the owner writes those bases).
         type MethodRaw = (FileId, u32, String, String, usize, Vec<String>, bool);
         let mut method_raws: Vec<MethodRaw> = Vec::new();
-        let mut all_names: Vec<Option<FileNames>> = Vec::with_capacity(facts.len());
+        let mut all_names: Vec<Option<FileNames>> =
+            Vec::with_capacity(facts.size_hint().0);
 
-        for (idx, f) in facts.iter().enumerate() {
+        for (idx, f) in facts.enumerate() {
             if !INHERITANCE_LANGS.contains(&f.language.as_str()) {
                 all_names.push(None);
                 continue;

@@ -112,6 +112,8 @@ impl LanguagePlugin for PythonPlugin {
         let local_classes = std::mem::take(&mut walker.function_local_classes);
         let mut out = facts;
         out.python_registry = registry;
+        out.python_receivers =
+            super::python_receivers::extract(tree.root_node(), source, &module);
         // A class defined inside a function whose name is defined more
         // than once in the file names no single type: two tests that each
         // define a local `_CrawlSpider` share an owner name, so typing
@@ -303,11 +305,11 @@ impl<'a> Walker<'a> {
                     class_qn: self.scope.join("."),
                     base_types: bases.clone(),
                     line: node.start_position().row as u32 + 1,
-                    python_bases: if self.ctx.dynamic_dispatch {
-                        class_bases(node, self.source)
-                    } else {
-                        Vec::new()
-                    },
+                    // Raw, order-preserving bases are read by the
+                    // ordinary receiver screening too, not only by
+                    // `--dynamic-dispatch`; `?` keeps an opaque base in
+                    // its place so a later base is not promoted.
+                    python_bases: class_bases(node, self.source),
                 });
                 self.bases.push(bases);
                 collect_class_fields(node, self.source, &self.scope, self.facts);
@@ -3348,7 +3350,10 @@ class C:
         let src = "class C(object, make_base(), B, *others, metaclass=M):\n    pass\n";
         let plain = extract(src);
         assert_eq!(plain.classes[0].base_types, ["B"]);
-        assert!(plain.classes[0].python_bases.is_empty());
+        assert_eq!(
+            plain.classes[0].python_bases,
+            [cgg_core::PY_OPAQUE_BASE, "B", cgg_core::PY_OPAQUE_BASE]
+        );
         let dynamic = extract_dynamic(src);
         assert_eq!(dynamic.classes[0].base_types, ["B"]);
         assert_eq!(

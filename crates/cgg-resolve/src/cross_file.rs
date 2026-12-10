@@ -3966,15 +3966,56 @@ pub fn resolve(
                 .or_default()
                 .insert(e.dst);
         }
-        for (src, site, _, recorded) in &out.fanout_sets {
+        let py_hierarchy = out
+            .fanout_sets
+            .iter()
+            .any(|(src, _, _, c)| {
+                c.len() > 1 && graph.callables[src].language == "python"
+            })
+            .then(|| {
+                crate::class_scope::QualifiedHierarchy::build_from(
+                    facts.iter().filter(|f| f.language == "python"),
+                )
+            });
+        let py_mros = py_hierarchy.as_ref().map(|h| h.python_mros());
+        let py = py_hierarchy
+            .as_ref()
+            .zip(py_mros.as_deref())
+            .map(|(h, mros)| {
+                (
+                    h,
+                    crate::python_receivers::Index::new(facts, &modix, h, mros),
+                )
+            });
+        for (src, site, name, recorded) in &out.fanout_sets {
             let Some(bound) = emitted.get(&(*src, *site)) else {
                 continue;
             };
-            let cands: Vec<CallableId> = recorded
+            let mut cands: Vec<CallableId> = recorded
                 .iter()
                 .copied()
                 .filter(|c| bound.contains(c))
                 .collect();
+            if cands.len() > 1
+                && let Some((hierarchy, index)) = &py
+                && let Some(bounds) = index.bounds(graph.callables[src].file, *site, name)
+            {
+                let allow = |id: &CallableId| {
+                    let c = &graph.callables[id];
+                    index.compatible(&bounds, hierarchy.def_key(c.file, c.start_byte))
+                };
+                // A constraint only narrows a real choice. Never promote a
+                // previously capped site, or strand it without a target.
+                if cands.iter().any(allow) {
+                    cands.retain(|id| {
+                        let keep = allow(id);
+                        if !keep {
+                            drop.insert((*src, *id, *site));
+                        }
+                        keep
+                    });
+                }
+            }
             let cands = &cands;
             let dropped: Vec<CallableId> = cands
                 .iter()

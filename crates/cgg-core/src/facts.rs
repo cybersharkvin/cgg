@@ -649,6 +649,59 @@ pub struct PythonDispatchFacts {
     pub fields: Vec<PythonDispatchFields>,
 }
 
+/// Small symbolic receiver evidence for Python method calls, used to
+/// prune a project-wide bare-name fanout to the one (or few) classes a
+/// receiver can actually hold.
+///
+/// Every expression is written from facts the file itself states —
+/// annotations, `self` in a method, fields with an annotated type,
+/// resolved calls with a declared return type — never inferred from a
+/// property read. [`PyReceiverExpr::Unknown`] and a missing site both
+/// mean "no proof", so a consumer that cannot interpret an expression
+/// must keep the fanout rather than drop it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PythonReceiverFacts {
+    /// Method call sites, keyed by the call's start byte and method
+    /// name, with the receiver's symbolic provenance.
+    pub sites: Vec<(u32, String, PyReceiverExpr)>,
+    /// Field type evidence, keyed by declaring class qualified name and
+    /// field name. The value is the field's annotated (or
+    /// assigned-from-annotation) type.
+    pub fields: Vec<(String, String, PyReceiverExpr)>,
+    /// Declared return annotations, keyed by callable qualified name.
+    /// Overloads contribute one entry each.
+    pub returns: Vec<(String, String)>,
+}
+
+/// Symbolic receiver provenance. Deliberately shallow: wrappers name
+/// one hop at a time so a consumer resolves at most one declared fact
+/// per hop instead of expanding an unbounded expression in the
+/// extractor.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PyReceiverExpr {
+    /// Type source exactly as written (`Command`, `list[Parameter]`).
+    Annotation(String),
+    /// The `self`/`cls` of the named class, by qualified name.
+    SelfClass(String),
+    /// A call to a bare or module-qualified function. The consumer
+    /// resolves the name through the file's own scope and imports.
+    Call(String),
+    /// A method call on the inner receiver; the method's return
+    /// annotation is the value's type.
+    Method(Box<Self>, String),
+    /// Attribute (field) access on the inner receiver.
+    Field(Box<Self>, String),
+    /// Index/subscript of the inner value.
+    Item(Box<Self>),
+    /// One position of a tuple unpack or tuple iteration.
+    Slot(Box<Self>, usize),
+    /// One of several possible values (union annotation members,
+    /// branches, tuple elements).
+    Union(Vec<Self>),
+    /// Provenance is not proven.
+    Unknown,
+}
+
 /// The two-phase AST pass output for a single file.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FileFacts {
@@ -726,6 +779,11 @@ pub struct FileFacts {
     pub project_receiver_calls: Vec<(u32, String)>,
     #[serde(skip)]
     pub python_dispatch: Option<Box<PythonDispatchFacts>>,
+    /// Receiver provenance for Python method calls; see
+    /// [`PythonReceiverFacts`]. Pruning only: an absent or unknown
+    /// expression keeps the name fanout.
+    #[serde(skip)]
+    pub python_receivers: Option<Box<PythonReceiverFacts>>,
     /// Callable stores and their eligible read sites, recorded only on request.
     #[serde(skip)]
     pub python_indirect: Vec<crate::indirect::PythonClassStores>,
@@ -1353,6 +1411,7 @@ impl FileFacts {
             classes: Vec::new(),
             project_receiver_calls: Vec::new(),
             python_dispatch: None,
+            python_receivers: None,
             python_indirect: Vec::new(),
             c_indirect: None,
             python_registry: None,

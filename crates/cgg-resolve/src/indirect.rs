@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use cgg_lang::plugins::template_instances::TemplateLookup;
+
 use cgg_core::{
     FileFacts, Graph,
     audit::{AuditFileRecord, AuditUnresolvedCall, UnresolvedReason},
@@ -57,11 +59,12 @@ pub fn discover<'a>(
     records: &[AuditFileRecord],
     ordinary_resolved: impl Fn(FileId, u32, &str) -> bool,
     cap: usize,
+    generated: &'a TemplateLookup,
 ) -> IndirectOutput<'a> {
     let mut sites = Vec::new();
     collect_python(graph, facts, &mut sites);
     let mut callbacks = Vec::new();
-    super::indirect_c::collect(graph, facts, &mut sites, &mut callbacks);
+    super::indirect_c::collect(graph, facts, generated, &mut sites, &mut callbacks);
     let mut result = IndirectOutput::default();
     emit_callbacks(
         super::indirect_registry::collect(graph, facts),

@@ -7,7 +7,7 @@ use std::path::Path;
 use cgg_core::{
     FileFacts, FnMacro, RefRecord,
     facts::CMacroDirective,
-    indirect_c::{CCallbackArg, CFieldSite},
+    indirect_c::{CCallbackArg, CFieldSite, CMacroCall},
 };
 use tree_sitter::{Node, Parser};
 
@@ -20,9 +20,16 @@ pub(in crate::plugins) fn non_function_directive(
     let byte = node.start_byte() as u32;
     if node.kind() == "preproc_def" {
         let name = node.child_by_field_name("name")?.utf8_text(src).ok()?;
+        let value = node
+            .child_by_field_name("value")
+            .and_then(|v| v.utf8_text(src).ok())
+            .unwrap_or("")
+            .trim()
+            .to_string();
         return Some(CMacroDirective::Object {
             name: name.into(),
             byte,
+            value,
         });
     }
     let directive = node.child_by_field_name("directive")?.utf8_text(src).ok()?;
@@ -119,7 +126,7 @@ pub(super) fn include_guard(node: Node, src: &[u8]) -> bool {
 type MacroId = (usize, usize);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Binding {
+pub(super) enum Binding {
     Function(MacroId),
     Blocked,
     Undef,
@@ -132,6 +139,8 @@ struct Definition {
     /// Earliest offset where this definition guarantees a binding, even
     /// without knowing which preprocessor branch is active.
     ready_at: Option<u32>,
+    /// Enclosing conditional arm of a function definition.
+    arm: Option<u32>,
 }
 
 impl Definition {
@@ -146,10 +155,20 @@ struct Include {
     conditional: bool,
 }
 
-struct Index<'a> {
+pub(super) struct Index<'a> {
     names: HashMap<&'a str, Vec<Definition>>,
     includes: Vec<Vec<Include>>,
-    macros: &'a [Vec<FnMacro>],
+    pub(super) macros: &'a [Vec<FnMacro>],
+    /// Object-like definitions, for the few that are a constant table
+    /// index. A `#undef` is an entry with no value.
+    objects: HashMap<&'a str, Vec<ObjectDef<'a>>>,
+}
+
+struct ObjectDef<'a> {
+    file: usize,
+    byte: u32,
+    value: Option<&'a str>,
+    conditional: bool,
 }
 
 struct Search {
@@ -161,10 +180,10 @@ struct Search {
     arm: Option<(usize, u32)>,
 }
 
-impl Index<'_> {
+impl<'a> Index<'a> {
     /// An exact quoted include can contribute one definition. Do not pick
     /// one of several active candidates or resolve through a guessed path.
-    fn lookup(&self, file: usize, byte: u32, name: &str) -> Option<Binding> {
+    pub(super) fn lookup(&self, file: usize, byte: u32, name: &str) -> Option<Binding> {
         self.lookup_in_arm(file, byte, name, None)
     }
 
@@ -189,6 +208,159 @@ impl Index<'_> {
             Some(Binding::Blocked)
         } else {
             Some(binding)
+        }
+    }
+
+    /// The function-like macro a replacement expands in the initializer
+    /// pass: the file's own last definition (an `#undef` resets), else the
+    /// one definition across the include closure. Unlike a call, this pass
+    /// only substitutes text and needs no conditional proof.
+    pub(super) fn fn_definition(
+        &self,
+        file: usize,
+        byte: u32,
+        name: &str,
+    ) -> Option<MacroId> {
+        let defs = self.names.get(name)?;
+        let latest = |f: usize, limit: u32| {
+            let reset = defs
+                .iter()
+                .filter(|d| {
+                    d.file == f && d.byte < limit && matches!(d.binding, Binding::Undef)
+                })
+                .map(|d| d.byte)
+                .max();
+            let mut after = defs.iter().filter(|d| {
+                d.file == f && d.byte < limit && reset.is_none_or(|r| r < d.byte)
+            });
+            (after.next_back(), reset)
+        };
+        let (last, reset) = latest(file, byte);
+        if let Some(d) = last {
+            match d.binding {
+                // An explicit `#undef` is a barrier: earlier includes do
+                // not come back.
+                Binding::Undef => return None,
+                Binding::Function(id) if !d.ready_at.is_some_and(|r| r != d.byte) => {
+                    return Some(id);
+                }
+                Binding::Function(_) => {
+                    // A conditional definition is only a witness when no
+                    // mutually exclusive arm also reaches this point.
+                    let exclusive = defs.iter().any(|p| {
+                        p.file == file
+                            && p.byte < d.byte
+                            && reset.is_none_or(|r| r < p.byte)
+                            && matches!(p.binding, Binding::Function(_))
+                            && p.ready_at.is_some_and(|r| r != p.byte)
+                            && p.arm != d.arm
+                    });
+                    if exclusive {
+                        return None;
+                    }
+                    let Binding::Function(id) = d.binding else {
+                        unreachable!()
+                    };
+                    return Some(id);
+                }
+                Binding::Blocked => {}
+            }
+        }
+        let mut seen = vec![file];
+        let mut todo = vec![file];
+        let mut found: Option<MacroId> = None;
+        while let Some(f) = todo.pop() {
+            for inc in &self.includes[f] {
+                if inc.byte >= byte {
+                    continue;
+                }
+                let Some(g) = inc.file else { continue };
+                if seen.contains(&g) {
+                    continue;
+                }
+                seen.push(g);
+                todo.push(g);
+                let (Some(d), _) = latest(g, u32::MAX) else {
+                    continue;
+                };
+                let Binding::Function(id) = d.binding else {
+                    continue;
+                };
+                match found {
+                    None => found = Some(id),
+                    Some(prev) if prev == id => {}
+                    Some(_) => return None,
+                }
+            }
+        }
+        found
+    }
+
+    /// The replacement text of an object-like macro when exactly one
+    /// definition is in effect at `byte`, `#undef` respected. A
+    /// conditional definition, an unresolved quoted header, or two
+    /// disagreeing definitions make it unusable.
+    pub(super) fn object(&self, file: usize, byte: u32, name: &str) -> Option<&'a str> {
+        let defs = self.objects.get(name)?;
+        let mut path = [usize::MAX; INCLUDE_DEPTH as usize + 1];
+        self.object_in(file, byte, defs, 0, &mut path)
+    }
+
+    fn object_in(
+        &self,
+        file: usize,
+        byte: u32,
+        defs: &[ObjectDef<'a>],
+        depth: usize,
+        path: &mut [usize; INCLUDE_DEPTH as usize + 1],
+    ) -> Option<&'a str> {
+        if path[..depth].contains(&file) || depth == path.len() {
+            return None;
+        }
+        path[depth] = file;
+        let reset = defs
+            .iter()
+            .filter(|d| d.file == file && d.byte < byte && d.value.is_none())
+            .map(|d| d.byte)
+            .max();
+        let after_reset = |b: u32| reset.is_none_or(|r| r < b);
+        let mut found: Option<Option<&'a str>> = None;
+        for d in defs
+            .iter()
+            .filter(|d| d.file == file && d.byte < byte && after_reset(d.byte))
+        {
+            if d.conditional {
+                return None;
+            }
+            match found {
+                None => found = Some(d.value),
+                Some(v) if v == d.value => {}
+                Some(_) => return None,
+            }
+        }
+        let mut included: Option<&'a str> = None;
+        for inc in &self.includes[file] {
+            if inc.byte >= byte || !after_reset(inc.byte) {
+                continue;
+            }
+            // An unresolved header or a conditional include may hide the
+            // name; the value is still the best one in the visible
+            // closure, so it is not by itself a reason to abstain.
+            let Some(incfile) = inc.file else {
+                continue;
+            };
+            if let Some(v) = self.object_in(incfile, u32::MAX, defs, depth + 1, path) {
+                match included {
+                    None => included = Some(v),
+                    Some(w) if w == v => {}
+                    Some(_) => return None,
+                }
+            }
+        }
+        match (found.flatten(), included) {
+            (Some(a), Some(b)) if a != b => None,
+            (Some(a), _) | (_, Some(a)) => Some(a),
+            _ => None,
         }
     }
 
@@ -277,10 +449,17 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 !cf.callback_sites.is_empty() || !cf.callback_args.is_empty()
             })
         });
-    if !any_macro && !any_callback {
+    let any_init = sites
+        && files.iter().any(|f| {
+            f.c_indirect
+                .as_deref()
+                .is_some_and(|cf| !cf.initializers.is_empty())
+        });
+    if !any_macro && !any_callback && !any_init {
         return;
     }
     let mut names: HashMap<&str, Vec<Definition>> = HashMap::new();
+    let mut objects: HashMap<&str, Vec<ObjectDef>> = HashMap::new();
     for (file, (facts, ms)) in files.iter().zip(macros).enumerate() {
         if facts.language != "c" {
             continue;
@@ -296,11 +475,33 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 } else {
                     Some(m.start_byte)
                 },
+                arm: m.preproc_arm,
             });
         }
         for d in &directives[file] {
+            match d {
+                CMacroDirective::Object { name, byte, value } => {
+                    objects.entry(name).or_default().push(ObjectDef {
+                        file,
+                        byte: *byte,
+                        value: (!value.is_empty()).then_some(value.as_str()),
+                        conditional: false,
+                    })
+                }
+                CMacroDirective::Undef { name, byte, .. } => {
+                    objects.entry(name).or_default().push(ObjectDef {
+                        file,
+                        byte: *byte,
+                        value: None,
+                        conditional: false,
+                    })
+                }
+                CMacroDirective::ConditionalInclude(_) => {}
+            }
             let (name, byte, binding) = match d {
-                CMacroDirective::Object { name, byte } => (name, *byte, Binding::Blocked),
+                CMacroDirective::Object { name, byte, .. } => {
+                    (name, *byte, Binding::Blocked)
+                }
                 CMacroDirective::Undef {
                     name,
                     byte,
@@ -321,6 +522,7 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 byte,
                 binding,
                 ready_at: Some(byte),
+                arm: None,
             });
         }
     }
@@ -373,6 +575,7 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
         names,
         includes,
         macros,
+        objects,
     };
     let mut cache = HashMap::new();
     // Reuse the worklist across invocations. It doubles as the visited
@@ -383,6 +586,9 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
     parser
         .set_language(&tree_sitter_c::LANGUAGE.into())
         .expect("bundled C grammar");
+    if sites {
+        super::table_inits::expand(files, &index, &mut parser);
+    }
     for (file, f) in files
         .iter_mut()
         .enumerate()
@@ -457,20 +663,17 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
             else {
                 continue;
             };
-            let target = field_cache.entry(id).or_insert_with(|| {
-                let extract =
-                    |(f, i): MacroId, p: &mut Parser| field_template(&macros[f][i], p);
-                let (target, mut transparent) = extract(id, &mut parser)?;
-                let mut cursor = id;
-                while let Some(&prev) = previous.get(&cursor) {
-                    let (other, other_transparent) = extract(prev, &mut parser)?;
-                    if other != target {
-                        return None;
-                    }
-                    transparent &= other_transparent;
-                    cursor = prev;
-                }
-                Some((target, transparent))
+            let key = (id, call.args.clone());
+            let target = field_cache.entry(key).or_insert_with(|| {
+                field_template(
+                    &index,
+                    id,
+                    &previous,
+                    file,
+                    call.site_byte,
+                    call,
+                    &mut parser,
+                )
             });
             let Some((target, transparent)) = target.as_ref() else {
                 continue;
@@ -503,6 +706,8 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 && !store.arrow
                 && !store.shadowed
                 && store.field == target.field
+                && store.array == target.array
+                && store.index == target.index
                 && actual.address_of == target.arrow
             {
                 Some(byte)
@@ -513,6 +718,8 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 field: target.field.clone(),
                 recv: actual.recv.clone(),
                 arrow: target.arrow,
+                array: target.array,
+                index: target.index,
                 macro_name: Some(call.macro_name.clone()),
                 projection: actual.projection.clone(),
                 address_of: actual.address_of,
@@ -1108,99 +1315,355 @@ fn calls(m: &FnMacro, parser: &mut Parser) -> BodyCalls {
     }
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 struct FieldTemplate {
+    /// Position among the *outer* invocation's arguments.
     position: u32,
     field: String,
     arrow: bool,
     parenthesized: bool,
+    array: bool,
+    /// Only a constant index is kept; an array site without one cannot
+    /// name an element.
+    index: Option<u32>,
 }
 
-/// One callback slot per invocation. Multiple distinct slots at the
-/// same byte cannot be independently anchored and capped. The flag is
-/// true only when the whole replacement list is this call with no
-/// arguments of its own, so the bound argument is evaluated exactly
-/// here and nothing can run between a preceding store and the call.
-fn field_template(m: &FnMacro, parser: &mut Parser) -> Option<(FieldTemplate, bool)> {
-    if !m.body.contains(['.', '>']) {
-        return None;
+/// Where a macro formal's argument ends up in the invocation being
+/// expanded: a typed receiver position, a constant, or unknown.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ArgSlot {
+    Pos(u32),
+    Const(u32),
+    Unknown,
+}
+
+type ArgMap = HashMap<u32, ArgSlot>;
+
+/// The slot one macro invocation's replacement list calls, following
+/// wrapper macros until a field or table-element call on a formal. `None`
+/// unless every guarded alternative and every slot agrees, and the
+/// receiver really is the argument at an outer position.
+///
+/// The flag is true only when nothing but the wrapper calls cover the
+/// argument, so the bound receiver is evaluated exactly at the
+/// invocation and a preceding store still dominates it.
+fn field_template(
+    index: &Index<'_>,
+    id: MacroId,
+    previous: &HashMap<MacroId, MacroId>,
+    file: usize,
+    site_byte: u32,
+    call: &CMacroCall,
+    parser: &mut Parser,
+) -> Option<(FieldTemplate, bool)> {
+    let mut map = ArgMap::new();
+    for (position, text) in call.args.iter().enumerate() {
+        let position = position as u32;
+        let slot = match constant(index, file, site_byte, text) {
+            Some(n) => ArgSlot::Const(n),
+            None if call.actuals.iter().any(|a| a.position == position) => {
+                ArgSlot::Pos(position)
+            }
+            None => ArgSlot::Unknown,
+        };
+        map.insert(position, slot);
     }
-    let (tree, text) = body_tree(m, parser)?;
-    let body = body_node(&tree)?;
-    let locals = crate::locals::collect("c", &tree, text.as_bytes());
-    let mut out: Option<(FieldTemplate, bool)> = None;
-    let mut pending = vec![body];
-    while let Some(n) = pending.pop() {
-        if skipped(n) {
-            continue;
+    // A test or an older fact may carry actuals without their text; the
+    // typed position is still a receiver slot.
+    for actual in &call.actuals {
+        map.entry(actual.position)
+            .or_insert(ArgSlot::Pos(actual.position));
+    }
+    let mut r = SlotResolver {
+        index,
+        previous,
+        parser,
+        file,
+        site_byte,
+        depth: 0,
+        steps: 0,
+        stack: Vec::new(),
+    };
+    r.template(id, &map)
+}
+
+struct SlotResolver<'a, 'b, 'p> {
+    index: &'a Index<'b>,
+    previous: &'a HashMap<MacroId, MacroId>,
+    parser: &'p mut Parser,
+    file: usize,
+    site_byte: u32,
+    depth: u8,
+    steps: u32,
+    stack: Vec<MacroId>,
+}
+
+const MAX_SLOT_DEPTH: u8 = 16;
+const MAX_SLOT_STEPS: u32 = 1024;
+
+impl SlotResolver<'_, '_, '_> {
+    fn step(&mut self) -> Option<()> {
+        self.steps += 1;
+        (self.steps <= MAX_SLOT_STEPS).then_some(())
+    }
+
+    fn template(&mut self, id: MacroId, map: &ArgMap) -> Option<(FieldTemplate, bool)> {
+        self.step()?;
+        if self.depth >= MAX_SLOT_DEPTH || self.stack.contains(&id) {
+            return None;
         }
-        if n.kind() == "call_expression" {
-            if let Some(target) = field_call(n, m, &text, &locals) {
-                if out.as_ref().is_some_and(|(other, _)| *other != target) {
+        self.depth += 1;
+        self.stack.push(id);
+        let result = self.in_body(id, map);
+        self.stack.pop();
+        self.depth -= 1;
+        let (target, mut transparent) = result?;
+        // Every guarded alternative of the name must call the same slot;
+        // transparency only has to hold on all of them.
+        let mut cursor = self.previous.get(&id).copied();
+        while let Some(alternative) = cursor {
+            let (other, other_transparent) = self.template(alternative, map)?;
+            if other != target {
+                return None;
+            }
+            transparent &= other_transparent;
+            cursor = self.previous.get(&alternative).copied();
+        }
+        Some((target, transparent))
+    }
+
+    fn in_body(&mut self, id: MacroId, map: &ArgMap) -> Option<(FieldTemplate, bool)> {
+        let m = &self.index.macros[id.0][id.1];
+        let (tree, text) = body_tree(m, self.parser)?;
+        let body = body_node(&tree)?;
+        let locals = crate::locals::collect("c", &tree, text.as_bytes());
+        let mut out: Option<(FieldTemplate, bool)> = None;
+        let mut pending = vec![body];
+        while let Some(n) = pending.pop() {
+            if skipped(n) {
+                continue;
+            }
+            if n.kind() == "call_expression" {
+                let mut found = self.field_call(n, m, &text, &locals, map, body);
+                if found.is_none()
+                    && let Some((t, eval)) = self.wrapper(n, m, &text, map, body)
+                {
+                    found = Some((t, eval));
+                }
+                if let Some((target, eval)) = found {
+                    if out.as_ref().is_some_and(|(other, _)| *other != target) {
+                        return None;
+                    }
+                    let transparent = eval && out.as_ref().is_none_or(|(_, t)| *t);
+                    out = Some((target, transparent));
+                }
+                // An outer macro may discard its arguments.
+                continue;
+            }
+            let mut cursor = n.walk();
+            pending.extend(n.named_children(&mut cursor));
+        }
+        out
+    }
+
+    /// A call through a nested macro whose replacement list owns the
+    /// slot. Its arguments are re-mapped: only a formal of this body at a
+    /// position the outer invocation bound keeps a position or constant.
+    fn wrapper(
+        &mut self,
+        call: Node,
+        m: &FnMacro,
+        text: &str,
+        map: &ArgMap,
+        body: Node,
+    ) -> Option<(FieldTemplate, bool)> {
+        let f = call.child_by_field_name("function")?;
+        if f.kind() != "identifier" {
+            return None;
+        }
+        let name = &text[f.byte_range()];
+        let Some(Binding::Function(child)) =
+            self.index.lookup(self.file, self.site_byte, name)
+        else {
+            return None;
+        };
+        let child_macro = &self.index.macros[child.0][child.1];
+        if child_macro.variadic {
+            // A variadic wrapper needs width arithmetic this pass does not
+            // do.
+            return None;
+        }
+        let args = call.child_by_field_name("arguments")?;
+        let mut slots = Vec::new();
+        let mut c = args.walk();
+        for arg in args.named_children(&mut c) {
+            if arg.kind() == "comment" {
+                continue;
+            }
+            slots.push(self.argument(arg, m, text, map)?);
+        }
+        if slots.len() != child_macro.params.len() {
+            return None;
+        }
+        let child_map: ArgMap = slots
+            .into_iter()
+            .enumerate()
+            .map(|(i, s)| (i as u32, s))
+            .collect();
+        let (target, inner) = self.template(child, &child_map)?;
+        Some((target, inner && sole_expression(body, call)))
+    }
+
+    /// One wrapper argument, resolved in the enclosing body's mapping.
+    fn argument(
+        &mut self,
+        arg: Node,
+        m: &FnMacro,
+        text: &str,
+        map: &ArgMap,
+    ) -> Option<ArgSlot> {
+        let arg = unwrap_parens(arg);
+        match arg.kind() {
+            "number_literal" | "parenthesized_expression" => constant(
+                self.index,
+                self.file,
+                self.site_byte,
+                &text[arg.byte_range()],
+            )
+            .map(ArgSlot::Const),
+            "identifier" => {
+                let name = &text[arg.byte_range()];
+                if let Some(position) = m.params.iter().position(|p| p == name) {
+                    return Some(*map.get(&(position as u32))?);
+                }
+                Some(
+                    constant(self.index, self.file, self.site_byte, name)
+                        .map_or(ArgSlot::Unknown, ArgSlot::Const),
+                )
+            }
+            _ => Some(ArgSlot::Unknown),
+        }
+    }
+
+    fn field_call(
+        &mut self,
+        call: Node,
+        m: &FnMacro,
+        text: &str,
+        locals: &[cgg_core::LocalBinding],
+        map: &ArgMap,
+        body: Node,
+    ) -> Option<(FieldTemplate, bool)> {
+        let f = unwrap_parens(call.child_by_field_name("function")?);
+        let (f, subscript) = match f.kind() {
+            "field_expression" => (f, None),
+            "subscript_expression" => (
+                unwrap_parens(f.child_by_field_name("argument")?),
+                Some(f.child_by_field_name("index")?),
+            ),
+            _ => return None,
+        };
+        if f.kind() != "field_expression" {
+            return None;
+        }
+        let receiver = f.child_by_field_name("argument")?;
+        let arg = unwrap_parens(receiver);
+        if arg.kind() != "identifier" {
+            return None;
+        }
+        let name = &text[arg.byte_range()];
+        let position = m.params.iter().position(|p| p == name)?;
+        if m.variadic && position + 1 == m.params.len() {
+            return None;
+        }
+        let byte = arg.start_byte() as u32;
+        if locals
+            .iter()
+            .any(|b| b.name == name && b.start_byte <= byte && byte < b.end_byte)
+        {
+            return None;
+        }
+        let ArgSlot::Pos(position) = map.get(&(position as u32))? else {
+            return None;
+        };
+        let field = f.child_by_field_name("field")?;
+        let field = &text[field.byte_range()];
+        if m.params.iter().any(|p| p == field) {
+            return None;
+        }
+        let arrow = match f
+            .child_by_field_name("operator")?
+            .utf8_text(text.as_bytes())
+            .ok()?
+        {
+            "->" => true,
+            "." => false,
+            _ => return None,
+        };
+        let index = match subscript {
+            Some(n) => self.index_of(n, m, text, locals, map),
+            None => None,
+        };
+        Some((
+            FieldTemplate {
+                position: *position,
+                field: field.into(),
+                arrow,
+                parenthesized: receiver != arg,
+                array: subscript.is_some(),
+                index,
+            },
+            subscript.is_none() && sole_call(body, call),
+        ))
+    }
+
+    fn index_of(
+        &mut self,
+        n: Node,
+        m: &FnMacro,
+        text: &str,
+        locals: &[cgg_core::LocalBinding],
+        map: &ArgMap,
+    ) -> Option<u32> {
+        let n = unwrap_parens(n);
+        match n.kind() {
+            "number_literal" => {
+                constant(self.index, self.file, self.site_byte, &text[n.byte_range()])
+            }
+            "identifier" => {
+                let name = &text[n.byte_range()];
+                let Some(position) = m.params.iter().position(|p| p == name) else {
+                    return constant(self.index, self.file, self.site_byte, name);
+                };
+                if locals.iter().any(|b| {
+                    b.name == name
+                        && b.start_byte <= n.start_byte() as u32
+                        && (n.start_byte() as u32) < b.end_byte
+                }) {
                     return None;
                 }
-                let transparent =
-                    sole_call(body, n) && out.as_ref().is_none_or(|(_, t)| *t);
-                out = Some((target, transparent));
+                match map.get(&(position as u32))? {
+                    ArgSlot::Const(v) => Some(*v),
+                    _ => None,
+                }
             }
-            // An outer macro may discard its arguments without evaluation.
-            continue;
+            _ => None,
         }
-        let mut cursor = n.walk();
-        pending.extend(n.named_children(&mut cursor));
     }
-    out
 }
 
-fn field_call(
-    call: Node,
-    m: &FnMacro,
-    text: &str,
-    locals: &[cgg_core::LocalBinding],
-) -> Option<FieldTemplate> {
-    let f = unwrap_parens(call.child_by_field_name("function")?);
-    if f.kind() != "field_expression" {
+/// A literal index, or an identifier that is exactly an object macro
+/// with a literal replacement. Empty and oversized values are not one.
+fn constant(index: &Index<'_>, file: usize, byte: u32, text: &str) -> Option<u32> {
+    let text = text.trim();
+    if let Some(n) = cgg_core::indirect_c::slot_index(text) {
+        return Some(n);
+    }
+    if !text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
         return None;
     }
-    let receiver = f.child_by_field_name("argument")?;
-    let arg = unwrap_parens(receiver);
-    if arg.kind() != "identifier" {
-        return None;
-    }
-    let name = &text[arg.byte_range()];
-    let position = m.params.iter().position(|p| p == name)?;
-    if m.variadic && position + 1 == m.params.len() {
-        return None;
-    }
-    let byte = arg.start_byte() as u32;
-    if locals
-        .iter()
-        .any(|b| b.name == name && b.start_byte <= byte && byte < b.end_byte)
-    {
-        return None;
-    }
-    let field = f.child_by_field_name("field")?;
-    let field = &text[field.byte_range()];
-    if m.params.iter().any(|p| p == field) {
-        return None;
-    }
-    let arrow = match f
-        .child_by_field_name("operator")?
-        .utf8_text(text.as_bytes())
-        .ok()?
-    {
-        "->" => true,
-        "." => false,
-        _ => return None,
-    };
-    Some(FieldTemplate {
-        position: position as u32,
-        field: field.into(),
-        arrow,
-        parenthesized: receiver != arg,
-    })
+    cgg_core::indirect_c::slot_index(index.object(file, byte, text)?)
 }
-
 fn unwrap_parens(mut n: Node) -> Node {
     for _ in 0..8 {
         if n.kind() != "parenthesized_expression" {
@@ -1223,6 +1686,19 @@ fn sole_call(body: Node, call: Node) -> bool {
     {
         return false;
     }
+    let Some(stmt) = sole_named_child(body) else {
+        return false;
+    };
+    let Some(expr) =
+        sole_named_child(stmt).filter(|_| stmt.kind() == "expression_statement")
+    else {
+        return false;
+    };
+    unwrap_parens(expr) == call
+}
+
+/// The replacement list is exactly `call` (arguments allowed).
+fn sole_expression(body: Node, call: Node) -> bool {
     let Some(stmt) = sole_named_child(body) else {
         return false;
     };
@@ -1329,19 +1805,75 @@ mod tests {
         }
     }
 
-    fn fields(body: &str) -> Vec<(u32, String, bool)> {
+    fn test_call(args: &[&str], typed: &[u32]) -> CMacroCall {
+        CMacroCall {
+            macro_name: "M".into(),
+            args: args.iter().map(|s| (*s).to_string()).collect(),
+            actuals: typed
+                .iter()
+                .map(|p| CMacroActual {
+                    position: *p,
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    fn template_full(
+        macros: &[Vec<FnMacro>],
+        objects: &[(&str, &str)],
+        id: MacroId,
+        call: &CMacroCall,
+        previous: &HashMap<MacroId, MacroId>,
+    ) -> Option<(FieldTemplate, bool)> {
+        let mut names: HashMap<&str, Vec<Definition>> = HashMap::new();
+        for (f, ms) in macros.iter().enumerate() {
+            for (i, m) in ms.iter().enumerate() {
+                names.entry(&m.name).or_default().push(Definition {
+                    file: f,
+                    byte: m.start_byte,
+                    binding: Binding::Function((f, i)),
+                    ready_at: Some(m.start_byte),
+                    arm: m.preproc_arm,
+                });
+            }
+        }
+        let mut objects_map: HashMap<&str, Vec<ObjectDef>> = HashMap::new();
+        for (name, value) in objects {
+            objects_map.entry(name).or_default().push(ObjectDef {
+                file: 0,
+                byte: 5,
+                value: Some(value),
+                conditional: false,
+            });
+        }
+        let index = Index {
+            names,
+            includes: (0..macros.len()).map(|_| Vec::new()).collect(),
+            macros,
+            objects: objects_map,
+        };
         let mut p = Parser::new();
         p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
-        field_template(&macro_with(body), &mut p)
+        let previous = previous.clone();
+        field_template(&index, id, &previous, 0, 100, call, &mut p)
+    }
+
+    fn fields(body: &str) -> Vec<(u32, String, bool)> {
+        let macros = vec![vec![macro_with(body)]];
+        let call = test_call(&["state", "other"], &[0, 1]);
+        template_full(&macros, &[], (0, 0), &call, &HashMap::new())
             .into_iter()
             .map(|(t, _)| (t.position, t.field, t.arrow))
             .collect()
     }
 
     fn transparent(body: &str) -> bool {
-        let mut p = Parser::new();
-        p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
-        field_template(&macro_with(body), &mut p).is_some_and(|(_, t)| t)
+        let macros = vec![vec![macro_with(body)]];
+        let call = test_call(&["state", "other"], &[0, 1]);
+        template_full(&macros, &[], (0, 0), &call, &HashMap::new())
+            .is_some_and(|(_, t)| t)
     }
 
     #[test]
@@ -1377,6 +1909,68 @@ mod tests {
             [(0, "other_handler".into(), true)]
         );
         assert!(fields("sizeof(state->handler())").is_empty());
+    }
+
+    #[test]
+    fn an_array_element_slot_needs_a_constant_index() {
+        let macros = vec![vec![macro_with("(((state)->steps[1])(state))")]];
+        let call = test_call(&["state"], &[0]);
+        let (t, transparent) =
+            template_full(&macros, &[], (0, 0), &call, &HashMap::new()).unwrap();
+        assert!(t.array);
+        assert_eq!(t.index, Some(1));
+        assert!(!transparent);
+        let macros = vec![vec![macro_with("(((state)->steps[other])(state))")]];
+        let (t, _) = template_full(&macros, &[], (0, 0), &call, &HashMap::new()).unwrap();
+        assert!(t.array);
+        assert_eq!(t.index, None);
+    }
+
+    #[test]
+    fn a_wrapper_macro_substitutes_a_constant_object_index() {
+        let caller = FnMacro {
+            name: "LAST".into(),
+            params: vec!["o".into(), "n".into()],
+            body: "CALL(o, SECOND, n)".into(),
+            ..Default::default()
+        };
+        let inner = FnMacro {
+            name: "CALL".into(),
+            params: vec!["o".into(), "i".into(), "n".into()],
+            body: "(((o)->steps[i])(n))".into(),
+            ..Default::default()
+        };
+        let macros = vec![vec![caller, inner]];
+        let call = test_call(&["o", "0"], &[0]);
+        let (t, _) =
+            template_full(&macros, &[("SECOND", "1")], (0, 0), &call, &HashMap::new())
+                .unwrap();
+        assert_eq!(
+            (t.position, t.field.as_str(), t.array, t.index),
+            (0, "steps", true, Some(1))
+        );
+        // Not a constant: the element is unknown, but the slot is kept.
+        let variable = FnMacro {
+            name: "LAST".into(),
+            params: vec!["o".into(), "n".into()],
+            body: "CALL(o, n, n)".into(),
+            ..Default::default()
+        };
+        let macros = vec![vec![variable, inner_named("CALL")]];
+        let unknown = test_call(&["o", "j"], &[0]);
+        let (t, _) =
+            template_full(&macros, &[], (0, 0), &unknown, &HashMap::new()).unwrap();
+        assert!(t.array);
+        assert_eq!(t.index, None);
+    }
+
+    fn inner_named(name: &str) -> FnMacro {
+        FnMacro {
+            name: name.into(),
+            params: vec!["o".into(), "i".into(), "n".into()],
+            body: "(((o)->steps[i])(n))".into(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -1430,6 +2024,7 @@ mod tests {
             macros,
             CMacroCall {
                 macro_name: "M".into(),
+                args: Vec::new(),
                 site_byte: site,
                 site_line: 1,
                 actuals: vec![CMacroActual {
@@ -1454,6 +2049,7 @@ mod tests {
             vec![macro_with(body)],
             CMacroCall {
                 macro_name: "M".into(),
+                args: Vec::new(),
                 site_byte: 100,
                 site_line: 1,
                 actuals: vec![CMacroActual {
@@ -1536,6 +2132,7 @@ mod tests {
         };
         let call = CMacroCall {
             macro_name: "M".into(),
+            args: Vec::new(),
             site_byte: 100,
             site_line: 1,
             actuals: vec![CMacroActual {
@@ -1880,6 +2477,7 @@ mod tests {
         let object = CMacroDirective::Object {
             name: "good".into(),
             byte: 0,
+            value: String::new(),
         };
         let (args, sites) = run_callback(
             vec![macro_with("run(state)")],

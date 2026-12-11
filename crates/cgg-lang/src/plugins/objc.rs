@@ -152,7 +152,7 @@ impl<'a> ObjcWalker<'a> {
             // plugin reads one. A call through a field (`self.block(x)`,
             // `s->fp(x)`) is a block or function pointer, never a method.
             "call_expression" => {
-                if let Some(r) = super::c::call_ref(node, self.source)
+                if let Some(r) = super::c::call_ref(node, self.source, false)
                     .filter(|r| r.receiver_hint.is_empty())
                 {
                     // `NSSelectorFromString(@"tap:")`: the selector named.

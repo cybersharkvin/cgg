@@ -1871,6 +1871,43 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
                 .then_some((src.file, e.site_byte))
         })
         .collect();
+    // Instances share physical spans with the unexpanded template. Keep them
+    // out of ordinary name and enclosing-function indices; table dispatch
+    // below can ask for a target in the initializer's translation unit.
+    let first_instance = graph.callables.len();
+    let template_instances = cgg_lang::plugins::template_instances::materialize(
+        &mut graph,
+        &all_facts,
+        |language, identity, name, sig| {
+            stable_ids.callable(language, identity, None, name, sig)
+        },
+    );
+    if template_instances.nodes > 0 {
+        let bucket = metrics.by_language.get_mut("c").expect("C template file");
+        bucket.callables += template_instances.nodes as u64;
+        bucket.edges += template_instances.edges as u64;
+        metrics.confidence_histogram.medium += template_instances.edges as u64;
+        for i in first_instance..graph.callables.len() {
+            let c = &graph.callables[i];
+            file_records[rec_idx[&c.file]]
+                .callables
+                .push(AuditCallableRef {
+                    id: c.id,
+                    qualified_name: c.qualified_name.clone(),
+                    kind: "function".into(),
+                    start_line: c.start_line,
+                    end_line: c.end_line,
+                    start_byte: c.start_byte,
+                    end_byte: c.end_byte,
+                });
+        }
+    }
+    for (file, byte, spelling) in template_instances.handled {
+        resolved_names
+            .entry((file, byte))
+            .or_default()
+            .insert(spelling);
+    }
     let ordinary_resolved = |file: FileId, byte: u32, name: &str| -> bool {
         resolved_names
             .get(&(file, byte))
@@ -1889,6 +1926,7 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
             &file_records,
             ordinary_resolved,
             opts.fanout_cap as usize,
+            &template_instances.lookup,
         )
     } else {
         Default::default()

@@ -40,7 +40,12 @@ use cgg_core::{
     graph::{Confidence, Via},
 };
 
+use cgg_lang::plugins::template_instances::TemplateLookup;
+
 use crate::indirect::{CallbackSite, FieldSite};
+
+#[path = "table_slots.rs"]
+mod table_slots;
 
 /// A receiver type resolved to the aggregate declarations it names, with
 /// the total pointer depth the type and its typedef chain write.
@@ -75,7 +80,11 @@ impl Idx<'_> {
         site: &CFieldSite,
     ) -> Option<CallableId> {
         let store = facts.store_at(site.local_store?)?;
-        if store.shadowed || store.field != site.field {
+        if store.shadowed
+            || store.field != site.field
+            || store.array != site.array
+            || store.index != site.index
+        {
             return None;
         }
         let [id] = self.defs.get(&file)?.get(store.value.as_str())?.as_slice() else {
@@ -90,6 +99,7 @@ impl Idx<'_> {
 pub(crate) fn collect<'a>(
     graph: &Graph,
     facts: &'a [FileFacts],
+    aliases: &'a TemplateLookup,
     out: &mut Vec<FieldSite<'a>>,
     callbacks: &mut Vec<CallbackSite<'a>>,
 ) {
@@ -157,44 +167,29 @@ pub(crate) fn collect<'a>(
     // looks its own declaration keys up, instead of re-resolving every
     // store's type, member and target per call.
     let stores = idx.stores();
-    let mut stored: HashMap<(FileId, u32, &str), Vec<CallableId>> = HashMap::new();
+    let mut stored: HashMap<SlotKey<'_>, Vec<CallableId>> = HashMap::new();
     for (sfile, store) in &stores {
-        if store.shadowed {
-            continue;
-        }
-        let sclosure = idx.closure(*sfile);
-        let Some(store_ty) = idx.resolve(&store.recv, *sfile, &sclosure, 0) else {
-            continue;
-        };
-        if !fits_arrow(store.arrow, store_ty.stars) {
+        if store.shadowed || store.array != store.index.is_some() {
             continue;
         }
         let Some((owner, decl_byte, member)) =
-            idx.member_definition(&store_ty.aggs, &store.field)
+            idx.store_slot(*sfile, &store.recv, store.arrow, &store.field)
         else {
             continue;
         };
-        let mclosure = idx.closure(owner);
-        if !idx.callable_member(&member.ty, member.function_pointer, &mclosure) {
+        if member.array != store.array {
             continue;
         }
-        let Some(ids) = idx
-            .defs
-            .get(sfile)
-            .and_then(|m| m.get(store.value.as_str()))
-        else {
-            continue;
-        };
-        if ids.len() != 1 {
-            continue;
-        }
-        let e = stored
-            .entry((owner, decl_byte, store.field.as_str()))
-            .or_default();
-        if !e.contains(&ids[0]) {
-            e.push(ids[0]);
+        if let Some(id) = idx.value_target(*sfile, &store.value) {
+            push_unique(
+                stored
+                    .entry((owner, decl_byte, store.field.as_str(), store.index))
+                    .or_default(),
+                id,
+            );
         }
     }
+    let slots = table_slots::collect(&mut idx, aliases);
 
     for f in facts {
         let Some(cf) = f.c_indirect.as_deref() else {
@@ -234,29 +229,47 @@ pub(crate) fn collect<'a>(
             if !idx.callable_member(&member.ty, member.function_pointer, &mclosure) {
                 continue;
             }
-            let direct = if let Some(decl) = exact {
-                let Some(ids) = stored.get(&(owner, decl, site.field.as_str())) else {
-                    continue;
-                };
-                match idx.local_target(f.file, cf, site) {
-                    Some(id) if ids.contains(&id) => vec![id],
-                    _ => ids.clone(),
+            // A table call joins one element only; without a proved index
+            // the element (and so the function) is unknown.
+            if member.array != site.array {
+                continue;
+            }
+            if site.array && site.index.is_none() {
+                continue;
+            }
+            let mut direct = Vec::new();
+            if let Some(decl) = exact {
+                if let Some(ids) =
+                    stored.get(&(owner, decl, site.field.as_str(), site.index))
+                {
+                    direct.extend(ids.iter().copied());
+                }
+                for id in slots.targets(owner, decl, &site.field, site.index) {
+                    push_unique(&mut direct, *id);
+                }
+                if let Some(id) = idx.local_target(f.file, cf, site)
+                    && direct.contains(&id)
+                {
+                    direct.retain(|d| *d == id);
                 }
             } else {
-                let mut ids = Vec::new();
                 for (file, agg) in &recv.aggs {
-                    if let Some(targets) =
-                        stored.get(&(*file, agg.decl_byte, site.field.as_str()))
-                    {
-                        for id in targets {
-                            if !ids.contains(id) {
-                                ids.push(*id);
-                            }
+                    if let Some(ids) = stored.get(&(
+                        *file,
+                        agg.decl_byte,
+                        site.field.as_str(),
+                        site.index,
+                    )) {
+                        for id in ids {
+                            push_unique(&mut direct, *id);
                         }
                     }
+                    for id in slots.targets(*file, agg.decl_byte, &site.field, site.index)
+                    {
+                        push_unique(&mut direct, *id);
+                    }
                 }
-                ids
-            };
+            }
             if direct.is_empty() {
                 continue;
             }
@@ -270,6 +283,16 @@ pub(crate) fn collect<'a>(
                 macro_name: site.macro_name.as_deref(),
             });
         }
+    }
+}
+
+/// One exact aggregate field slot: a scalar member, or one element of an
+/// array member.
+type SlotKey<'a> = (FileId, u32, &'a str, Option<u32>);
+
+fn push_unique(ids: &mut Vec<CallableId>, id: CallableId) {
+    if !ids.contains(&id) {
+        ids.push(id);
     }
 }
 
@@ -390,6 +413,33 @@ impl<'a> Idx<'a> {
                 });
             }
         }
+    }
+
+    /// Resolve a store's receiver type and its exact callable member.
+    fn store_slot(
+        &mut self,
+        file: FileId,
+        recv: &CTypeRef,
+        arrow: bool,
+        field: &str,
+    ) -> Option<(FileId, u32, &'a CMember)> {
+        let closure = self.closure(file);
+        let ty = self.resolve(recv, file, &closure, 0)?;
+        if !fits_arrow(arrow, ty.stars) {
+            return None;
+        }
+        let (owner, decl_byte, member) = self.member_definition(&ty.aggs, field)?;
+        let mclosure = self.closure(owner);
+        self.callable_member(&member.ty, member.function_pointer, &mclosure)
+            .then_some((owner, decl_byte, member))
+    }
+
+    /// The one function a store's RHS names in the store file.
+    fn value_target(&self, file: FileId, value: &str) -> Option<CallableId> {
+        let [id] = self.defs.get(&file)?.get(value)?.as_slice() else {
+            return None;
+        };
+        Some(*id)
     }
 
     /// Every field store of the run, with the file it sits in.
@@ -599,7 +649,12 @@ impl<'a> Idx<'a> {
         closure: &HashSet<FileId>,
     ) -> bool {
         if function_pointer {
-            return ty.stars == 1;
+            // One or more pointer levels: the outermost is the member's
+            // own pointer-to-function, any extra levels are its pointer
+            // return type (`const char *(*f)(...)`). A pointer *to* a
+            // pointer is not a function and keeps `function_pointer`
+            // false.
+            return ty.stars >= 1;
         }
         matches!(self.callable_base(ty, closure, 0), Some((true, 1)))
     }

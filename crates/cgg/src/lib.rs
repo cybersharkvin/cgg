@@ -29,6 +29,7 @@ pub mod rollup;
 
 // Private: consumers reach these types through the re-exports below, and
 // the modules themselves have no out-of-crate callers.
+mod c_profile;
 mod deadcode;
 pub mod externals_report;
 mod options;
@@ -214,6 +215,9 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         return Err(anyhow::anyhow!("no input paths given"));
     }
     opts.check_path_query().map_err(|e| anyhow::anyhow!(e))?;
+    if opts.c_profile.is_some() && !opts.indirect_calls {
+        anyhow::bail!("--c-profile requires --indirect-calls");
+    }
     if opts.externals.is_some() && (opts.include_external || opts.include_stdlib) {
         return Err(anyhow::anyhow!(
             "--externals replaces --include-external / --include-stdlib: it mints \
@@ -359,6 +363,17 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     let parse_started = Instant::now();
     let mut stable_ids = StableIds::new();
     let id_roots = stable_ids::id_roots(&opts.paths);
+    let c_profiles = opts
+        .c_profile
+        .as_deref()
+        .map(|path| {
+            c_profile::load(
+                path,
+                &id_roots,
+                outcome.candidates.iter().map(|c| c.path.as_path()),
+            )
+        })
+        .transpose()?;
 
     // Collected facts per file, used by the intra-file linker below.
     let mut all_facts: Vec<FileFacts> = Vec::new();
@@ -592,6 +607,11 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
                             .filter(|c| !c.is_default());
                         // A view template registers nothing.
                         let ctx = extract_ctx
+                            .for_c_profile(
+                                c_profiles
+                                    .as_ref()
+                                    .and_then(|p| p.get(cand.path.as_path())),
+                            )
                             .for_lombok(lombok.as_ref())
                             .for_language(lang)
                             .for_test_file(

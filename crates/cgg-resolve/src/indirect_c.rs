@@ -44,6 +44,8 @@ use cgg_lang::plugins::template_instances::TemplateLookup;
 
 use crate::indirect::{CallbackSite, FieldSite};
 
+#[path = "receiver_origin.rs"]
+mod receiver_origin;
 #[path = "table_slots.rs"]
 mod table_slots;
 
@@ -189,7 +191,8 @@ pub(crate) fn collect<'a>(
             );
         }
     }
-    let slots = table_slots::collect(&mut idx, aliases);
+    let origin = receiver_origin::build(&mut idx);
+    let slots = table_slots::collect(&mut idx, aliases, origin.is_some());
 
     for f in facts {
         let Some(cf) = f.c_indirect.as_deref() else {
@@ -237,6 +240,12 @@ pub(crate) fn collect<'a>(
             if site.array && site.index.is_none() {
                 continue;
             }
+            // A receiver the origin proves closed is read only through
+            // its accessor's objects; anything unproved keeps the wide
+            // table join.
+            let narrowed = origin
+                .as_ref()
+                .and_then(|o| idx.origin_targets(o, site, f.file, &slots));
             let mut direct = Vec::new();
             if let Some(decl) = exact {
                 if let Some(ids) =
@@ -244,8 +253,13 @@ pub(crate) fn collect<'a>(
                 {
                     direct.extend(ids.iter().copied());
                 }
-                for id in slots.targets(owner, decl, &site.field, site.index) {
-                    push_unique(&mut direct, *id);
+                match &narrowed {
+                    Some(ids) => direct.extend(ids.iter().copied()),
+                    None => {
+                        for id in slots.targets(owner, decl, &site.field, site.index) {
+                            push_unique(&mut direct, *id);
+                        }
+                    }
                 }
                 if let Some(id) = idx.local_target(f.file, cf, site)
                     && direct.contains(&id)
@@ -264,9 +278,16 @@ pub(crate) fn collect<'a>(
                             push_unique(&mut direct, *id);
                         }
                     }
-                    for id in slots.targets(*file, agg.decl_byte, &site.field, site.index)
-                    {
-                        push_unique(&mut direct, *id);
+                }
+                if let Some(ids) = &narrowed {
+                    direct.extend(ids.iter().copied());
+                } else {
+                    for (file, agg) in &recv.aggs {
+                        for id in
+                            slots.targets(*file, agg.decl_byte, &site.field, site.index)
+                        {
+                            push_unique(&mut direct, *id);
+                        }
                     }
                 }
             }

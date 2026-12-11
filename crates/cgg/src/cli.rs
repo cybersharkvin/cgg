@@ -501,6 +501,10 @@ pub struct Cli {
     #[arg(long = "indirect-calls", action = ArgAction::SetTrue)]
     pub indirect_calls: bool,
 
+    /// Narrow C indirect dispatch using a JSON macro profile keyed by source path.
+    #[arg(long, value_name = "FILE")]
+    pub c_profile: Option<PathBuf>,
+
     /// Report callables that nothing in the analyzed source appears to
     /// call, marking them `unreferenced` in the normal graph output.
     ///

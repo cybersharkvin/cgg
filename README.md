@@ -138,7 +138,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
               [--externals-report FILE]
               [--dynamic-dispatch] [--reference-edges] [--guess-unique-names]
               [--module-scope-calls] [--property-edges]
-              [--shared-state-edges] [--indirect-calls]
+              [--shared-state-edges] [--indirect-calls [--c-profile FILE]]
               [--no-entry-nodes] [--no-test-entries]
               [--framework-coverage] [--profile]
               [--no-graph] [--report-unreferenced]
@@ -190,6 +190,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
 | `--externals-report` | sidecar | Force the externals report to a specific file. Without `-o`, `text` goes to stderr and `json` needs this flag or `--no-graph` |
 | `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override or mixin method edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
 | `--indirect-calls` | off | Add possible targets for C callback parameters, C and Python callable fields, Python list append/pop round-trips, and Python callback registries. Tagged `dyn`, low confidence; `--fanout-cap` limits distinct targets per site |
+| `--c-profile FILE` | off | Narrow C indirect dispatch using explicit macro facts per source file; requires `--indirect-calls` |
 | `--reference-edges` | off | Emit reference edges for functions passed by name as values (tagged `ref`) |
 | `--guess-unique-names` | off | Rust: bind a call nothing else placed when exactly one callable carries its name — `low` confidence, resolver `cross-file:name-unique`. Never for std names, typed or `self` receivers, external paths, or test helpers from production code |
 | `--module-scope-calls` | off | Bind calls written outside every definition (script bodies, `if __name__ == "__main__"` blocks) to a synthetic per-file `<module>` callable, so they become edges instead of `no-enclosing-callable` sites. Every language; the synthetic caller is never a dead-code candidate or framework target |
@@ -1625,6 +1626,14 @@ with in-degree zero is not an incomplete graph but a false claim. See
   set of possible targets, not a proof of execution order or object
   identity. Over `--fanout-cap`, the call stays unresolved; no partial
   target set is emitted. Independent of `--dynamic-dispatch`.
+- `--c-profile FILE` — supply effective configuration macros for C indirect
+  calls. For example, `{"units":{"src/parser.c":{"WIDE":null,"TABLES":1}}}`
+  says that `WIDE` is undefined and `TABLES` is defined as `1`. An integer
+  `0` is **defined**; an omitted name is **unknown**. Unit paths use `/`
+  relative to the analysis root (with multiple roots, prefix the root's
+  directory name). List included source files separately only when the
+  stated configuration holds for every inclusion. A profile is not a
+  preprocessor: it narrows indirect dispatch, not the ordinary source graph.
 - `--reference-edges` — when a function is passed *by name* as a value
   (`register(handler)`), emit a reference edge distinct from a call
   edge, so it no longer reads as dead code. Edges tagged `ref`.

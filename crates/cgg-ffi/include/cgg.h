@@ -79,6 +79,7 @@ const char *cgg_version(void);
  *     "include_external":  false, "include_stdlib":  false,
  *     "dynamic_dispatch":  false, "reference_edges": false,
  *     "indirect_calls":    false,
+ *     "c_profile":         null,               // optional JSON path for C indirect dispatch
  *     "no_entry_nodes":    false, "include_tests":   false,
  *     "no_test_entries":   false,
  *     "dead_code":         false, "dead_code_confidence": "high",

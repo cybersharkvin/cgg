@@ -27,6 +27,8 @@
 
 use std::collections::HashMap;
 
+use crate::facts::TemplateGate;
+
 /// An explicitly written, nonnegative C integer constant that fits a slot
 /// index. Never reinterpret a leading-zero (octal) index as decimal.
 pub fn slot_index(text: &str) -> Option<u32> {
@@ -187,6 +189,11 @@ pub struct CFieldSite {
 /// unexpanded; `c_macro` splices supported replacements in place.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CInitDecl {
+    /// The initialized object's name, for a receiver origin that names it.
+    pub name: String,
+    /// Block-scope or anonymous (compound literal), so only its writes are
+    /// used, not its table backing.
+    pub local: bool,
     /// The initialized object's declared type.
     pub recv: CTypeRef,
     /// Declared array dimensions of the object, one per `[…]`.
@@ -326,6 +333,93 @@ pub struct CFieldStore {
     pub shadowed: bool,
 }
 
+/// A field write: `p->f = accessor()` is an origin, any other write to the
+/// same slot (`p->f = other`, `p->f |= x`) makes the origin inexact. The
+/// receiver-origin pass keeps every write so a field it cannot prove is
+/// never narrowed. Recorded only with `--c-profile`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CCallStore {
+    pub field: String,
+    /// The receiver's declared type.
+    pub recv: CTypeRef,
+    pub arrow: bool,
+    /// The bare accessor call the write assigns, `Some` only for a plain
+    /// `=` whose right side is `callee(…)`.
+    pub callee: Option<String>,
+    pub site_byte: u32,
+    /// An enclosing arm the profile cannot decide, so the write may not
+    /// compile.
+    pub uncertain: bool,
+}
+
+/// An address of a field that escaped (`&p->f`), so an alias may write it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CFieldEscape {
+    pub field: String,
+    pub recv: CTypeRef,
+    pub arrow: bool,
+}
+
+/// A field write, escape or update whose receiver is not a bare identifier
+/// (`(*p).f`, `p[i].f`, `make()->f`). `recv` is the receiver type when it
+/// could be read, `None` when only the field name is known.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CFieldHazard {
+    pub field: String,
+    pub recv: Option<CTypeRef>,
+}
+
+/// A whole-object write (`p = q`, `*p = …`, `p = (T){…}`, a value
+/// initializer): every field of the object may change.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CWholeWrite {
+    pub recv: CTypeRef,
+}
+
+/// A definition whose whole body returns `&object.member`: the origin a
+/// [`CCallStore`]'s callee names. The getter name and the object keep
+/// their literal token-paste builder (`NS(name)`, `ns(object)`); the
+/// include site that instantiates them supplies the prefix or suffix.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CGetter {
+    /// The getter's name, without its builder.
+    pub name: String,
+    /// `Some(builder)` for `BUILDER(name)`.
+    pub name_builder: Option<String>,
+    /// The returned object, without its builder.
+    pub object: String,
+    /// `Some(builder)` for `BUILDER(object)`.
+    pub object_builder: Option<String>,
+    /// The returned member.
+    pub member: String,
+    /// The definition's first byte.
+    pub site_byte: u32,
+    /// The definition or one of its sibling returns sits in an arm the
+    /// profile cannot decide.
+    pub uncertain: bool,
+    /// Every arm enclosing the definition itself provably compiles.
+    pub outer_certain: bool,
+    /// The definition has `static` storage class (file-local linkage).
+    pub file_local: bool,
+    /// Enclosing configuration arms; the include site resolves them with
+    /// the macros its translation unit defines.
+    pub gates: Vec<TemplateGate>,
+}
+
+/// A token-paste builder in effect at one `#include` site
+/// (`#define NS(x) x##NS` -> prefix `""`, suffix `"NS"`; an identity
+/// default is both empty).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CIncludeBuilder {
+    pub site_byte: u32,
+    pub name: String,
+    pub prefix: String,
+    pub suffix: String,
+    /// The last directive before the site could not be read as a literal
+    /// paste, so an earlier builder is not proven.
+    pub unknown: bool,
+}
+
 /// Every fact the C field-store pass keeps per file.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CIndirectFacts {
@@ -342,6 +436,25 @@ pub struct CIndirectFacts {
     pub stores: Vec<CFieldStore>,
     /// File-scope brace initializers, before macro expansion.
     pub initializers: Vec<CInitDecl>,
+    /// Field stores whose right side is an accessor call.
+    pub call_stores: Vec<CCallStore>,
+    /// Fields whose address was taken in the file.
+    pub escapes: Vec<CFieldEscape>,
+    /// Field writes/escapes with a non-bare receiver.
+    pub hazards: Vec<CFieldHazard>,
+    /// Whole-object writes.
+    pub whole_writes: Vec<CWholeWrite>,
+    /// Definitions returning `&object.member`.
+    pub getters: Vec<CGetter>,
+    /// Paste builders in effect at an `#include` site, by site byte.
+    pub include_builders: Vec<CIncludeBuilder>,
+    /// Include-site byte to `true` when the site provably compiles, `false`
+    /// when an enclosing arm is undecided.
+    pub include_active: HashMap<u32, bool>,
+    /// Macros defined before an include site, by site byte.
+    pub include_defined: HashMap<u32, Vec<String>>,
+    /// Macros undefined before an include site, by site byte.
+    pub include_undefined: HashMap<u32, Vec<String>>,
     /// Aggregate declarations by `(declaring byte)`, for anonymous types
     /// a member or a typedef names by position.
     pub anon: HashMap<u32, usize>,
@@ -365,6 +478,15 @@ impl CIndirectFacts {
             && self.callback_args.is_empty()
             && self.stores.is_empty()
             && self.initializers.is_empty()
+            && self.call_stores.is_empty()
+            && self.escapes.is_empty()
+            && self.hazards.is_empty()
+            && self.whole_writes.is_empty()
+            && self.getters.is_empty()
+            && self.include_builders.is_empty()
+            && self.include_active.is_empty()
+            && self.include_defined.is_empty()
+            && self.include_undefined.is_empty()
             && self.typedefs.is_empty()
             && self.aggregates.is_empty()
     }

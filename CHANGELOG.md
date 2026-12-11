@@ -32,6 +32,8 @@ says what changed under *Compatibility*.
 - C callback-table calls can use positional initializers, including a
   specific array element selected through a macro. An unknown index
   does not fan out to every element.
+- `--c-profile FILE` narrows C indirect-call targets for an explicit build
+  configuration. Without a profile, alternatives from different builds remain.
 - `--indirect-calls` also follows Python registry calls where a classmethod
   stores an explicitly passed callback under a dictionary key. Literal
   keys and qualified class ownership constrain the candidates.

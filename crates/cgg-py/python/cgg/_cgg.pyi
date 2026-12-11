@@ -222,6 +222,7 @@ def analyze(
     property_edges: bool = ...,
     shared_state_edges: bool = ...,
     indirect_calls: bool = ...,
+    c_profile: str | os.PathLike[str] | None = ...,
 ) -> Graph:
     """Raises CggError if the analysis fails, ValueError on a bad argument."""
 

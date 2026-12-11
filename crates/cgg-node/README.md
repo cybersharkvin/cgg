@@ -92,7 +92,7 @@ be a double negative.
   lang, jobs, ignoreFile, allowDirs, since, roots,
   skipMinified, includeExternal, includeStdlib, dynamicDispatch, referenceEdges,
   guessUniqueNames, moduleScopeCalls, propertyEdges, sharedStateEdges,
-  indirectCalls,
+  indirectCalls, cProfile,
   entryNodes, testEntries, includeTests,
   deadCode, deadCodeConfidence, ignoreNames, ignoreAttributes,
   rollup, rollupBy, rollupFormat, nodeIds, locations,

@@ -1,7 +1,7 @@
 {
   "draft": "https://github.com/cybersharkvin/cgg/pull/4",
-  "base": "f5ddb9cdc0305a72294229d1744dd8f67f486f99",
-  "head": "8f0c5b5cc8b9cb5dd7f0a8db96b3516eb207003e",
+  "base": "941fd538639d55b34135f4335a820c7aac461560",
+  "head": "019c193ddb783275e1b1da928c608d0d4bf3ce24",
   "tested_code_head": "8f0c5b5cc8b9cb5dd7f0a8db96b3516eb207003e",
   "flags_base": "--dynamic-dispatch --indirect-calls --fanout-cap 64",
   "flags_head": "--dynamic-dispatch --indirect-calls --fanout-cap 64",
@@ -3277,5 +3277,6 @@
       ],
       "rows_lost": []
     }
-  }
+  },
+  "head_difference_from_tested_code": "README.md only"
 }

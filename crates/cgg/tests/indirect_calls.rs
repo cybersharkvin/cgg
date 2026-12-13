@@ -1016,3 +1016,63 @@ fn c_table_slot_may_return_a_pointer_but_pointer_to_pointer_is_not_callable() {
     );
     assert!(!dynamic.iter().any(|(s, _)| s == "raw"), "{dynamic:?}");
 }
+
+#[test]
+fn c_positional_table_and_nested_store_join_only_their_own_inner_struct() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    fs::write(
+        src.path().join("t.c"),
+        r#"typedef int (*Convert)(void);
+struct inner { Convert run; };
+struct outer { struct inner enc; int tag; };
+struct unknown { struct outer normal; };
+struct false_inner { Convert run; };
+struct false_outer { struct false_inner enc; int tag; };
+struct false_unknown { struct false_outer normal; };
+static int one(void) { return 1; }
+static int two(void) { return 2; }
+static int three(void) { return 3; }
+static int decoy(void) { return 9; }
+static int decoy2(void) { return 10; }
+#define SLOT(f) {f, 0}
+static const struct outer good = {SLOT(one)};
+static const struct false_outer bad = {SLOT(decoy)};
+static void install(struct unknown *e) { e->normal.enc.run = three; }
+static void install_bad(struct false_unknown *e) { e->normal.enc.run = decoy2; }
+int use_good(struct inner *p) { return p->run(); }
+int use_bad(struct false_inner *p) { return p->run(); }
+"#,
+    )
+    .unwrap();
+    let g = graph(
+        src.path(),
+        &out.path().join("g.json"),
+        &["--indirect-calls", "--fanout-cap", "8"],
+    );
+    // The positional table fills `inner.run` of its own `enc` member, and
+    // the nested store reaches `inner.run` through `normal.enc`; neither
+    // struct borrows the same-named member of the other.
+    let got: BTreeSet<(String, String)> = edges(&g)
+        .filter(|(_, _, e)| e["via"]["kind"] == "dynamic")
+        .map(|(s, d, _)| (c_name(s).to_owned(), c_name(d).to_owned()))
+        .collect();
+    assert_eq!(
+        got,
+        BTreeSet::from([
+            ("use_good".into(), "one".into()),
+            ("use_good".into(), "three".into()),
+            ("use_bad".into(), "decoy".into()),
+            ("use_bad".into(), "decoy2".into()),
+        ])
+    );
+    assert!(
+        !edges(&g).any(|(s, d, _)| c_name(s) == "use_good"
+            && matches!(c_name(d), "decoy" | "decoy2"))
+    );
+    assert!(
+        !edges(&g)
+            .any(|(s, d, _)| c_name(s) == "use_bad"
+                && matches!(c_name(d), "one" | "three"))
+    );
+}

@@ -4,6 +4,7 @@ pub mod asyncapi;
 pub(crate) mod attrs;
 pub mod bash;
 pub mod c;
+pub(crate) mod c_alias;
 pub(crate) mod c_family;
 mod c_indirect;
 pub mod c_macro;

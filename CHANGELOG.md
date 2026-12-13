@@ -34,6 +34,9 @@ says what changed under *Compatibility*.
   does not fan out to every element.
 - `--c-profile FILE` narrows C indirect-call targets for an explicit build
   configuration. Without a profile, alternatives from different builds remain.
+- Configured C calls can follow an object-like alias to a function or to a
+  callback-table macro. Included implementation variants retain their own
+  caller, macro binding and physical source location.
 - `--indirect-calls` also follows Python registry calls where a classmethod
   stores an explicitly passed callback under a dictionary key. Literal
   keys and qualified class ownership constrain the candidates.

@@ -1,7 +1,7 @@
 //! Calls spelled in C macro replacement lists. These belong to the
 //! invocation's C scope, not the file (often a header) that spells them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use cgg_core::{
@@ -434,6 +434,85 @@ impl<'a> Index<'a> {
     }
 }
 
+/// Check alias expansion in the actual include context, before declarations
+/// are unified. The graph resolver later joins only these physical witnesses.
+fn bind_aliases(files: &mut [&mut FileFacts], index: &Index<'_>) {
+    for file in 0..files.len() {
+        let mut refs = std::mem::take(&mut files[file].c_alias_refs);
+        if refs.is_empty() {
+            continue;
+        }
+        for r in &mut refs {
+            let shadowed = r.chain.drain(..).any(|(name, byte)| {
+                index.includes[file]
+                    .iter()
+                    .filter(|i| i.byte > byte && i.byte < r.site_byte)
+                    .any(|i| {
+                        i.file
+                            .is_none_or(|h| index.lookup(h, u32::MAX, &name).is_some())
+                    })
+            });
+            if shadowed {
+                continue;
+            }
+            match index.lookup(file, r.site_byte, &r.name) {
+                Some(Binding::Function((h, m))) => {
+                    r.macro_def =
+                        Some((files[h].path.clone(), index.macros[h][m].start_byte));
+                    if let Some(cf) = files[file].c_indirect.as_deref_mut()
+                        && let Some(call) = cf.macro_calls.iter_mut().find(|c| {
+                            c.site_byte == r.site_byte && c.macro_name == r.spelled
+                        })
+                    {
+                        call.macro_name.clone_from(&r.name);
+                    }
+                }
+                Some(Binding::Blocked) => {}
+                None | Some(Binding::Undef) => {
+                    let mut visited = HashSet::from([file]);
+                    let mut stack = vec![(file, r.site_byte)];
+                    while let Some((f, end)) = stack.pop() {
+                        for d in &files[f].definitions {
+                            if d.simple_name == r.name
+                                && d.start_byte < end
+                                && d.template.is_none()
+                                && !d.attributes.iter().any(|a| a == "macro")
+                            {
+                                r.decls.push((files[f].path.clone(), d.start_byte));
+                                r.local_linkage |= d
+                                    .signature_hint
+                                    .split('(')
+                                    .next()
+                                    .unwrap_or("")
+                                    .split_whitespace()
+                                    .any(|w| w == "static");
+                            }
+                        }
+                        for i in &index.includes[f] {
+                            if i.byte >= end
+                                || (i.conditional
+                                    && files[f]
+                                        .c_indirect
+                                        .as_deref()
+                                        .and_then(|cf| cf.include_active.get(&i.byte))
+                                        != Some(&true))
+                            {
+                                continue;
+                            }
+                            if let Some(h) = i.file
+                                && visited.insert(h)
+                            {
+                                stack.push((h, u32::MAX));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        files[file].c_alias_refs = refs;
+    }
+}
+
 pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], sites: bool) {
     let directives: Vec<_> = files
         .iter_mut()
@@ -455,7 +534,8 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
                 .as_deref()
                 .is_some_and(|cf| !cf.initializers.is_empty())
         });
-    if !any_macro && !any_callback && !any_init {
+    let aliases = files.iter().any(|f| !f.c_alias_refs.is_empty());
+    if !any_macro && !any_callback && !any_init && !aliases {
         return;
     }
     let mut names: HashMap<&str, Vec<Definition>> = HashMap::new();
@@ -577,6 +657,9 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
         macros,
         objects,
     };
+    if aliases {
+        bind_aliases(files, &index);
+    }
     let mut cache = HashMap::new();
     // Reuse the worklist across invocations. It doubles as the visited
     // set: a repeated macro body adds no new terminal names at this byte.
@@ -588,6 +671,7 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
         .expect("bundled C grammar");
     if sites {
         super::table_inits::expand(files, &index, &mut parser);
+        included_fields::collect(files, &index, &mut parser);
     }
     for (file, f) in files
         .iter_mut()
@@ -792,6 +876,9 @@ pub(super) fn expand(files: &mut [&mut FileFacts], macros: &[Vec<FnMacro>], site
         }
     }
 }
+
+#[path = "included_fields.rs"]
+mod included_fields;
 
 /// One macro argument expression's expansion: how many argument slots it
 /// contributes, which of them are the chosen formal, how many calls in it
@@ -2031,6 +2118,7 @@ mod tests {
                     position: 0,
                     ..Default::default()
                 }],
+                included_owner: None,
             },
             Vec::new(),
         )
@@ -2058,6 +2146,7 @@ mod tests {
                     local_store: Some(byte),
                     ..Default::default()
                 }],
+                included_owner: None,
             },
             vec![CFieldStore {
                 field: field.into(),
@@ -2141,6 +2230,7 @@ mod tests {
                 local_store: Some(50),
                 ..Default::default()
             }],
+            included_owner: None,
         };
         let store = CFieldStore {
             field: "handler".into(),

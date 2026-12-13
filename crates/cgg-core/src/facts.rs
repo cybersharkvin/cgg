@@ -1000,6 +1000,12 @@ pub struct FileFacts {
     /// separate so other passes do not treat them as ordinary source sites.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub c_macro_body_refs: Vec<RefRecord>,
+    /// Direct calls written through an active object-like macro alias
+    /// (`#define XmlEncode XmlUtf8Encode`, then `XmlEncode(…)`), already
+    /// renamed to the target. A later pass resolves them against the
+    /// include closure and generated template instances.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub c_alias_refs: Vec<CAliasRef>,
 
     /// Macro events rewritten for the template pass, kept after
     /// `c_macro::expand` takes the definitions and directives.
@@ -1156,6 +1162,29 @@ pub struct MacroInvocation {
     pub scope: Vec<String>,
     /// How many of the innermost `scope` entries are classes.
     pub classes: u32,
+}
+
+/// A direct call written through an active object-like macro alias. `name`
+/// is the alias target; `spelled` is what the source wrote.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CAliasRef {
+    pub name: String,
+    pub spelled: String,
+    pub site_line: u32,
+    pub site_byte: u32,
+    /// Local alias events checked for intervening header overrides.
+    #[serde(default)]
+    pub chain: Vec<(String, u32)>,
+    /// The terminal function-like macro, when proved at this call. Paths
+    /// are stored because `FileFacts.file` is still a placeholder while
+    /// macros expand, before file ids are fixed.
+    #[serde(default)]
+    pub macro_def: Option<(std::path::PathBuf, u32)>,
+    /// Visible function declarations before prototype/body unification.
+    #[serde(default)]
+    pub decls: Vec<(std::path::PathBuf, u32)>,
+    #[serde(default)]
+    pub local_linkage: bool,
 }
 
 /// An untyped closure passed to a bare call (see
@@ -1585,6 +1614,7 @@ impl FileFacts {
             macro_invocations: Vec::new(),
             c_macro_directives: Vec::new(),
             c_macro_body_refs: Vec::new(),
+            c_alias_refs: Vec::new(),
             template_overrides: Vec::new(),
             template_includes: Vec::new(),
             template_calls: Vec::new(),

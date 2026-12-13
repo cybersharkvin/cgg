@@ -1632,8 +1632,10 @@ with in-degree zero is not an incomplete graph but a false claim. See
   `0` is **defined**; an omitted name is **unknown**. Unit paths use `/`
   relative to the analysis root (with multiple roots, prefix the root's
   directory name). List included source files separately only when the
-  stated configuration holds for every inclusion. A profile is not a
-  preprocessor: it narrows indirect dispatch, not the ordinary source graph.
+  stated configuration holds for every inclusion. A proven object-like
+  alias can select a direct function or a macro that calls a table member.
+  Calls in an included implementation use the macro visible at that include,
+  not one from a different translation unit. This is not a full preprocessor.
 - `--reference-edges` — when a function is passed *by name* as a value
   (`register(handler)`), emit a reference edge distinct from a call
   edge, so it no longer reads as dead code. Edges tagged `ref`.

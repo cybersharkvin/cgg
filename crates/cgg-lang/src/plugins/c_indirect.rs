@@ -780,16 +780,17 @@ impl Walk<'_> {
             return;
         };
         let byte = node.start_byte() as u32;
-        let (field, recv, arrow, array, index) = match field_and_index(left, self.src) {
-            Some(v) => v,
-            None => {
-                // `p = q`, `*p = q`: every field of the object changes.
-                self.record_whole_write(left, byte);
-                // `(*p).f = q`, `p[i].f = q`, `make()->f = q`.
-                self.record_hazard(left, byte);
-                return;
-            }
-        };
+        let (field, recv, projection, arrow, array, index) =
+            match store_target(left, self.src) {
+                Some(v) => v,
+                None => {
+                    // `p = q`, `*p = q`: every field of the object changes.
+                    self.record_whole_write(left, byte);
+                    // `(*p).f = q`, `p[i].f = q`, `make()->f = q`.
+                    self.record_hazard(left, byte);
+                    return;
+                }
+            };
         let Some(right) = node.child_by_field_name("right") else {
             return;
         };
@@ -810,6 +811,7 @@ impl Walk<'_> {
         self.out.stores.push(CFieldStore {
             field: field.name,
             recv: binding.ty,
+            projection,
             arrow,
             array,
             index,
@@ -1251,8 +1253,20 @@ impl Walk<'_> {
                 });
             }
             let macro_name = macro_name.to_string();
+            let included_owner = self.guards.as_ref().and_then(|guards| {
+                let mut n = node
+                    .parent()
+                    .filter(|n| n.kind() == "expression_statement")?;
+                while n.kind() != "function_definition" {
+                    n = n.parent()?;
+                }
+                (guards.active_between(node, n) == Active::Yes)
+                    .then(|| self.fns.last().map(|f| f.owner_byte))
+                    .flatten()
+            });
             self.out.macro_calls.push(CMacroCall {
                 macro_name,
+                included_owner,
                 args,
                 site_byte: node.start_byte() as u32,
                 site_line: (node.start_position().row as u32) + 1,
@@ -1599,6 +1613,74 @@ fn field_and_index(
     }
     let (field, recv, arrow) = field_target(node, src)?;
     Some((field, recv, arrow, false, None))
+}
+
+/// A store target through any number of typed members:
+/// `e->normal.enc.utf8Convert`, plus an optional constant element index.
+/// The root stays the first identifier; the members in between are the
+/// projection, resolved against each declaration's own aggregate.
+fn store_target(
+    node: Node,
+    src: &[u8],
+) -> Option<(
+    RecvField,
+    RecvIdent,
+    Vec<(String, bool)>,
+    bool,
+    bool,
+    Option<u32>,
+)> {
+    if node.kind() == "subscript_expression" {
+        let argument = unwrap_parens(node.child_by_field_name("argument")?);
+        let (field, recv, projection, arrow) = projected_field_target(argument, src)?;
+        let index = node
+            .child_by_field_name("index")
+            .and_then(|i| literal_u32(i, src));
+        return Some((field, recv, projection, arrow, true, index));
+    }
+    let (field, recv, projection, arrow) = projected_field_target(node, src)?;
+    Some((field, recv, projection, arrow, false, None))
+}
+
+/// The same, with the root identifier and the member chain below the
+/// final field. A bare `p->f` has an empty chain; only direct field
+/// syntax is followed (a pointer or call in the middle stays a hazard).
+fn projected_field_target(
+    node: Node,
+    src: &[u8],
+) -> Option<(RecvField, RecvIdent, Vec<(String, bool)>, bool)> {
+    let mut steps: Vec<(String, bool)> = Vec::new();
+    let mut cur = node;
+    for _ in 0..8 {
+        if cur.kind() != "field_expression" {
+            return None;
+        }
+        let field = cur.child_by_field_name("field")?;
+        let arg = cur.child_by_field_name("argument")?;
+        let arrow = cur
+            .child_by_field_name("operator")
+            .map(|op| op.utf8_text(src).unwrap_or("") == "->")
+            .unwrap_or(false);
+        steps.push((field.utf8_text(src).unwrap_or("").to_string(), arrow));
+        if arg.kind() != "identifier" {
+            cur = arg;
+            continue;
+        }
+        if steps.len() > 8 {
+            return None;
+        }
+        steps.reverse();
+        let (final_field, final_arrow) = steps.pop()?;
+        return Some((
+            RecvField { name: final_field },
+            RecvIdent {
+                name: arg.utf8_text(src).unwrap_or("").to_string(),
+            },
+            steps,
+            final_arrow,
+        ));
+    }
+    None
 }
 
 /// A written array bound, designator or call-site index (not an expression).
@@ -2227,6 +2309,30 @@ mod tests {
             .map(|(k, v)| ((*k).to_string(), *v))
             .collect();
         collect_src_profile(text, Some(&profile)).sites
+    }
+
+    #[test]
+    fn a_nested_store_keeps_the_chain_and_its_root_type() {
+        let text = "struct inner { void (*f)(void); };\nstruct outer { struct inner i; };\nvoid h(void) {}\nvoid g(struct outer *o){ o->i.f = h; }\nvoid d(struct inner *p){ p->f(); }\n";
+        let f = collect_src(text);
+        let [store] = f.stores.as_slice() else {
+            panic!("stores={:?}", f.stores)
+        };
+        assert_eq!(store.field, "f");
+        assert!(!store.arrow);
+        assert_eq!(store.projection, [("i".to_string(), true)]);
+        assert_eq!(
+            store.recv.base,
+            CTypeBase::Tag {
+                name: "outer".into(),
+                union: false
+            }
+        );
+        let [site] = f.sites.as_slice() else {
+            panic!("sites={:?}", f.sites)
+        };
+        assert_eq!(site.field, "f");
+        assert_eq!(site.projection, None);
     }
 
     #[test]

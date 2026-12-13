@@ -213,7 +213,7 @@ impl Walk<'_> {
     /// A directive in an arm the profile cannot decide leaves two possible
     /// replacements, so the whole alias abstains instead of silently taking
     /// the nearest one.
-    fn alias_target(&self, name: &str, byte: u32) -> Option<String> {
+    pub(super) fn alias_target(&self, name: &str, byte: u32) -> Option<String> {
         let mut cur = name.to_string();
         for _ in 0..8 {
             let mut found = None;

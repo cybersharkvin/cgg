@@ -1928,6 +1928,19 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
             .or_default()
             .insert(spelling);
     }
+    // Join profile-selected aliases to their visible macro or function
+    // declaration after materializing generated function bodies.
+    let mut alias =
+        cgg_resolve::alias_c::resolve(&graph, &all_facts, &template_instances.lookup);
+    metrics.confidence_histogram.medium += alias.edges.len() as u64;
+    graph.edges.append(&mut alias.edges);
+    for (file, byte, spelling) in alias.handled {
+        resolved_names
+            .entry((file, byte))
+            .or_default()
+            .insert(spelling);
+    }
+    let alias_unresolved = alias.unresolved;
     let ordinary_resolved = |file: FileId, byte: u32, name: &str| -> bool {
         resolved_names
             .get(&(file, byte))
@@ -2025,7 +2038,7 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     graph
         .unresolved
         .retain(|c| !resolved_at(c.file, c.site_byte, &c.name));
-    for call in indirect.unresolved {
+    for call in indirect.unresolved.into_iter().chain(alias_unresolved) {
         if let Some(&i) = rec_idx.get(&call.file) {
             let rec = &mut file_records[i];
             if let Some(b) = metrics.by_language.get_mut(&rec.language) {

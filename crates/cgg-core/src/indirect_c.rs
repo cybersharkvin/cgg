@@ -184,6 +184,20 @@ pub struct CFieldSite {
     pub site_line: u32,
 }
 
+/// A macro field call in an included C body. The include position selects
+/// the caller instance; the macro definition is proved at that position.
+/// Paths are stored because `FileFacts.file` is still a placeholder while
+/// macros expand, before file ids are fixed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CIncludedFieldSite {
+    pub template: std::path::PathBuf,
+    pub include_byte: u32,
+    pub owner_byte: u32,
+    pub macro_file: std::path::PathBuf,
+    pub macro_byte: u32,
+    pub site: CFieldSite,
+}
+
 /// One brace initializer of a file-scope object, with its declared type.
 /// Extraction records the item tree as written, macro invocations kept
 /// unexpanded; `c_macro` splices supported replacements in place.
@@ -275,6 +289,9 @@ pub struct CMacroCall {
     pub site_line: u32,
     /// Only positions whose argument names a typed receiver.
     pub actuals: Vec<CMacroActual>,
+    /// Standalone expression statement in the definite body of this owner.
+    /// Other contexts cannot borrow a macro binding from an including file.
+    pub included_owner: Option<u32>,
 }
 
 /// A call written through a parameter of the enclosing function:
@@ -316,8 +333,12 @@ pub struct CCallbackArg {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CFieldStore {
     pub field: String,
-    /// The receiver's declared type.
+    /// The receiver's declared type, at the root identifier.
     pub recv: CTypeRef,
+    /// Members between the root and `field` (`e->normal.enc.utf8Convert`),
+    /// each with `true` for `->`. Empty for a direct field.
+    pub projection: Vec<(String, bool)>,
+    /// The operator of the final field.
     pub arrow: bool,
     /// The store writes an array element (whether or not its index is a
     /// constant).
@@ -426,6 +447,7 @@ pub struct CIndirectFacts {
     pub typedefs: Vec<CTypedef>,
     pub aggregates: Vec<CAggregate>,
     pub sites: Vec<CFieldSite>,
+    pub included_sites: Vec<CIncludedFieldSite>,
     /// Calls whose arguments a not-yet-resolved macro body may consume.
     pub macro_calls: Vec<CMacroCall>,
     /// Calls written through a parameter of the enclosing function.
@@ -473,6 +495,7 @@ impl CIndirectFacts {
     /// typedefs and aggregates, so those count too.
     pub fn is_empty(&self) -> bool {
         self.sites.is_empty()
+            && self.included_sites.is_empty()
             && self.macro_calls.is_empty()
             && self.callback_sites.is_empty()
             && self.callback_args.is_empty()

@@ -14,6 +14,8 @@ use cgg_core::{
 
 pub(crate) struct FieldSite<'a> {
     pub(crate) file: FileId,
+    /// Exact materialized caller when the macro came from its include site.
+    pub(crate) instance_src: Option<CallableId>,
     pub(crate) site_byte: u32,
     pub(crate) site_line: u32,
     pub(crate) name: &'a str,
@@ -113,7 +115,9 @@ pub fn discover<'a>(
             .get(&key)
             .copied()
             .filter(|c| c.site_line == site.site_line);
-        let src = if let Some(name) = site.macro_name {
+        let src = if let Some(src) = site.instance_src {
+            src
+        } else if let Some(name) = site.macro_name {
             let Some(&Some(src)) =
                 macro_sources.get(&(site.file, site.site_byte, site.site_line, name))
             else {
@@ -182,6 +186,7 @@ fn macro_sources<'a>(
 ) -> HashMap<(FileId, u32, u32, &'a str), Option<CallableId>> {
     let mut sources: HashMap<_, _> = sites
         .iter()
+        .filter(|s| s.instance_src.is_none())
         .filter_map(|s| Some(((s.file, s.site_byte, s.site_line, s.macro_name?), None)))
         .collect();
     if !sources.is_empty() {
@@ -369,6 +374,7 @@ fn collect_python<'a>(
                 if direct.is_some() || container.is_some() {
                     out.push(FieldSite {
                         file: f.file,
+                        instance_src: None,
                         site_byte: site.site_byte,
                         site_line: site.site_line,
                         name,

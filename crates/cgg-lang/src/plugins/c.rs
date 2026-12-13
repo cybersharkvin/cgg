@@ -13,7 +13,7 @@ use std::path::Path;
 use cgg_core::{
     DefRecord, DefVariant, FileFacts, ImportRecord, RefRecord,
     facts::{
-        CMacroDirective, TemplateCall, TemplateDefInfo, TemplateGate,
+        CAliasRef, CMacroDirective, TemplateCall, TemplateDefInfo, TemplateGate,
         TemplateIncludeSite, TemplateOverride, TemplatePaste,
     },
     ids::FileId,
@@ -76,6 +76,7 @@ impl LanguagePlugin for CPlugin {
             guards: guards.as_ref(),
             skip_call: None,
             cur_def_start: None,
+            aliases: Default::default(),
         };
         w.walk(tree.root_node());
         let mut out = facts;
@@ -142,6 +143,7 @@ pub(super) fn extract_fragment(
         guards: None, // An expansion fragment has no enclosing source-file guards.
         skip_call: None,
         cur_def_start: None,
+        aliases: Default::default(),
     };
     w.walk(tree.root_node());
     facts
@@ -160,6 +162,8 @@ struct CWalker<'a> {
     skip_call: Option<usize>,
     /// Start byte of the definition currently walked, for template calls.
     cur_def_start: Option<u32>,
+    /// Source-ordered object-like aliases, consulted at a bare call site.
+    aliases: super::c_alias::Aliases,
 }
 
 impl<'a> CWalker<'a> {
@@ -205,10 +209,12 @@ impl<'a> CWalker<'a> {
                 // #define FOO(x) ... — record as a callable so calls
                 // to FOO resolve intra-file rather than being tagged
                 // unresolved.
+                self.record_alias_directive(node);
                 self.record_macro_def(node);
                 return;
             }
             "preproc_def" | "preproc_call" => {
+                self.record_alias_directive(node);
                 if let Some(d) = super::c_macro::non_function_directive(node, self.source)
                 {
                     let (name, conditional) = match &d {
@@ -340,7 +346,9 @@ impl<'a> CWalker<'a> {
         // literal `PREFIX` name for ordinary resolution.
         if let Some((builder, ident)) = folded_header_call(node)
             .and_then(|call| builder_invocation(call, self.source))
-            .or_else(|| template_declarator(node, self.source))
+            .or_else(|| {
+                template_declarator(node, self.source, self.ctx.c_profile.is_some())
+            })
             .or_else(|| split_template_declarator(node, self.source))
             && let Some(d) = self.facts.definitions.last_mut()
         {
@@ -442,6 +450,13 @@ impl<'a> CWalker<'a> {
             }
             let pasted = if identity {
                 None
+            } else if self.ctx.c_profile.is_some()
+                && !m.variadic
+                && matches!(m.params.as_slice(), [p] if node.child_by_field_name("value").is_some_and(|v| self.text(v).trim() == p))
+            {
+                // An explicit identity in the including translation unit
+                // is a proven builder, not a missing template default.
+                Some(TemplatePaste::default())
             } else {
                 paste_of(node, self.source, &m)
             };
@@ -473,13 +488,18 @@ impl<'a> CWalker<'a> {
                         CMacroDirective::ConditionalInclude(node.start_byte() as u32),
                     );
                 }
-                self.facts.template_includes.push(TemplateIncludeSite {
-                    path: path.clone(),
-                    site_byte: node.start_byte() as u32,
-                    site_line: (node.start_position().row as u32) + 1,
-                    gates: template_gates(node, self.source),
-                    branches: template_branches(node),
-                });
+                if !self
+                    .guards
+                    .is_some_and(|g| g.active_at(node).definitely_inactive())
+                {
+                    self.facts.template_includes.push(TemplateIncludeSite {
+                        path: path.clone(),
+                        site_byte: node.start_byte() as u32,
+                        site_line: (node.start_position().row as u32) + 1,
+                        gates: template_gates(node, self.source),
+                        branches: template_branches(node),
+                    });
+                }
                 self.facts.imports.push(ImportRecord {
                     scope: None,
                     kind: "include".into(),
@@ -512,15 +532,38 @@ impl<'a> CWalker<'a> {
         }
     }
 
+    /// Only a profile makes a directive's active arm meaningful; without
+    /// one the alias pass stays empty and direct calls are unchanged.
+    fn record_alias_directive(&mut self, node: Node) {
+        if let Some(g) = self.guards {
+            self.aliases.record(node, self.source, g);
+        }
+    }
+
+    fn inactive(&self, node: Node) -> bool {
+        self.guards
+            .is_some_and(|g| g.active_at(node).definitely_inactive())
+    }
+
     fn record_call(&mut self, node: Node) {
         if let Some(r) = call_ref(node, self.source, self.ctx.indirect_calls) {
             // A compiled-out field call has no external fallback either. Keep
             // ordinary direct calls (including macro invocations) unchanged.
-            if !r.receiver_hint.is_empty()
-                && self
-                    .guards
-                    .is_some_and(|g| g.active_at(node).definitely_inactive())
+            if !r.receiver_hint.is_empty() && self.inactive(node) {
+                return;
+            }
+            if r.receiver_hint.is_empty()
+                && !self.inactive(node)
+                && let Some((target, chain)) = self.aliases.resolve(&r.name)
             {
+                self.facts.c_alias_refs.push(CAliasRef {
+                    name: target,
+                    spelled: r.name,
+                    site_line: r.site_line,
+                    site_byte: r.site_byte,
+                    chain,
+                    ..Default::default()
+                });
                 return;
             }
             self.facts.references.push(r);
@@ -747,8 +790,15 @@ fn split_template_declarator(def: Node, src: &[u8]) -> Option<(String, String)> 
 
 /// `PREFIX(ident)(real params)`: the grammar nests a function declarator
 /// named by the invocation. Returns the builder and its argument.
-fn template_declarator(def: Node, src: &[u8]) -> Option<(String, String)> {
-    let outer = def.child_by_field_name("declarator")?;
+fn template_declarator(
+    def: Node,
+    src: &[u8],
+    configured: bool,
+) -> Option<(String, String)> {
+    let mut outer = def.child_by_field_name("declarator")?;
+    while configured && outer.kind() == "pointer_declarator" {
+        outer = outer.child_by_field_name("declarator")?;
+    }
     if outer.kind() != "function_declarator" {
         return None;
     }

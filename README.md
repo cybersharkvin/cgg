@@ -1587,8 +1587,8 @@ with in-degree zero is not an incomplete graph but a false claim. See
   supplied by a sibling base of a declared subclass. The receiver's
   method resolution order must support both the caller body and the
   target; a shadowed body needs a visible call delegating to it.
-  If the target set exceeds `--fanout-cap`, no extra site edges are emitted. The direct call edge
-  stays. Edges tagged `dyn`. `--dead-code` turns this on, as it does
+  If the target set exceeds `--fanout-cap`, only the direct call edge
+  stays. Extra edges are tagged `dyn`. `--dead-code` enables this and
   `--reference-edges`.
 - `--indirect-calls` — add low-confidence `dyn` edges from an unresolved
   field call to targets stored in that field. In C, the field must be

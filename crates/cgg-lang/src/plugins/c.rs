@@ -66,10 +66,14 @@ impl LanguagePlugin for CPlugin {
         source: &[u8],
     ) -> FileFacts {
         let mut facts = FileFacts::new(file, path.to_path_buf(), "c");
+        let guards = ctx.c_profile.map(|profile| {
+            super::c_profile::Guards::new(tree.root_node(), source, profile)
+        });
         let mut w = CWalker {
             source,
             facts: &mut facts,
             ctx: *ctx,
+            guards: guards.as_ref(),
             skip_call: None,
             cur_def_start: None,
         };
@@ -89,7 +93,8 @@ impl LanguagePlugin for CPlugin {
             out.type_names = got.types;
         }
         if ctx.indirect_calls {
-            let mut got = super::c_indirect::collect(tree, source);
+            let mut got =
+                super::c_indirect::collect(tree, source, guards, &out.template_overrides);
             // Only a real function defined in this file can be a target;
             // the resolver still requires exactly one of them.
             if !got.callback_args.is_empty() {
@@ -134,6 +139,7 @@ pub(super) fn extract_fragment(
         source,
         facts: &mut facts,
         ctx: *ctx,
+        guards: None, // An expansion fragment has no enclosing source-file guards.
         skip_call: None,
         cur_def_start: None,
     };
@@ -148,6 +154,7 @@ struct CWalker<'a> {
     /// its name to a runtime API (`signal(SIGINT, on_sigint)`); without
     /// the capture those handlers have no reference at all.
     ctx: crate::ExtractCtx<'a>,
+    guards: Option<&'a super::c_profile::Guards<'a>>,
     /// The swallowed function header inside the definition being walked
     /// (see [`swallowed_header`]): not a call.
     skip_call: Option<usize>,
@@ -507,6 +514,15 @@ impl<'a> CWalker<'a> {
 
     fn record_call(&mut self, node: Node) {
         if let Some(r) = call_ref(node, self.source, self.ctx.indirect_calls) {
+            // A compiled-out field call has no external fallback either. Keep
+            // ordinary direct calls (including macro invocations) unchanged.
+            if !r.receiver_hint.is_empty()
+                && self
+                    .guards
+                    .is_some_and(|g| g.active_at(node).definitely_inactive())
+            {
+                return;
+            }
             self.facts.references.push(r);
         }
     }
@@ -800,7 +816,7 @@ fn builder_invocation(call: Node, src: &[u8]) -> Option<(String, String)> {
 /// conventional whole-file include guard and the template's own
 /// `#ifndef PREFIX` default are not configuration choices and are
 /// skipped. An `#else` negates its chain head's test.
-fn template_gates(node: Node, src: &[u8]) -> Vec<TemplateGate> {
+pub(crate) fn template_gates(node: Node, src: &[u8]) -> Vec<TemplateGate> {
     let mut out = Vec::new();
     let mut seen: Vec<u32> = Vec::new();
     let mut cur = node.parent();
@@ -840,7 +856,7 @@ fn is_arm(n: Node) -> bool {
     )
 }
 
-fn innermost_branch(node: Node) -> Option<(u32, u32)> {
+pub(crate) fn innermost_branch(node: Node) -> Option<(u32, u32)> {
     template_branches(node).pop()
 }
 
@@ -917,7 +933,7 @@ fn gate_of_arm(arm: Node, src: &[u8]) -> TemplateGate {
 
 /// `(chain start, arm index)` of every conditional arm holding `node`,
 /// outermost first.
-fn template_branches(node: Node) -> Vec<(u32, u32)> {
+pub(crate) fn template_branches(node: Node) -> Vec<(u32, u32)> {
     let mut out = Vec::new();
     let mut seen: Vec<u32> = Vec::new();
     let mut cur = node.parent();
@@ -1014,7 +1030,11 @@ fn is_guard(head: Node, src: &[u8]) -> bool {
 }
 
 /// Literal prefix/suffix of a one-parameter `##` builder.
-fn paste_of(node: Node, src: &[u8], m: &cgg_core::FnMacro) -> Option<TemplatePaste> {
+pub(crate) fn paste_of(
+    node: Node,
+    src: &[u8],
+    m: &cgg_core::FnMacro,
+) -> Option<TemplatePaste> {
     let [param] = m.params.as_slice() else {
         return None;
     };
@@ -1063,7 +1083,12 @@ fn paste_of(node: Node, src: &[u8], m: &cgg_core::FnMacro) -> Option<TemplatePas
 }
 
 /// `#ifndef NAME` directly above an identity `#define NAME(x) x`.
-fn identity_fallback(node: Node, src: &[u8], name: &str, m: &cgg_core::FnMacro) -> bool {
+pub(crate) fn identity_fallback(
+    node: Node,
+    src: &[u8],
+    name: &str,
+    m: &cgg_core::FnMacro,
+) -> bool {
     if m.params.len() != 1 || m.variadic {
         return false;
     }

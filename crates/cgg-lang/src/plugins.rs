@@ -7,6 +7,7 @@ pub mod c;
 pub(crate) mod c_family;
 mod c_indirect;
 pub mod c_macro;
+pub(crate) mod c_profile;
 mod c_values;
 pub mod cfg;
 pub mod clojure;

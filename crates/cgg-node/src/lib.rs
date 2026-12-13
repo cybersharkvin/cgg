@@ -128,6 +128,8 @@ pub struct AnalyzeOptions {
     /// lists holding a method, and C struct/union function-pointer
     /// fields. Off by default.
     pub indirect_calls: Option<bool>,
+    /// Path to an explicit C macro profile; requires indirectCalls.
+    pub c_profile: Option<String>,
 }
 
 /// One callable in the graph.
@@ -361,6 +363,7 @@ fn build_options(
         property_edges: o.property_edges.unwrap_or(false),
         shared_state_edges: o.shared_state_edges.unwrap_or(false),
         indirect_calls: o.indirect_calls.unwrap_or(false),
+        c_profile: o.c_profile.map(Into::into),
         externals: match o.externals {
             None | Some(Either3::A(false)) => None,
             Some(Either3::A(true)) => Some(cgg_core::ExternalsSpec::default()),

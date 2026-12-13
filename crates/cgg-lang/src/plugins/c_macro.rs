@@ -33,7 +33,9 @@ use tree_sitter::Node;
 mod body_calls;
 mod guards;
 mod table_inits;
-pub(super) use body_calls::{conditional, non_function_directive};
+pub(super) use body_calls::{
+    conditional, include_guard, linkage_wrapper, non_function_directive,
+};
 
 /// An expansion larger than this is not parsed.
 const MAX_EXPANSION_BYTES: usize = 64 * 1024;
@@ -1080,6 +1082,10 @@ mod tests {
     }
 
     fn extract(path: &str, src: &str) -> FileFacts {
+        extract_with(path, src, &crate::ExtractCtx::plain())
+    }
+
+    fn extract_with<'a>(path: &str, src: &str, ctx: &crate::ExtractCtx<'a>) -> FileFacts {
         use crate::LanguagePlugin;
         let cpp = path.ends_with(".cpp") || path.ends_with(".hpp");
         let mut p = tree_sitter::Parser::new();
@@ -1090,20 +1096,46 @@ mod tests {
         };
         p.set_language(&lang).unwrap();
         let tree = p.parse(src, None).unwrap();
-        let ctx = crate::ExtractCtx::plain();
         let path = std::path::PathBuf::from(path);
         let id = cgg_core::ids::FileId::new(0);
         if cpp {
-            super::super::cpp::CppPlugin.extract(&ctx, id, &path, &tree, src.as_bytes())
+            super::super::cpp::CppPlugin.extract(ctx, id, &path, &tree, src.as_bytes())
         } else {
-            super::super::c::CPlugin.extract(&ctx, id, &path, &tree, src.as_bytes())
+            super::super::c::CPlugin.extract(ctx, id, &path, &tree, src.as_bytes())
         }
     }
 
     fn run(mut files: Vec<FileFacts>) -> Vec<FileFacts> {
+        run_with(files, &crate::ExtractCtx::plain())
+    }
+
+    fn run_with(
+        mut files: Vec<FileFacts>,
+        ctx: &crate::ExtractCtx<'_>,
+    ) -> Vec<FileFacts> {
         let mut refs: Vec<&mut FileFacts> = files.iter_mut().collect();
-        expand(&mut refs, &crate::ExtractCtx::plain());
+        expand(&mut refs, ctx);
         files
+    }
+
+    /// A profile never removes the ordinary direct calls a macro body
+    /// spells: the self-default definition below is disabled (`FOO`
+    /// is defined) and its call still expands.
+    #[test]
+    fn a_profile_keeps_direct_calls_of_a_disabled_macro_definition() {
+        let profile = [("FOO".to_string(), Some(1))].into_iter().collect();
+        let ctx = crate::ExtractCtx::plain().for_c_profile(Some(&profile));
+        let c = extract_with(
+            "/t/cond.c",
+            "#ifndef FOO\n#define FOO(x) target(x)\n#endif\nvoid run(void) { FOO(1); }\n",
+            &ctx,
+        );
+        let out = run_with(vec![c], &ctx);
+        assert!(
+            out[0].c_macro_body_refs.iter().any(|r| r.name == "target"),
+            "{:?}",
+            out[0].c_macro_body_refs
+        );
     }
 
     fn names(f: &FileFacts) -> Vec<(String, Vec<String>)> {

@@ -38,9 +38,24 @@ use cgg_lang::plugins::template_instances::TemplateLookup;
 use super::Idx;
 
 /// Targets per exact slot, by aggregate declaration, member and index.
+/// The same slots are also kept per initialized object, so a proven
+/// receiver origin can read one object instead of every table of a type.
 #[derive(Default)]
 pub(crate) struct TableSlots<'a> {
     sites: HashMap<(FileId, u32), HashMap<&'a str, MemberSlots>>,
+    objects: HashMap<(FileId, u32), ObjSlots<'a>>,
+}
+
+#[derive(Default)]
+struct ObjSlots<'a> {
+    /// Every top-level item was placed.
+    complete: bool,
+    /// Array members whose element order stopped being known.
+    truncated_arrays: HashSet<(FileId, u32, &'a str)>,
+    /// Aggregates whose member order stopped being known.
+    truncated_structs: HashSet<(FileId, u32)>,
+    /// Targets by full member/index path from the object root.
+    slots: HashMap<Vec<(&'a str, Option<u32>)>, Vec<CallableId>>,
 }
 
 #[derive(Default)]
@@ -49,7 +64,40 @@ struct MemberSlots {
     elems: BTreeMap<u32, Vec<CallableId>>,
 }
 
-impl TableSlots<'_> {
+impl<'a> TableSlots<'a> {
+    /// Targets one initialized object materialized under `holder`.
+    pub(crate) fn object_targets(
+        &self,
+        obj_file: FileId,
+        obj_site: u32,
+        path: &[(&'a str, Option<u32>)],
+    ) -> &[CallableId] {
+        self.objects
+            .get(&(obj_file, obj_site))
+            .and_then(|o| o.slots.get(path))
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+
+    /// The queried slot's position is known: the object root and the
+    /// holder aggregate placed every item before it.
+    pub(crate) fn object_complete(
+        &self,
+        obj_file: FileId,
+        obj_site: u32,
+        holder_file: FileId,
+        holder_decl: u32,
+        field: &str,
+    ) -> bool {
+        self.objects.get(&(obj_file, obj_site)).is_some_and(|o| {
+            o.complete
+                && !o.truncated_structs.contains(&(holder_file, holder_decl))
+                && !o
+                    .truncated_arrays
+                    .contains(&(holder_file, holder_decl, field))
+        })
+    }
+
     /// Targets materialized at exactly this slot. `index` is `None` for a
     /// scalar member.
     pub(crate) fn targets(
@@ -73,12 +121,15 @@ impl TableSlots<'_> {
     }
 }
 
-/// The aggregate a slot call names, copied into every leaf type.
-#[derive(Clone, Copy, Debug)]
+/// The aggregate a slot call names, copied into every leaf type. The
+/// path is the member/index chain from the initialized object, so two
+/// subobjects of one type inside one initializer stay apart.
+#[derive(Clone, Debug)]
 struct Holder<'a> {
     file: FileId,
     decl: u32,
     field: &'a str,
+    path: Vec<(&'a str, Option<u32>)>,
 }
 
 /// A resolved initializer destination.
@@ -94,36 +145,41 @@ struct AggSlot<'a> {
     agg: &'a CAggregate,
     cursor: usize,
     union: bool,
+    path: Vec<(&'a str, Option<u32>)>,
 }
 
 struct ArraySlot<'a> {
     elem: Slot<'a>,
     len: Option<u32>,
     cursor: u32,
+    /// The member the array belongs to, for truncation reporting.
+    holder: Option<Holder<'a>>,
 }
 
 impl<'a> Slot<'a> {
     fn copy(&self) -> Self {
         match self {
-            Slot::Callable(h) => Slot::Callable(*h),
+            Slot::Callable(h) => Slot::Callable(h.clone()),
             Slot::Agg(a) => Slot::Agg(Box::new(AggSlot {
                 file: a.file,
                 decl: a.decl,
                 agg: a.agg,
                 cursor: a.cursor,
                 union: a.union,
+                path: a.path.clone(),
             })),
             Slot::Array(a) => Slot::Array(Box::new(ArraySlot {
                 elem: a.elem.copy(),
                 len: a.len,
                 cursor: a.cursor,
+                holder: a.holder.clone(),
             })),
         }
     }
 
     fn holder(&self) -> Option<Holder<'a>> {
         match self {
-            Slot::Callable(h) => Some(*h),
+            Slot::Callable(h) => Some(h.clone()),
             _ => None,
         }
     }
@@ -137,7 +193,11 @@ struct Filled<'a> {
 }
 
 /// Build the run's slot table. Empty when no file carries initializers.
-pub(crate) fn collect<'a>(idx: &mut Idx<'a>, aliases: &TemplateLookup) -> TableSlots<'a> {
+pub(crate) fn collect<'a>(
+    idx: &mut Idx<'a>,
+    aliases: &TemplateLookup,
+    objects: bool,
+) -> TableSlots<'a> {
     let facts: &'a [cgg_core::FileFacts] = idx.facts;
     let mut out = TableSlots::default();
     for file in facts {
@@ -145,14 +205,33 @@ pub(crate) fn collect<'a>(idx: &mut Idx<'a>, aliases: &TemplateLookup) -> TableS
             continue;
         };
         for decl in &cf.initializers {
-            let Some(filled) = walk_decl(idx, file.file, decl) else {
+            if decl.local {
                 continue;
+            }
+            let Some(walked) = walk_decl(idx, file.file, decl) else {
+                continue;
+            };
+            let (filled, complete, truncated_arrays, truncated_structs) = walked;
+            let mut object = if objects {
+                let object = out.objects.entry((file.file, decl.site_byte)).or_default();
+                object.complete = complete;
+                object.truncated_arrays = truncated_arrays;
+                object.truncated_structs = truncated_structs;
+                Some(object)
+            } else {
+                None
             };
             // Within one initializer the last assignment to a slot wins,
             // including a null/unknown value. Different objects still union.
             let mut seen = HashSet::new();
             for f in filled.into_iter().rev() {
-                if !seen.insert((f.holder.file, f.holder.decl, f.holder.field, f.index)) {
+                if !seen.insert((
+                    f.holder.file,
+                    f.holder.decl,
+                    f.holder.field,
+                    f.index,
+                    f.holder.path.clone(),
+                )) {
                     continue;
                 }
                 let Some(id) = f
@@ -161,7 +240,7 @@ pub(crate) fn collect<'a>(idx: &mut Idx<'a>, aliases: &TemplateLookup) -> TableS
                 else {
                     continue;
                 };
-                let member = out
+                let global = out
                     .sites
                     .entry((f.holder.file, f.holder.decl))
                     .or_default()
@@ -169,29 +248,49 @@ pub(crate) fn collect<'a>(idx: &mut Idx<'a>, aliases: &TemplateLookup) -> TableS
                     .or_default();
                 match f.index {
                     Some(i) => {
-                        let e = member.elems.entry(i).or_default();
+                        let e = global.elems.entry(i).or_default();
                         if !e.contains(&id) {
                             e.push(id);
                         }
                     }
                     None => {
-                        if !member.scalar.contains(&id) {
-                            member.scalar.push(id);
+                        if !global.scalar.contains(&id) {
+                            global.scalar.push(id);
                         }
+                    }
+                }
+                if let Some(object) = &mut object {
+                    let mut path = f.holder.path.clone();
+                    match path.last_mut() {
+                        Some(last) => last.1 = f.index,
+                        None => path.push((f.holder.field, f.index)),
+                    }
+                    let local = object.slots.entry(path).or_default();
+                    if !local.contains(&id) {
+                        local.push(id);
                     }
                 }
             }
         }
     }
     for m in out.sites.values_mut() {
-        for s in m.values_mut() {
-            s.scalar.sort_unstable();
-            for v in s.elems.values_mut() {
-                v.sort_unstable();
-            }
+        sort_slots(m);
+    }
+    for o in out.objects.values_mut() {
+        for v in o.slots.values_mut() {
+            v.sort_unstable();
         }
     }
     out
+}
+
+fn sort_slots<'x>(m: &mut HashMap<&'x str, MemberSlots>) {
+    for s in m.values_mut() {
+        s.scalar.sort_unstable();
+        for v in s.elems.values_mut() {
+            v.sort_unstable();
+        }
+    }
 }
 
 fn resolve_target(
@@ -206,27 +305,65 @@ fn resolve_target(
         .or_else(|| aliases.get(file, name))
 }
 
+type Truncation<'a> = (
+    Vec<Filled<'a>>,
+    bool,
+    HashSet<(FileId, u32, &'a str)>,
+    HashSet<(FileId, u32)>,
+);
+
 /// Walk one initializer. `None` when the declared type is not a table
-/// whose root can be laid out.
+/// whose root can be laid out. The flags say which positions stayed
+/// known.
 fn walk_decl<'a>(
     idx: &mut Idx<'a>,
     file: FileId,
     decl: &'a CInitDecl,
-) -> Option<Vec<Filled<'a>>> {
+) -> Option<Truncation<'a>> {
     let closure = idx.closure(file);
     let root = idx.slot_of(&decl.recv, file, &closure, &decl.dims, None, 0);
     let mut root = root?;
     let mut out = Vec::new();
+    let mut complete = true;
+    let mut arrays = HashSet::new();
+    let mut structs = HashSet::new();
     {
-        let mut walk = Walk { idx, out: &mut out };
+        let mut walk = Walk {
+            idx,
+            out: &mut out,
+            complete: &mut complete,
+            arrays: &mut arrays,
+            structs: &mut structs,
+        };
         walk.list(&decl.items, &mut root);
     }
-    Some(out)
+    Some((out, complete, arrays, structs))
 }
 
 struct Walk<'a, 'o> {
     idx: &'o mut Idx<'a>,
     out: &'o mut Vec<Filled<'a>>,
+    complete: &'o mut bool,
+    arrays: &'o mut HashSet<(FileId, u32, &'a str)>,
+    structs: &'o mut HashSet<(FileId, u32)>,
+}
+
+impl<'a, 'o> Walk<'a, 'o> {
+    /// Record that positions after the current one are no longer known.
+    fn truncate(&mut self, slot: &Slot<'a>) {
+        match slot {
+            Slot::Array(a) => match &a.holder {
+                Some(h) => {
+                    self.arrays.insert((h.file, h.decl, h.field));
+                }
+                None => *self.complete = false,
+            },
+            Slot::Agg(a) => {
+                self.structs.insert((a.file, a.decl));
+            }
+            Slot::Callable(_) => {}
+        }
+    }
 }
 
 /// The slot a member's type denotes: an array of the element, or a
@@ -242,19 +379,21 @@ fn member_slot<'a>(
     if let Some((first, rest)) = m.dims.split_first() {
         // An array member is indexed first; its element decides the slot.
         let elem = if rest.is_empty() {
-            callable_member(idx, m, closure, holder, depth)
-                .or_else(|| idx.slot_of(&m.ty, file, closure, &[], Some(holder), depth))?
+            callable_member(idx, m, closure, holder.clone(), depth).or_else(|| {
+                idx.slot_of(&m.ty, file, closure, &[], Some(holder.clone()), depth)
+            })?
         } else {
-            nested_array(idx, m, file, closure, holder, rest, depth)?
+            nested_array(idx, m, file, closure, holder.clone(), rest, depth)?
         };
         return Some(Slot::Array(Box::new(ArraySlot {
             elem,
             len: *first,
             cursor: 0,
+            holder: Some(holder),
         })));
     }
-    callable_member(idx, m, closure, holder, depth)
-        .or_else(|| idx.slot_of(&m.ty, file, closure, &[], Some(holder), depth))
+    callable_member(idx, m, closure, holder.clone(), depth)
+        .or_else(|| idx.slot_of(&m.ty, file, closure, &[], Some(holder.clone()), depth))
 }
 
 fn nested_array<'a>(
@@ -268,15 +407,17 @@ fn nested_array<'a>(
 ) -> Option<Slot<'a>> {
     let (first, rest) = dims.split_first()?;
     let elem = if rest.is_empty() {
-        callable_member(idx, m, closure, holder, depth)
-            .or_else(|| idx.slot_of(&m.ty, file, closure, &[], Some(holder), depth))?
+        callable_member(idx, m, closure, holder.clone(), depth).or_else(|| {
+            idx.slot_of(&m.ty, file, closure, &[], Some(holder.clone()), depth)
+        })?
     } else {
-        nested_array(idx, m, file, closure, holder, rest, depth)?
+        nested_array(idx, m, file, closure, holder.clone(), rest, depth)?
     };
     Some(Slot::Array(Box::new(ArraySlot {
         elem,
         len: *first,
         cursor: 0,
+        holder: Some(holder),
     })))
 }
 
@@ -289,12 +430,11 @@ fn callable_member<'a>(
     holder: Holder<'a>,
     depth: u8,
 ) -> Option<Slot<'a>> {
-    (m.function_pointer && m.ty.stars == 1)
+    if m.function_pointer && m.ty.stars == 1 {
+        return Some(Slot::Callable(holder));
+    }
+    idx.callable_member_shared(&m.ty, m.function_pointer, closure, depth)
         .then_some(Slot::Callable(holder))
-        .or_else(|| {
-            idx.callable_member_shared(&m.ty, m.function_pointer, closure, depth)
-                .then_some(Slot::Callable(holder))
-        })
 }
 
 impl<'a> Idx<'a> {
@@ -313,11 +453,13 @@ impl<'a> Idx<'a> {
             return None;
         }
         if let Some((first, rest)) = dims.split_first() {
-            let elem = self.slot_of(ty, origin, closure, rest, holder, depth + 1)?;
+            let elem =
+                self.slot_of(ty, origin, closure, rest, holder.clone(), depth + 1)?;
             return Some(Slot::Array(Box::new(ArraySlot {
                 elem,
                 len: *first,
                 cursor: 0,
+                holder,
             })));
         }
         let resolved = self.resolve(ty, origin, closure, depth)?;
@@ -331,6 +473,7 @@ impl<'a> Idx<'a> {
             agg,
             cursor: 0,
             union: agg.union,
+            path: holder.map(|h| h.path).unwrap_or_default(),
         })))
     }
 
@@ -380,6 +523,7 @@ impl<'a> Walk<'a, '_> {
                     // The next positional index is unknown as well.
                     None => {
                         self.out.truncate(start);
+                        self.truncate(slot);
                         return;
                     }
                 },
@@ -402,6 +546,7 @@ impl<'a> Walk<'a, '_> {
                         if !matches!(child, Slot::Callable(_)) {
                             // Brace elision fills leaves, not one whole
                             // member. Do not guess the next position.
+                            self.truncate(slot);
                             return;
                         }
                         self.value(other, &mut child, index);
@@ -498,7 +643,7 @@ impl<'a> Walk<'a, '_> {
     /// The slot child at the current cursor without moving the parent.
     fn peek(&mut self, slot: &Slot<'a>) -> Option<Slot<'a>> {
         match slot {
-            Slot::Callable(h) => Some(Slot::Callable(*h)),
+            Slot::Callable(h) => Some(Slot::Callable(h.clone())),
             Slot::Array(a) => Some(a.elem.copy()),
             Slot::Agg(a) => {
                 if a.union && a.cursor > 0 {
@@ -538,10 +683,13 @@ impl<'a> Walk<'a, '_> {
         let file = a.file;
         let m: &'a CMember = a.agg.members.get(idx)?;
         let closure = self.idx.closure(file);
+        let mut path = a.path.clone();
+        path.push((m.name.as_str(), None));
         let holder = Holder {
             file,
             decl: a.decl,
             field: m.name.as_str(),
+            path,
         };
         member_slot(self.idx, m, file, &closure, holder, 0)
     }

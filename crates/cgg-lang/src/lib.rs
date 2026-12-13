@@ -139,6 +139,14 @@ pub struct ExtractCtx<'a> {
     /// The `lombok.config` defaults in force for the file (`crate::lombok`):
     /// Lombok's own defaults when no config applies.
     lombok: Option<&'a crate::lombok::LombokConfig>,
+
+    /// The effective C preprocessor configuration of the file from
+    /// `--c-profile`: macro name to its value, `None` for explicitly
+    /// undefined. Absent names are unknown. The guard evaluator
+    /// (`crate::plugins::c_profile`) drops a field-dispatch site only when
+    /// an enclosing branch is proved not to compile; no profile means no
+    /// filtering and an unchanged graph.
+    pub c_profile: Option<&'a std::collections::BTreeMap<String, Option<i64>>>,
 }
 
 /// The verb a registrar gates on, lowercased. A rule may name the
@@ -307,6 +315,7 @@ impl<'a> ExtractCtx<'a> {
             test_file: false,
             template: false,
             lombok: None,
+            c_profile: None,
         }
     }
 
@@ -380,6 +389,19 @@ impl<'a> ExtractCtx<'a> {
     #[must_use]
     pub fn for_lombok(self, lombok: Option<&'a crate::lombok::LombokConfig>) -> Self {
         Self { lombok, ..self }
+    }
+
+    /// The same context with the file's effective C configuration from
+    /// `--c-profile` (see [`ExtractCtx::c_profile`]).
+    #[must_use]
+    pub fn for_c_profile(
+        self,
+        profile: Option<&'a std::collections::BTreeMap<String, Option<i64>>>,
+    ) -> Self {
+        Self {
+            c_profile: profile,
+            ..self
+        }
     }
 
     /// The file's `lombok.config` defaults (Lombok's own when none).

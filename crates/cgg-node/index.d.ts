@@ -233,6 +233,8 @@ export interface AnalyzeOptions {
    * fields. Off by default.
    */
   indirectCalls?: boolean
+  /** Path to an explicit C macro profile; requires indirectCalls. */
+  cProfile?: string
 }
 
 /**

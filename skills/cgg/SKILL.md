@@ -674,8 +674,11 @@ silently guessing.
   macros can also contribute a call to a named function at the written
   invocation. A quoted C implementation include can also produce distinct
   `prefix_##name` function instances. Calls between those functions keep
-  the prefix and the template's source location. cgg does not evaluate
-  `#if` build flags.
+  the prefix and the template's source location. cgg does not preprocess
+  the source tree. For build-specific C indirect dispatch, combine
+  `--indirect-calls` with `--c-profile FILE`, e.g. a JSON profile
+  `{"units":{"parser.c":{"WIDE":null,"FEATURE":1}}}`. An omitted macro
+  is unknown, not undefined; use `null` only for a known undefined macro.
 - `--profile` prints a per-phase timing breakdown to stderr.
 - Type inference is partial: it handles parameters, locals,
   constructors, and return types, but not full generic resolution.

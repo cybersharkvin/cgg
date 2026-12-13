@@ -104,6 +104,12 @@ fn unsupported(opts: &RunOptions) -> Vec<(&'static str, &'static str)> {
              analysis with them on",
         ));
     }
+    if opts.c_profile.is_some() {
+        out.push((
+            "--c-profile",
+            "requires C source and macro guards during analysis",
+        ));
+    }
     if opts.fanout_cap != cgg_resolve::cross_file::DEFAULT_FANOUT_CAP as u32 {
         out.push((
             "--fanout-cap",
@@ -572,6 +578,13 @@ mod tests {
                     ..RunOptions::default()
                 },
                 "--indirect-calls",
+            ),
+            (
+                RunOptions {
+                    c_profile: Some("c.json".into()),
+                    ..RunOptions::default()
+                },
+                "--c-profile",
             ),
             (
                 RunOptions {

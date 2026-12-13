@@ -34,12 +34,17 @@
 
 use std::collections::{HashMap, HashSet};
 
+use cgg_core::facts::TemplateOverride;
+
+use super::c_profile::Active;
 use cgg_core::indirect_c::{
     CAggregate, CCallbackArg, CCallbackSite, CFieldSite, CFieldStore, CIndirectFacts,
     CInitDecl, CInitIndex, CInitItem, CMacroActual, CMacroCall, CMember, CTypeBase,
     CTypeRef, CTypedef,
 };
 use tree_sitter::{Node, Tree};
+
+mod origin;
 
 /// A name bound over `start_byte..end_byte` together with its declared
 /// type. Parameters and locals share the table; scope filtering is by
@@ -102,12 +107,44 @@ struct Walk<'s> {
     object_defines: HashMap<String, u32>,
     function_defines: HashMap<String, u32>,
     earliest_include: Option<u32>,
+    /// `--c-profile` guard evaluation; `None` keeps the unconditional walk.
+    guards: Option<super::c_profile::Guards<'s>>,
+    /// The file's macro directives so far, for the builder in effect at an
+    /// include site.
+    overrides: &'s [TemplateOverride],
+    /// Profile decision for each macro directive, by start byte.
+    activity: HashMap<u32, Active>,
+    /// Object-like aliases (`#define A B`) with `None` for `#undef`, in
+    /// source order. A call designator can be one, so it is expanded
+    /// before the accessor is looked up.
+    aliases: Vec<Alias>,
+}
+
+/// One object-like or function-like macro directive, for alias and
+/// builder replay. `undef` is an `#undef`; `param` is the single
+/// parameter of a function-like macro.
+#[derive(Clone)]
+struct Alias {
+    name: String,
+    byte: u32,
+    body: Option<String>,
+    param: Option<String>,
+    undef: bool,
 }
 
 /// Every field-store fact of one file, in source order.
-pub(super) fn collect(tree: &Tree, src: &[u8]) -> CIndirectFacts {
+pub(super) fn collect<'s>(
+    tree: &Tree,
+    src: &'s [u8],
+    guards: Option<super::c_profile::Guards<'s>>,
+    overrides: &'s [TemplateOverride],
+) -> CIndirectFacts {
     let mut w = Walk {
         src,
+        guards,
+        overrides,
+        activity: HashMap::new(),
+        aliases: Vec::new(),
         out: CIndirectFacts::default(),
         bindings: Vec::new(),
         scopes: vec![u32::MAX],
@@ -170,9 +207,19 @@ impl Walk<'_> {
         n.utf8_text(self.src).unwrap_or("")
     }
 
+    /// A profile proves the source at `node` is not compiled. Facts that
+    /// are not dispatch sites (aggregates, stores, callback witnesses)
+    /// stay unconditional; only a site here can become a false edge.
+    fn inactive(&self, node: Node) -> bool {
+        self.guards
+            .as_ref()
+            .is_some_and(|g| g.active_at(node).definitely_inactive())
+    }
+
     fn visit(&mut self, node: Node) {
         match node.kind() {
             "function_definition" => {
+                self.record_getter(node);
                 self.parameters(node);
                 let end = node.end_byte() as u32;
                 self.scopes.push(end);
@@ -220,13 +267,45 @@ impl Walk<'_> {
                 self.walk_children(node);
                 return;
             }
-            "preproc_include" | "preproc_def" | "preproc_function_def" => {
+            "preproc_include"
+            | "preproc_def"
+            | "preproc_function_def"
+            | "preproc_call" => {
+                if let Some(g) = self.guards.as_ref() {
+                    self.activity
+                        .insert(node.start_byte() as u32, g.active_at(node));
+                }
+                if node.kind() == "preproc_include" {
+                    self.record_include_origin(node);
+                } else if let Some(g) = self.guards.as_ref() {
+                    if g.active_at(node) != Active::No {
+                        self.record_alias(node);
+                    }
+                }
                 self.record_directive(node);
                 self.walk_children(node);
                 return;
             }
             "assignment_expression" => {
                 self.record_store(node);
+                self.record_call_store(node);
+                self.walk_children(node);
+                return;
+            }
+            "pointer_expression" => {
+                self.record_escape(node);
+                self.walk_children(node);
+                return;
+            }
+            "update_expression" => {
+                if let Some(arg) = node.child_by_field_name("argument") {
+                    self.record_hazard(arg, node.start_byte() as u32);
+                }
+                self.walk_children(node);
+                return;
+            }
+            "compound_literal_expression" => {
+                self.record_compound_literal(node);
                 self.walk_children(node);
                 return;
             }
@@ -291,8 +370,51 @@ impl Walk<'_> {
         let mut c = decl.walk();
         for d in decl.children_by_field_name("declarator", &mut c) {
             self.bind_in(d, decl, end, None);
+            self.record_declarator_write(decl, d);
         }
         self.record_misparsed_actuals(decl);
+    }
+
+    /// A local `T x = {…}` initializer, a `T x = other` copy, or a
+    /// compound literal, so the origin pass sees every value source.
+    fn record_declarator_write(&mut self, decl: Node, d: Node) {
+        if d.kind() != "init_declarator" {
+            return;
+        }
+        let Some(inner) = d.child_by_field_name("declarator") else {
+            return;
+        };
+        let Some(value) = d.child_by_field_name("value") else {
+            return;
+        };
+        let Some(ty) = self.type_of(decl, inner) else {
+            return;
+        };
+        let value = unwrap_parens(value);
+        if value.kind() == "initializer_list" {
+            self.record_local_initializer(value, ty);
+        } else {
+            self.record_whole_write(inner, d.start_byte() as u32);
+        }
+    }
+
+    /// `(struct S){.f = …}`: a brace list whose object is unnamed.
+    fn record_compound_literal(&mut self, node: Node) {
+        let Some(ty_node) = node.child_by_field_name("type") else {
+            return;
+        };
+        let base = match ty_node.kind() {
+            "struct_specifier" => self.tag_base(ty_node, false),
+            "union_specifier" => self.tag_base(ty_node, true),
+            "type_identifier" | "identifier" => {
+                CTypeBase::Alias(self.text(ty_node).to_string())
+            }
+            _ => CTypeBase::Other,
+        };
+        let Some(value) = node.child_by_field_name("value") else {
+            return;
+        };
+        self.record_local_initializer(value, CTypeRef { base, stars: 0 });
     }
 
     /// File-scope objects with a brace initializer. The list is kept as
@@ -320,7 +442,12 @@ impl Walk<'_> {
             let Some(ty) = self.initializer_type(decl, inner) else {
                 continue;
             };
+            let name = declared_name(inner)
+                .map(|n| self.text(n).to_string())
+                .unwrap_or_default();
             self.out.initializers.push(CInitDecl {
+                name,
+                local: false,
                 recv: ty,
                 dims: array_dims(inner, self.src),
                 site_byte: d.start_byte() as u32,
@@ -652,9 +779,16 @@ impl Walk<'_> {
         let Some(left) = node.child_by_field_name("left") else {
             return;
         };
+        let byte = node.start_byte() as u32;
         let (field, recv, arrow, array, index) = match field_and_index(left, self.src) {
             Some(v) => v,
-            None => return,
+            None => {
+                // `p = q`, `*p = q`: every field of the object changes.
+                self.record_whole_write(left, byte);
+                // `(*p).f = q`, `p[i].f = q`, `make()->f = q`.
+                self.record_hazard(left, byte);
+                return;
+            }
         };
         let Some(right) = node.child_by_field_name("right") else {
             return;
@@ -687,6 +821,9 @@ impl Walk<'_> {
     }
 
     fn record_call(&mut self, node: Node) {
+        if self.inactive(node) {
+            return;
+        }
         let Some(func) = node.child_by_field_name("function") else {
             return;
         };
@@ -1049,6 +1186,9 @@ impl Walk<'_> {
     /// knows, so every eligible position is kept. Ordinary calls whose
     /// name is no macro simply never match.
     fn record_macro_actuals(&mut self, node: Node) {
+        if self.inactive(node) {
+            return;
+        }
         let Some(func) = node.child_by_field_name("function") else {
             return;
         };
@@ -2065,10 +2205,189 @@ mod tests {
     use super::*;
 
     fn collect_src(text: &str) -> CIndirectFacts {
+        collect_src_profile(text, None)
+    }
+
+    fn collect_src_profile(
+        text: &str,
+        profile: Option<&std::collections::BTreeMap<String, Option<i64>>>,
+    ) -> CIndirectFacts {
         let mut p = tree_sitter::Parser::new();
         p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
         let tree = p.parse(text, None).unwrap();
-        collect(&tree, text.as_bytes())
+        let guards = profile.map(|p| {
+            crate::plugins::c_profile::Guards::new(tree.root_node(), text.as_bytes(), p)
+        });
+        collect(&tree, text.as_bytes(), guards, &[])
+    }
+
+    fn sites_with(profile: &[(&str, Option<i64>)], text: &str) -> Vec<CFieldSite> {
+        let profile: std::collections::BTreeMap<String, Option<i64>> = profile
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), *v))
+            .collect();
+        collect_src_profile(text, Some(&profile)).sites
+    }
+
+    #[test]
+    fn a_profile_drops_only_a_provably_inactive_field_site() {
+        let text = "struct S { int (*f)(void); };\nvoid g(struct S *s) {\n#ifdef X\n s->f();\n#endif\n}\n";
+        assert_eq!(sites_with(&[("X", None)], text).len(), 0);
+        assert_eq!(sites_with(&[("X", Some(1))], text).len(), 1);
+        assert_eq!(sites_with(&[], text).len(), 1);
+    }
+
+    #[test]
+    fn a_profile_drops_a_site_under_a_disabled_else() {
+        let text = "struct S { int (*f)(void); };\nvoid g(struct S *s) {\n#ifdef X\na();\n#else\n s->f();\n#endif\n}\n";
+        assert_eq!(sites_with(&[("X", Some(1))], text).len(), 0);
+        assert_eq!(sites_with(&[("X", None)], text).len(), 1);
+    }
+
+    #[test]
+    fn an_unknown_arm_or_redefinition_keeps_the_site() {
+        let text = "struct S { int (*f)(void); };\nvoid g(struct S *s) {\n#if X && Y\n s->f();\n#endif\n}\n";
+        assert_eq!(sites_with(&[("X", Some(1))], text).len(), 1);
+        let text = "#undef X\nstruct S { int (*f)(void); };\nvoid g(struct S *s) {\n#ifdef X\n s->f();\n#endif\n}\n";
+        assert_eq!(sites_with(&[("X", Some(1))], text).len(), 1);
+    }
+
+    #[test]
+    fn a_profile_drops_a_macro_call_candidate_under_the_same_rule() {
+        let text = "#define U(e) ((e)->f())\nstruct S { int (*f)(void); };\nvoid g(struct S *s) {\n#ifndef K\n U(s);\n#endif\n}\n";
+        let calls = |profile: &[(&str, Option<i64>)]| {
+            let profile: std::collections::BTreeMap<String, Option<i64>> = profile
+                .iter()
+                .map(|(k, v)| ((*k).to_string(), *v))
+                .collect();
+            collect_src_profile(text, Some(&profile)).macro_calls.len()
+        };
+        assert_eq!(calls(&[("K", Some(1))]), 0);
+        assert_eq!(calls(&[("K", None)]), 1);
+        let mut p = tree_sitter::Parser::new();
+        p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
+        let tree = p.parse(text, None).unwrap();
+        assert_eq!(
+            collect(&tree, text.as_bytes(), None, &[]).macro_calls.len(),
+            1
+        );
+    }
+
+    fn map(
+        profile: &[(&str, Option<i64>)],
+    ) -> std::collections::BTreeMap<String, Option<i64>> {
+        profile
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), *v))
+            .collect()
+    }
+
+    #[test]
+    fn a_getter_keeps_outer_certainty_and_static_storage() {
+        let text = "struct O { int m; };\nstruct E { void (*f)(void); };\nstatic struct O o;\nstatic struct E *get(void) { return &o.m; }\n";
+        let facts = collect_src_profile(text, Some(&map(&[])));
+        assert_eq!(facts.getters.len(), 1);
+        assert!(facts.getters[0].outer_certain);
+        assert!(facts.getters[0].file_local);
+        assert!(!facts.getters[0].uncertain);
+    }
+
+    #[test]
+    fn a_getter_in_a_disabled_arm_is_dropped_and_an_unknown_outer_arm_is_marked() {
+        let text = "struct O { int m; };\nstruct E { void (*f)(void); };\nstatic struct O o;\n#ifdef B\nstatic struct E *get(void) { return &o.m; }\n#endif\n";
+        assert_eq!(
+            collect_src_profile(text, Some(&map(&[("B", None)])))
+                .getters
+                .len(),
+            0
+        );
+        let facts = collect_src_profile(text, Some(&map(&[])));
+        assert_eq!(facts.getters.len(), 1);
+        assert!(!facts.getters[0].outer_certain);
+    }
+
+    #[test]
+    fn a_return_in_a_disabled_arm_is_dropped() {
+        let text = "struct O { int m; };\nstruct E { void (*f)(void); };\nstatic struct O o;\nstatic struct E *get(void) {\n#ifdef A\n return &o.m;\n#endif\n}\n";
+        assert_eq!(
+            collect_src_profile(text, Some(&map(&[("A", None)])))
+                .getters
+                .len(),
+            0
+        );
+        let facts = collect_src_profile(text, Some(&map(&[("A", Some(1))])));
+        assert_eq!(facts.getters.len(), 1);
+        assert!(facts.getters[0].outer_certain);
+        assert!(!facts.getters[0].uncertain);
+    }
+
+    #[test]
+    fn an_alias_expands_only_a_whole_identifier() {
+        let head = "void real(void);\nstruct S { void (*f)(void); };\n";
+        let body = "void g(struct S *p) { p->f = A(); }\n";
+        let callee = |define: &str| {
+            let text = format!("{define}{head}{body}");
+            collect_src_profile(&text, Some(&map(&[])))
+                .call_stores
+                .first()
+                .and_then(|c| c.callee.clone())
+        };
+        assert_eq!(callee("#define A real\n").as_deref(), Some("real"));
+        assert_eq!(callee("#define A (real)\n"), None);
+        assert_eq!(callee("#define A real \n#undef A\n"), None);
+    }
+
+    #[test]
+    fn an_alias_under_an_unknown_arm_abstains() {
+        let text = "#ifdef X\n#define A one\n#else\n#define A two\n#endif\nvoid one(void);\nvoid two(void);\nstruct S { void (*f)(void); };\nvoid g(struct S *p) { p->f = A(); }\n";
+        let callee = |profile: &[(&str, Option<i64>)]| {
+            collect_src_profile(text, Some(&map(profile)))
+                .call_stores
+                .first()
+                .and_then(|c| c.callee.clone())
+        };
+        assert_eq!(callee(&[]), None);
+        assert_eq!(callee(&[("X", Some(1))]).as_deref(), Some("one"));
+        assert_eq!(callee(&[("X", None)]).as_deref(), Some("two"));
+    }
+
+    #[test]
+    fn an_unknown_builder_override_is_marked_unproven() {
+        use crate::LanguagePlugin;
+        let build = |profile: &[(&str, Option<i64>)]| {
+            let mut p = tree_sitter::Parser::new();
+            p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
+            let text = "#ifdef X\n#define NS(x) x##NS\n#endif\n#include \"t.c\"\n";
+            let tree = p.parse(text, None).unwrap();
+            let profile = map(profile);
+            let ctx = crate::ExtractCtx::plain()
+                .with_indirect_calls(true)
+                .for_c_profile(Some(&profile));
+            super::super::c::CPlugin.extract(
+                &ctx,
+                cgg_core::ids::FileId::new(0),
+                std::path::Path::new("/t/u.c"),
+                &tree,
+                text.as_bytes(),
+            )
+        };
+        let unknown = build(&[]);
+        let b = &unknown.c_indirect.as_deref().unwrap().include_builders[0];
+        assert_eq!(b.name, "NS");
+        assert!(b.unknown);
+        let defined = build(&[("X", Some(1))]);
+        let b = &defined.c_indirect.as_deref().unwrap().include_builders[0];
+        assert!(!b.unknown);
+        assert_eq!(b.suffix, "NS");
+        let disabled = build(&[("X", None)]);
+        assert!(
+            disabled
+                .c_indirect
+                .as_deref()
+                .unwrap()
+                .include_builders
+                .is_empty()
+        );
     }
 
     #[test]

@@ -65,7 +65,7 @@ pub(in crate::plugins) fn conditional(node: Node, src: &[u8]) -> bool {
 /// In dual-language headers, only the `extern "C" {` and `}` tokens
 /// are conditional. The C grammar can put everything between the two
 /// `#endif`s inside a single linkage specification and `preproc_ifdef`.
-pub(super) fn linkage_wrapper(n: Node, src: &[u8]) -> bool {
+pub(crate) fn linkage_wrapper(n: Node, src: &[u8]) -> bool {
     if !n
         .child_by_field_name("name")
         .is_some_and(|name| &src[name.byte_range()] == b"__cplusplus")
@@ -92,7 +92,7 @@ pub(super) fn linkage_wrapper(n: Node, src: &[u8]) -> bool {
 
 /// A file-enclosing `#ifndef NAME` with a leading `#define NAME` and no
 /// alternative is read as an include guard, not a configuration choice.
-pub(super) fn include_guard(node: Node, src: &[u8]) -> bool {
+pub(crate) fn include_guard(node: Node, src: &[u8]) -> bool {
     if node.child(0).is_none_or(|n| n.kind() != "#ifndef")
         || node.parent().is_none_or(|n| n.kind() != "translation_unit")
         || node.child_by_field_name("alternative").is_some()

@@ -1,0 +1,44 @@
+{
+  "units": {
+    "xmlparse.c": {
+      "BYTEORDER": 1234,
+      "XML_ATTR_INFO": null,
+      "XML_CONTEXT_BYTES": 1024,
+      "XML_DTD": 1,
+      "XML_NS": 1,
+      "XML_UNICODE": null
+    },
+    "xmlrole.c": {
+      "BYTEORDER": 1234,
+      "XML_ATTR_INFO": null,
+      "XML_CONTEXT_BYTES": 1024,
+      "XML_DTD": 1,
+      "XML_NS": 1,
+      "XML_UNICODE": null
+    },
+    "xmltok.c": {
+      "BYTEORDER": 1234,
+      "XML_ATTR_INFO": null,
+      "XML_CONTEXT_BYTES": 1024,
+      "XML_DTD": 1,
+      "XML_NS": 1,
+      "XML_UNICODE": null
+    },
+    "xmltok_impl.c": {
+      "BYTEORDER": 1234,
+      "XML_ATTR_INFO": null,
+      "XML_CONTEXT_BYTES": 1024,
+      "XML_DTD": 1,
+      "XML_NS": 1,
+      "XML_UNICODE": null
+    },
+    "xmltok_ns.c": {
+      "BYTEORDER": 1234,
+      "XML_ATTR_INFO": null,
+      "XML_CONTEXT_BYTES": 1024,
+      "XML_DTD": 1,
+      "XML_NS": 1,
+      "XML_UNICODE": null
+    }
+  }
+}

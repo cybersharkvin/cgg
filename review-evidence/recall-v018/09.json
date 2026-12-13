@@ -1,0 +1,569 @@
+{
+  "draft": "https://github.com/cybersharkvin/cgg/pull/8",
+  "base": "6fec0f0799742d406e02fe144c5f2d1919618d78",
+  "head": "0117e38190d1461c9488ebfe3ca34cac334b5a21",
+  "tested_code_head": "ed35e1a605a21ee3ca539f15bc8dd7b114a749e7",
+  "flags_base": "--dynamic-dispatch --indirect-calls --fanout-cap 64",
+  "flags_head": "--dynamic-dispatch --indirect-calls --fanout-cap 64",
+  "libexpat_profile": {
+    "base": true,
+    "head": true
+  },
+  "common_flags": "--jobs 1 --no-entry-nodes --include-external --include-stdlib -t json",
+  "tests": [
+    "c_config_alias",
+    "c_included_conversion",
+    "indirect_calls"
+  ],
+  "passed": 19,
+  "pins": {
+    "pyyaml": {
+      "commit": "538b5c93f7d5dee40322893c1e524e94a4f8bbde",
+      "manifest": "64825940b0cfaf606b2319f10dea13ce95da357ec39843072caffbe98f8f8304",
+      "truth_sha": "adbe9fac212f9dd02d41d4a4d070961f7ca7bba36a24cfa29023b304922c972b"
+    },
+    "click": {
+      "commit": "6eeb50e948ea136db145280f6f5dd52eca3fa7e5",
+      "manifest": "c207dc59d83298787311e74eef100dc218378b1caf058dad4d0220e23a85c16c",
+      "truth_sha": "1828793a2844736e15e282e9387596880302dd5dce996de170d633e78fe513e4"
+    },
+    "libexpat": {
+      "commit": "ac2b235d3cea96ed105bbfc0052ae9b79e8ccb78",
+      "manifest": "2183a88d11e7a84c880f1755f565e2d3123626f83e4a949de18ccbd00e63ed19",
+      "truth_sha": "d36df60dec9b025688beac14b14862c60bec3efdcbf22afd5ec5cc37a3bc71bb"
+    },
+    "cjson": {
+      "commit": "c69134d01746dcf551dd7724b4edb12f922eb0d1",
+      "manifest": "5ece9df5dd93e877189ccc83b31a9c7fa5abafff7070e7f8ca6940f1d567bc7f",
+      "truth_sha": "75ec7df07ce0e5d5995e02d82f69b487441e666c065bf8ab6a120f294b59eab4"
+    }
+  },
+  "results": {
+    "pyyaml": {
+      "total": 1111,
+      "before": 1001,
+      "after": 1001,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    },
+    "click": {
+      "total": 698,
+      "before": 425,
+      "after": 425,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    },
+    "libexpat": {
+      "total": 771,
+      "before": 475,
+      "after": 502,
+      "gained": 27,
+      "lost": 0,
+      "raw_additions": 68,
+      "raw_removals": 0,
+      "variant_checked": {
+        "before": 664,
+        "after": 696,
+        "gained": 32,
+        "lost": 0,
+        "rows_gained": [
+          [
+            "xmlparse.c",
+            969,
+            1074,
+            "xmltok_ns.c",
+            40,
+            "XmlGetUtf8InternalEncodingNS"
+          ],
+          [
+            "xmlparse.c",
+            969,
+            1077,
+            "xmltok_ns.c",
+            40,
+            "XmlGetUtf8InternalEncoding"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            2918,
+            "xmltok.c",
+            368,
+            "utf8_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            2918,
+            "xmltok.c",
+            505,
+            "latin1_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            2918,
+            "xmltok.c",
+            563,
+            "ascii_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            2918,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            2918,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            2918,
+            "xmltok.c",
+            1358,
+            "unknown_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            3064,
+            "xmltok.c",
+            1265,
+            "XmlUtf8Encode"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            3117,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            3146,
+            "xmltok.c",
+            505,
+            "latin1_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            3146,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            3146,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            2727,
+            3146,
+            "xmltok.c",
+            1358,
+            "unknown_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            3751,
+            3811,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            3751,
+            3811,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            5577,
+            5618,
+            "xmltok.c",
+            1265,
+            "XmlUtf8Encode"
+          ],
+          [
+            "xmlparse.c",
+            5777,
+            5911,
+            "xmltok.c",
+            1265,
+            "XmlUtf8Encode"
+          ],
+          [
+            "xmlparse.c",
+            6031,
+            6064,
+            "xmltok.c",
+            505,
+            "latin1_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6031,
+            6064,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6031,
+            6064,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6882,
+            6887,
+            "xmltok.c",
+            368,
+            "utf8_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6882,
+            6887,
+            "xmltok.c",
+            505,
+            "latin1_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6882,
+            6887,
+            "xmltok.c",
+            563,
+            "ascii_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6882,
+            6887,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6882,
+            6887,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ],
+          [
+            "xmlparse.c",
+            6882,
+            6887,
+            "xmltok.c",
+            1358,
+            "unknown_toUtf8"
+          ],
+          [
+            "xmltok.c",
+            1043,
+            1046,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmltok.c",
+            1043,
+            1046,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ],
+          [
+            "xmltok_ns.c",
+            94,
+            99,
+            "xmltok.c",
+            368,
+            "utf8_toUtf8"
+          ],
+          [
+            "xmltok_ns.c",
+            94,
+            99,
+            "xmltok.c",
+            725,
+            "little2_toUtf8"
+          ],
+          [
+            "xmltok_ns.c",
+            94,
+            99,
+            "xmltok.c",
+            736,
+            "big2_toUtf8"
+          ]
+        ],
+        "rows_lost": []
+      },
+      "rows_gained": [
+        [
+          "xmlparse.c",
+          2727,
+          2918,
+          "xmltok.c",
+          368,
+          "utf8_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          2918,
+          "xmltok.c",
+          505,
+          "latin1_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          2918,
+          "xmltok.c",
+          563,
+          "ascii_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          2918,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          2918,
+          "xmltok.c",
+          736,
+          "big2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          2918,
+          "xmltok.c",
+          1358,
+          "unknown_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          3064,
+          "xmltok.c",
+          1265,
+          "XmlUtf8Encode"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          3117,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          3146,
+          "xmltok.c",
+          505,
+          "latin1_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          3146,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          3146,
+          "xmltok.c",
+          736,
+          "big2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          2727,
+          3146,
+          "xmltok.c",
+          1358,
+          "unknown_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          3751,
+          3811,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          3751,
+          3811,
+          "xmltok.c",
+          736,
+          "big2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          5577,
+          5618,
+          "xmltok.c",
+          1265,
+          "XmlUtf8Encode"
+        ],
+        [
+          "xmlparse.c",
+          5777,
+          5911,
+          "xmltok.c",
+          1265,
+          "XmlUtf8Encode"
+        ],
+        [
+          "xmlparse.c",
+          6031,
+          6064,
+          "xmltok.c",
+          505,
+          "latin1_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6031,
+          6064,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6031,
+          6064,
+          "xmltok.c",
+          736,
+          "big2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6882,
+          6887,
+          "xmltok.c",
+          368,
+          "utf8_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6882,
+          6887,
+          "xmltok.c",
+          505,
+          "latin1_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6882,
+          6887,
+          "xmltok.c",
+          563,
+          "ascii_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6882,
+          6887,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6882,
+          6887,
+          "xmltok.c",
+          736,
+          "big2_toUtf8"
+        ],
+        [
+          "xmlparse.c",
+          6882,
+          6887,
+          "xmltok.c",
+          1358,
+          "unknown_toUtf8"
+        ],
+        [
+          "xmltok.c",
+          1043,
+          1046,
+          "xmltok.c",
+          725,
+          "little2_toUtf8"
+        ],
+        [
+          "xmltok.c",
+          1043,
+          1046,
+          "xmltok.c",
+          736,
+          "big2_toUtf8"
+        ]
+      ],
+      "rows_lost": []
+    },
+    "cjson": {
+      "total": 1587,
+      "before": 1433,
+      "after": 1433,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    }
+  }
+}

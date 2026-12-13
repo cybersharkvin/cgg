@@ -1,0 +1,240 @@
+{
+  "draft": "https://github.com/cybersharkvin/cgg/pull/1",
+  "base": "f86b3acd7814e94854c2ed27d84bb13a1a37df73",
+  "head": "b2701cc95a1de66ba4c8a143822ddbc407a39609",
+  "tested_code_head": "b2701cc95a1de66ba4c8a143822ddbc407a39609",
+  "flags_base": "--dynamic-dispatch",
+  "flags_head": "--dynamic-dispatch",
+  "libexpat_profile": {
+    "base": false,
+    "head": false
+  },
+  "common_flags": "--jobs 1 --no-entry-nodes --include-external --include-stdlib -t json",
+  "tests": [
+    "python_dispatch_sites",
+    "receiver_screen"
+  ],
+  "passed": 5,
+  "pins": {
+    "pyyaml": {
+      "commit": "538b5c93f7d5dee40322893c1e524e94a4f8bbde",
+      "manifest": "64825940b0cfaf606b2319f10dea13ce95da357ec39843072caffbe98f8f8304",
+      "truth_sha": "adbe9fac212f9dd02d41d4a4d070961f7ca7bba36a24cfa29023b304922c972b"
+    },
+    "click": {
+      "commit": "6eeb50e948ea136db145280f6f5dd52eca3fa7e5",
+      "manifest": "c207dc59d83298787311e74eef100dc218378b1caf058dad4d0220e23a85c16c",
+      "truth_sha": "1828793a2844736e15e282e9387596880302dd5dce996de170d633e78fe513e4"
+    },
+    "libexpat": {
+      "commit": "ac2b235d3cea96ed105bbfc0052ae9b79e8ccb78",
+      "manifest": "2183a88d11e7a84c880f1755f565e2d3123626f83e4a949de18ccbd00e63ed19",
+      "truth_sha": "d36df60dec9b025688beac14b14862c60bec3efdcbf22afd5ec5cc37a3bc71bb"
+    },
+    "cjson": {
+      "commit": "c69134d01746dcf551dd7724b4edb12f922eb0d1",
+      "manifest": "5ece9df5dd93e877189ccc83b31a9c7fa5abafff7070e7f8ca6940f1d567bc7f",
+      "truth_sha": "75ec7df07ce0e5d5995e02d82f69b487441e666c065bf8ab6a120f294b59eab4"
+    }
+  },
+  "results": {
+    "pyyaml": {
+      "total": 1111,
+      "before": 553,
+      "after": 561,
+      "gained": 8,
+      "lost": 0,
+      "raw_additions": 8,
+      "raw_removals": 0,
+      "rows_gained": [
+        [
+          "yaml/constructor.py",
+          565,
+          570,
+          "yaml/constructor.py",
+          730,
+          "find_python_name"
+        ],
+        [
+          "yaml/constructor.py",
+          572,
+          577,
+          "yaml/constructor.py",
+          727,
+          "find_python_module"
+        ],
+        [
+          "yaml/constructor.py",
+          579,
+          585,
+          "yaml/constructor.py",
+          730,
+          "find_python_name"
+        ],
+        [
+          "yaml/constructor.py",
+          614,
+          617,
+          "yaml/constructor.py",
+          733,
+          "make_python_instance"
+        ],
+        [
+          "yaml/constructor.py",
+          614,
+          621,
+          "yaml/constructor.py",
+          737,
+          "set_python_instance_state"
+        ],
+        [
+          "yaml/constructor.py",
+          623,
+          648,
+          "yaml/constructor.py",
+          733,
+          "make_python_instance"
+        ],
+        [
+          "yaml/constructor.py",
+          623,
+          650,
+          "yaml/constructor.py",
+          737,
+          "set_python_instance_state"
+        ],
+        [
+          "yaml/representer.py",
+          33,
+          34,
+          "yaml/representer.py",
+          136,
+          "ignore_aliases"
+        ]
+      ],
+      "rows_lost": []
+    },
+    "click": {
+      "total": 698,
+      "before": 398,
+      "after": 408,
+      "gained": 10,
+      "lost": 0,
+      "raw_additions": 31,
+      "raw_removals": 0,
+      "rows_gained": [
+        [
+          "click/core.py",
+          1080,
+          1085,
+          "click/core.py",
+          1827,
+          "collect_usage_pieces"
+        ],
+        [
+          "click/core.py",
+          1166,
+          1180,
+          "click/core.py",
+          1832,
+          "format_options"
+        ],
+        [
+          "click/core.py",
+          1221,
+          1255,
+          "click/core.py",
+          1864,
+          "parse_args"
+        ],
+        [
+          "click/core.py",
+          1377,
+          1445,
+          "click/core.py",
+          1878,
+          "invoke"
+        ],
+        [
+          "click/core.py",
+          2158,
+          2190,
+          "click/core.py",
+          3014,
+          "_parse_decls"
+        ],
+        [
+          "click/core.py",
+          2158,
+          2190,
+          "click/core.py",
+          3490,
+          "_parse_decls"
+        ],
+        [
+          "click/core.py",
+          2338,
+          2362,
+          "click/core.py",
+          3317,
+          "value_from_envvar"
+        ],
+        [
+          "click/core.py",
+          2587,
+          2610,
+          "click/core.py",
+          3359,
+          "consume_value"
+        ],
+        [
+          "click/core.py",
+          2587,
+          2635,
+          "click/core.py",
+          3421,
+          "process_value"
+        ],
+        [
+          "click/exceptions.py",
+          54,
+          59,
+          "click/exceptions.py",
+          327,
+          "format_message"
+        ]
+      ],
+      "rows_lost": []
+    },
+    "libexpat": {
+      "total": 771,
+      "before": 401,
+      "after": 401,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "variant_checked": {
+        "before": 401,
+        "after": 401,
+        "gained": 0,
+        "lost": 0,
+        "rows_gained": [],
+        "rows_lost": []
+      },
+      "rows_gained": [],
+      "rows_lost": []
+    },
+    "cjson": {
+      "total": 1587,
+      "before": 1137,
+      "after": 1137,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    }
+  }
+}

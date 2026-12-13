@@ -1,0 +1,115 @@
+{
+  "draft": "https://github.com/cybersharkvin/cgg/pull/5",
+  "base": "8f0c5b5cc8b9cb5dd7f0a8db96b3516eb207003e",
+  "head": "d3a3b06fa55092fa8881b78ebaed376b655d61b3",
+  "tested_code_head": "d3a3b06fa55092fa8881b78ebaed376b655d61b3",
+  "flags_base": "--dynamic-dispatch --indirect-calls --fanout-cap 64",
+  "flags_head": "--dynamic-dispatch --indirect-calls --fanout-cap 64",
+  "libexpat_profile": {
+    "base": false,
+    "head": false
+  },
+  "common_flags": "--jobs 1 --no-entry-nodes --include-external --include-stdlib -t json",
+  "tests": [
+    "indirect_calls"
+  ],
+  "passed": 9,
+  "pins": {
+    "pyyaml": {
+      "commit": "538b5c93f7d5dee40322893c1e524e94a4f8bbde",
+      "manifest": "64825940b0cfaf606b2319f10dea13ce95da357ec39843072caffbe98f8f8304",
+      "truth_sha": "adbe9fac212f9dd02d41d4a4d070961f7ca7bba36a24cfa29023b304922c972b"
+    },
+    "click": {
+      "commit": "6eeb50e948ea136db145280f6f5dd52eca3fa7e5",
+      "manifest": "c207dc59d83298787311e74eef100dc218378b1caf058dad4d0220e23a85c16c",
+      "truth_sha": "1828793a2844736e15e282e9387596880302dd5dce996de170d633e78fe513e4"
+    },
+    "libexpat": {
+      "commit": "ac2b235d3cea96ed105bbfc0052ae9b79e8ccb78",
+      "manifest": "2183a88d11e7a84c880f1755f565e2d3123626f83e4a949de18ccbd00e63ed19",
+      "truth_sha": "d36df60dec9b025688beac14b14862c60bec3efdcbf22afd5ec5cc37a3bc71bb"
+    },
+    "cjson": {
+      "commit": "c69134d01746dcf551dd7724b4edb12f922eb0d1",
+      "manifest": "5ece9df5dd93e877189ccc83b31a9c7fa5abafff7070e7f8ca6940f1d567bc7f",
+      "truth_sha": "75ec7df07ce0e5d5995e02d82f69b487441e666c065bf8ab6a120f294b59eab4"
+    }
+  },
+  "results": {
+    "pyyaml": {
+      "total": 1111,
+      "before": 1001,
+      "after": 1001,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    },
+    "click": {
+      "total": 698,
+      "before": 425,
+      "after": 425,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    },
+    "libexpat": {
+      "total": 771,
+      "before": 474,
+      "after": 474,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "variant_checked": {
+        "before": 474,
+        "after": 474,
+        "gained": 0,
+        "lost": 0,
+        "rows_gained": [],
+        "rows_lost": []
+      },
+      "rows_gained": [],
+      "rows_lost": []
+    },
+    "cjson": {
+      "total": 1587,
+      "before": 1433,
+      "after": 1433,
+      "gained": 0,
+      "lost": 0,
+      "raw_additions": 0,
+      "raw_removals": 0,
+      "rows_gained": [],
+      "rows_lost": []
+    }
+  },
+  "cap_boundary": {
+    "5/137": {
+      "emitted": 0,
+      "exact": false,
+      "exit_removed": false
+    },
+    "5/138": {
+      "emitted": 0,
+      "exact": false,
+      "exit_removed": false
+    },
+    "6/137": {
+      "emitted": 0,
+      "exact": false,
+      "exit_removed": true
+    },
+    "6/138": {
+      "emitted": 138,
+      "exact": true,
+      "exit_removed": true
+    }
+  }
+}

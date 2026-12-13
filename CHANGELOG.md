@@ -10,12 +10,22 @@ says what changed under *Compatibility*.
 
 ## [Unreleased]
 
+### Added
+
+- `--dynamic-dispatch` adds low-confidence edges from Python `self` and
+  `cls` call sites to overrides in subclasses of the calling class. The
+  direct call remains, even if the override set exceeds `--fanout-cap`.
+
 ### Compatibility
 
 - The default C graph adds medium-confidence edges from macro invocations
   to functions called by bare name in the replacement text. The existing
   edges to the macro remain. Conditional macro definitions, token pasting,
   nested expansion, and indirect calls are not inferred.
+- Unbound Python calls through fields assigned by the receiver's class
+  no longer create external exit nodes. Go standard-library qualifiers
+  must name a visible standard-library import; a local value that
+  shadows a package stays unresolved.
 
 ## [0.18.0] - 2026-12-12
 

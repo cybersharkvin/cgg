@@ -188,7 +188,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
 | `--externals` | off | Inventory every library the tree reaches outside itself, and turn the graph into the branches that end in calls to it — one leaf per library symbol. `KINDS` is `all` or a comma list of `third-party`, `stdlib`, `system`, `native`, `process`, `unattributed`; bare `--externals` shows `third-party,system,native,process` and counts the rest as withheld. Attribution comes only from evidence in the tree (the import a call goes through, a receiver type, an FFI declaration, a literal program or library name); manifests are not read. See [External dependencies](#external-dependencies---externals) |
 | `--externals-format` | text | `text` (ranked, agent-readable) or `json` (`cgg.externals.v1`). Sets the sidecar extension: `.externals.txt` / `.externals.json` |
 | `--externals-report` | sidecar | Force the externals report to a specific file. Without `-o`, `text` goes to stderr and `json` needs this flag or `--no-graph` |
-| `--dynamic-dispatch` | off | Emit interface/trait declaration → implementation fan-out edges, and base-member → override edges for class inheritance (tagged `dyn`, low confidence). `--dead-code` turns it on |
+| `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
 | `--reference-edges` | off | Emit reference edges for functions passed by name as values (tagged `ref`) |
 | `--guess-unique-names` | off | Rust: bind a call nothing else placed when exactly one callable carries its name — `low` confidence, resolver `cross-file:name-unique`. Never for std names, typed or `self` receivers, external paths, or test helpers from production code |
 | `--module-scope-calls` | off | Bind calls written outside every definition (script bodies, `if __name__ == "__main__"` blocks) to a synthetic per-file `<module>` callable, so they become edges instead of `no-enclosing-callable` sites. Every language; the synthetic caller is never a dead-code candidate or framework target |
@@ -1575,12 +1575,18 @@ with in-degree zero is not an incomplete graph but a false claim. See
   third-party / standard-library code as deduplicated leaf **exit
   nodes** (one node per symbol, all call sites collapsed onto it).
   Edges tagged `ext` / `std`.
+  Python calls through attributes assigned by the receiver's class stay
+  unresolved when their target is unknown. Go package-qualified stdlib
+  calls need a visible standard-library import, not just a matching name.
 - `--dynamic-dispatch` — for interface/trait dispatch, add fan-out edges
   from each method *declaration* to every concrete *implementation*
   (one low-confidence edge per impl), and from a base-class member to its
-  same-named overrides. The exact call-site → declaration edge is always
-  emitted; this adds the over-approximated dispatch. Edges tagged `dyn`.
-  `--dead-code` turns it on, as it does `--reference-edges`.
+  same-named overrides. In Python, calls on an unmodified method receiver
+  (`self` or `cls`) also link the call site to possible overrides in
+  subclasses of the calling class. If the override set exceeds
+  `--fanout-cap`, no extra site edges are emitted. The direct call edge
+  stays. Edges tagged `dyn`. `--dead-code` turns this on, as it does
+  `--reference-edges`.
 - `--reference-edges` — when a function is passed *by name* as a value
   (`register(handler)`), emit a reference edge distinct from a call
   edge, so it no longer reads as dead code. Edges tagged `ref`.

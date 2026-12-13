@@ -92,6 +92,8 @@ impl LanguagePlugin for PythonPlugin {
             class_field_annotated: Vec::new(),
             function_local_classes: BTreeSet::new(),
             registrar_aliases: std::collections::HashMap::new(),
+            receiver: None,
+            receiver_fields: Vec::new(),
         };
         walker.walk(tree.root_node());
         let local_classes = std::mem::take(&mut walker.function_local_classes);
@@ -128,6 +130,7 @@ impl LanguagePlugin for PythonPlugin {
         // public API even when nothing in the package references it.
         out.exports = py_dunder_all(tree, source);
         retain_scoped_value_refs(&mut out);
+        out.project_receiver_calls.sort_unstable();
         out
     }
 }
@@ -188,6 +191,23 @@ struct Walker<'a> {
     /// file. Their names are not unique across the file, so they are
     /// never used as a receiver type.
     function_local_classes: BTreeSet<String>,
+    receiver: Option<MethodReceiver<'a>>,
+    receiver_fields: Vec<ReceiverFields<'a>>,
+}
+
+struct MethodReceiver<'a> {
+    name: &'a str,
+    body_start: usize,
+    on_class: bool,
+    calls: Vec<usize>,
+    writes: BTreeSet<&'a str>,
+}
+
+#[derive(Default)]
+struct ReceiverFields<'a> {
+    class: BTreeSet<&'a str>,
+    instance: BTreeSet<&'a str>,
+    calls: Vec<(usize, bool)>,
 }
 
 impl<'a> Walker<'a> {
@@ -205,6 +225,9 @@ impl<'a> Walker<'a> {
         }
         if self.ctx.property_sites {
             self.capture_property_reads(node);
+        }
+        if node.kind() == "assignment" {
+            self.record_receiver_field(node);
         }
         match node.kind() {
             "class_definition" => {
@@ -244,7 +267,21 @@ impl<'a> Walker<'a> {
                         .map(|m| m.keys().cloned().collect())
                         .unwrap_or_default(),
                 );
+                let outer_receiver = self.receiver.take();
+                self.receiver_fields.push(ReceiverFields::default());
                 self.walk_children(node);
+                self.receiver = outer_receiver;
+                if let Some(fields) = self.receiver_fields.pop() {
+                    self.facts.project_receiver_calls.extend(
+                        fields.calls.into_iter().filter_map(|(i, on_class)| {
+                            let r = &self.facts.references[i];
+                            (fields.class.contains(r.name.as_str())
+                                || (!on_class
+                                    && fields.instance.contains(r.name.as_str())))
+                            .then(|| (r.site_byte, r.name.clone()))
+                        }),
+                    );
+                }
                 self.emit_instance_field_types();
                 self.class_field_types.pop();
                 self.class_field_annotated.pop();
@@ -257,6 +294,20 @@ impl<'a> Walker<'a> {
             }
             "function_definition" => {
                 self.record_function(node);
+                let receiver = self.facts.definitions.last().and_then(|d| {
+                    if self.scope_is_class.last() != Some(&true)
+                        || d.start_byte as usize != node.start_byte()
+                        || d.attributes.iter().any(|a| a.contains("staticmethod"))
+                    {
+                        return None;
+                    }
+                    first_receiver(
+                        node,
+                        self.source,
+                        d.variant == DefVariant::ClassMethod,
+                    )
+                });
+                let outer_receiver = std::mem::replace(&mut self.receiver, receiver);
                 // Push the function name to enable nested-function qualified names.
                 let name = node
                     .child_by_field_name("name")
@@ -267,10 +318,20 @@ impl<'a> Walker<'a> {
                     self.scope_is_class.push(false);
                 }
                 self.walk_children(node);
+                if let Some(receiver) = self.receiver.take() {
+                    self.finish_receiver(node, receiver);
+                }
+                self.receiver = outer_receiver;
                 if !name.is_empty() {
                     self.scope.pop();
                     self.scope_is_class.pop();
                 }
+                return;
+            }
+            "lambda" if self.receiver.is_some() => {
+                let receiver = self.receiver.take();
+                self.walk_children(node);
+                self.receiver = receiver;
                 return;
             }
             "expression_statement" => {
@@ -300,6 +361,11 @@ impl<'a> Walker<'a> {
                         } else {
                             format!("{}.{}", r.receiver_hint, r.name)
                         };
+                        if r.invocant
+                            && let Some(receiver) = &mut self.receiver
+                        {
+                            receiver.calls.push(self.facts.references.len());
+                        }
                         self.facts.references.push(r);
                         let context = self
                             .registrar_aliases
@@ -1069,9 +1135,64 @@ impl<'a> Walker<'a> {
         self.text(n).to_string()
     }
 
+    fn record_receiver_field(&mut self, assign: Node) {
+        let Some(left) = assign.child_by_field_name("left") else {
+            return;
+        };
+        if assign.child_by_field_name("right").is_none() {
+            return;
+        }
+        if left.kind() == "identifier" && self.scope_is_class.last() == Some(&true) {
+            if let Some(fields) = self.receiver_fields.last_mut()
+                && let Ok(name) = left.utf8_text(self.source)
+            {
+                fields.class.insert(name);
+            }
+            return;
+        }
+        if left.kind() != "attribute" {
+            return;
+        }
+        if let Some(receiver) = &mut self.receiver
+            && assign.start_byte() >= receiver.body_start
+            && let (Some(obj), Some(attr)) = (
+                left.child_by_field_name("object"),
+                left.child_by_field_name("attribute"),
+            )
+            && obj.kind() == "identifier"
+            && obj.utf8_text(self.source).ok() == Some(receiver.name)
+            && let Ok(name) = attr.utf8_text(self.source)
+        {
+            receiver.writes.insert(name);
+        }
+    }
+
+    fn finish_receiver(&mut self, node: Node, receiver: MethodReceiver<'a>) {
+        if receiver.calls.is_empty() && receiver.writes.is_empty() {
+            return;
+        }
+        let bound = node
+            .child_by_field_name("body")
+            .is_some_and(|body| receiver_unmodified(body, self.source, receiver.name));
+        for &i in &receiver.calls {
+            self.facts.references[i].invocant = bound && self.ctx.dynamic_dispatch;
+        }
+        if bound && let Some(fields) = self.receiver_fields.last_mut() {
+            if receiver.on_class {
+                fields.class.extend(receiver.writes);
+            } else {
+                fields.instance.extend(receiver.writes);
+            }
+            fields
+                .calls
+                .extend(receiver.calls.into_iter().map(|i| (i, receiver.on_class)));
+        }
+    }
+
     fn ref_from_call(&mut self, node: Node) -> Option<RefRecord> {
         let func = node.child_by_field_name("function")?;
         let mut typed_receiver = false;
+        let mut invocant = false;
         let (name, receiver) = match func.kind() {
             "identifier" => (self.text(func).to_string(), String::new()),
             "attribute" => {
@@ -1083,6 +1204,11 @@ impl<'a> Walker<'a> {
                     .child_by_field_name("object")
                     .map(|n| {
                         let p = crate::receiver::peel("python", n, self.source);
+                        invocant = self.receiver.as_ref().is_some_and(|receiver| {
+                            node.start_byte() >= receiver.body_start
+                                && p.node.kind() == "identifier"
+                                && self.text(p.node) == receiver.name
+                        });
                         match p.type_name() {
                             Some(t) => {
                                 typed_receiver = true;
@@ -1122,9 +1248,80 @@ impl<'a> Walker<'a> {
             site_byte: node.start_byte() as u32,
             kwargs,
             typed_receiver,
+            invocant,
             ..Default::default()
         })
     }
+}
+
+/// The first positional parameter is passed by the descriptor.
+fn first_receiver<'a>(
+    node: Node<'_>,
+    source: &'a [u8],
+    on_class: bool,
+) -> Option<MethodReceiver<'a>> {
+    let params = node.child_by_field_name("parameters")?;
+    let mut pc = params.walk();
+    let first = params
+        .named_children(&mut pc)
+        .find(|n| n.kind() != "comment")?;
+    let name = match first.kind() {
+        "identifier" => first,
+        "typed_parameter" => first.named_child(0)?,
+        "default_parameter" | "typed_default_parameter" => {
+            first.child_by_field_name("name")?
+        }
+        _ => return None,
+    };
+    if name.kind() != "identifier" {
+        return None;
+    }
+    Some(MethodReceiver {
+        name: name.utf8_text(source).ok()?,
+        body_start: node.child_by_field_name("body")?.start_byte(),
+        on_class,
+        calls: Vec::new(),
+        writes: BTreeSet::new(),
+    })
+}
+
+/// Refuse a receiver that can be rebound rather than guessing which
+/// branch, loop iteration or closure may change it.
+fn receiver_unmodified(body: Node, source: &[u8], name: &str) -> bool {
+    let mut pending = vec![body];
+    let mut targets = Vec::new();
+    while let Some(n) = pending.pop() {
+        let target = match n.kind() {
+            "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause" => {
+                n.child_by_field_name("left")
+            }
+            "named_expression" | "function_definition" | "class_definition" => {
+                n.child_by_field_name("name")
+            }
+            "as_pattern_target"
+            | "case_pattern"
+            | "delete_statement"
+            | "import_statement"
+            | "import_from_statement"
+            | "global_statement"
+            | "nonlocal_statement" => Some(n),
+            _ => None,
+        };
+        if let Some(target) = target {
+            targets.push(target);
+            while let Some(t) = targets.pop() {
+                match t.kind() {
+                    "identifier" if t.utf8_text(source).ok() == Some(name) => {
+                        return false;
+                    }
+                    "attribute" | "subscript" => {} // Mutates an object, not the receiver binding.
+                    _ => targets.extend(t.named_children(&mut t.walk())),
+                }
+            }
+        }
+        pending.extend(n.named_children(&mut n.walk()));
+    }
+    true
 }
 
 /// Keep a value-position name only where Python's scoping says it can be

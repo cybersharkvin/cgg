@@ -312,7 +312,8 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     let extract_ctx = cgg_lang::ExtractCtx::new(dead_mode, &extra_verbs)
         .with_reference_sites(opts.reference_edges)
         .with_externals(opts.externals.is_some())
-        .with_property_sites(opts.property_edges);
+        .with_property_sites(opts.property_edges)
+        .with_dynamic_dispatch(opts.dynamic_dispatch);
 
     if opts.profile {
         cgg_core::profile::enable();
@@ -1472,8 +1473,20 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     // three buckets with a generic reason; the refusal replaces that
     // record in the external bucket (a stdlib reading stands), so the
     // site is explained once, by its import, and never counted twice.
-    let (cf_external, cf_unresolved): (Vec<_>, Vec<_>) =
-        cf_out.unresolved.into_iter().partition(|u| {
+    // A scoped receiver already has one resolver-gap record. A later
+    // name-based refusal must neither add a second record nor turn it
+    // back into a dependency call. Successful links reconcile as usual.
+    let project_receivers: HashSet<_> = graph
+        .unresolved
+        .iter()
+        .filter(|u| u.project_receiver)
+        .map(|u| (u.file, u.site_byte, u.name.as_str()))
+        .collect();
+    let (cf_external, cf_unresolved): (Vec<_>, Vec<_>) = cf_out
+        .unresolved
+        .into_iter()
+        .filter(|u| !project_receivers.contains(&(u.file, u.site_byte, u.name.as_str())))
+        .partition(|u| {
             matches!(
                 u.reason,
                 cgg_core::audit::UnresolvedReason::ExternalModule { .. }
@@ -2102,7 +2115,11 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         for e in cgg_resolve::dispatch::fanout(&graph) {
             graph.add_edge(e);
         }
-        for e in cgg_resolve::dispatch::inheritance_fanout(&graph, &all_facts) {
+        for e in cgg_resolve::dispatch::inheritance_dispatch(
+            &graph,
+            &all_facts,
+            opts.fanout_cap as usize,
+        ) {
             graph.add_edge(e);
         }
         for e in cgg_resolve::go_iface::go_interface_fanout(&graph, &all_facts) {

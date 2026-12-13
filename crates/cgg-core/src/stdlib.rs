@@ -6,7 +6,7 @@
 //! happens to match a project-defined symbol.
 
 use std::collections::HashSet;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 
 /// Perl: modules whose `use M 'Base', …` names the using package's base
 /// classes (the core `parent` / `base` pragmas, and `Mojo::Base`, whose
@@ -981,6 +981,15 @@ static GLSL: &str = include_str!("stdlib/glsl.txt");
 
 fn parse(src: &str) -> HashSet<&str> {
     src.lines().filter(|l| !l.is_empty()).collect()
+}
+
+/// Go import paths, not the mixed package and symbol names in `go.txt`.
+/// Captured with Go 1.27.4 `go list std` across supported OS families
+/// (including JS and WASI); no Go executable is required at runtime.
+pub fn is_go_stdlib_package(path: &str) -> bool {
+    static PACKAGES: LazyLock<HashSet<&'static str>> =
+        LazyLock::new(|| parse(include_str!("stdlib/go_packages.txt")));
+    PACKAGES.contains(path)
 }
 
 /// Get the stdlib symbol set for a language id.

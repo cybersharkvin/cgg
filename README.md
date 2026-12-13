@@ -1593,8 +1593,10 @@ with in-degree zero is not an incomplete graph but a false claim. See
 - `--indirect-calls` — add low-confidence `dyn` edges from an unresolved
   field call to targets stored in that field. In C, the field must be
   declared as a function pointer. The call and store must resolve to the
-  same aggregate declaration; the stored function must be defined in
-  the store's file. A C macro that calls a member of a parameter can also
+  same aggregate declaration. Targets can come from assignments or
+  positional callback-table initializers. For an array of callbacks,
+  the call must select a known slot; a variable index is not treated
+  as a call to every entry. A C macro that calls a member of a parameter can also
   bind that member at the invocation, including through `&p->member`.
   In a self-contained C file, a local `struct S s;` immediately followed
   by `s.slot = f; s.slot();` can resolve to just `f` before the cap.
@@ -2498,6 +2500,11 @@ know](#adding-a-framework-cgg-does-not-know).
   distinct macro bodies per invocation). It does not infer calls from a
   nested macro's arguments, evaluate build flags, or resolve calls through
   macro parameters or fields by default (see `--indirect-calls`).
+  For a quoted C implementation include, cgg also recognizes a naming
+  macro such as `#define NAME(x) utf8_##x`. A definition `NAME(scan)`
+  and a call `NAME(next)(...)` inside that template belong to the same
+  prefix and translation unit. Their locations are in the included
+  source, not on the `#include` line. This is not general preprocessing.
 - Type inference is partial — handles parameters, constructors, return types,
   and (opt-in via `--dynamic-dispatch`) dispatch to known implementors and
   overrides: Rust traits, C++ virtuals, class inheritance in Python, Java, C#,

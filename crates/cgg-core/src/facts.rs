@@ -348,6 +348,44 @@ pub struct DefRecord {
     /// sit in different branches of one chain. Not copied onto the graph.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub preproc_branches: Vec<(u32, u32)>,
+
+    /// Set when this definition's name is a function-like macro invocation
+    /// (`PREFIX(contentTok)(…)`): the template definition a quoted
+    /// `#include` instantiates once per name builder in effect there. The
+    /// records stay `simple_name == "PREFIX"` so ordinary span/name
+    /// resolution is unchanged; the template pass mints a variant per
+    /// include site instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<Box<TemplateDefInfo>>,
+}
+
+/// How a template definition names its per-instantiation function: the
+/// builder macro invoked at the definition site and the identifier pasted
+/// into it. See [`DefRecord::template`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplateDefInfo {
+    pub builder: String,
+    pub ident: String,
+    /// Conditional preprocessor arms enclosing the definition, outermost
+    /// first. A variant is minted only where every arm is enabled at the
+    /// include point.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gates: Vec<TemplateGate>,
+}
+
+/// One enclosing preprocessor condition (`#ifdef NAME`, `#ifndef NAME`, or
+/// a simple `#if` expression), used to decide whether a template
+/// definition is enabled at an include point. See [`TemplateDefInfo`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplateGate {
+    /// The tested macro, or the expression text for `#if`.
+    pub name: String,
+    /// `#ifndef NAME` / `#if !defined(NAME)`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub negated: bool,
+    /// True for an `#if` expression rather than a macro test.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub expr: bool,
 }
 
 impl DefRecord {
@@ -962,6 +1000,97 @@ pub struct FileFacts {
     /// separate so other passes do not treat them as ordinary source sites.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub c_macro_body_refs: Vec<RefRecord>,
+
+    /// Macro events rewritten for the template pass, kept after
+    /// `c_macro::expand` takes the definitions and directives.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub template_overrides: Vec<TemplateOverride>,
+    /// Quoted `#include` sites with the conditional arms, macro state and
+    /// branch identity that hold at them. The template pass instantiates a
+    /// template file once per such site.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub template_includes: Vec<TemplateIncludeSite>,
+    /// Calls whose callee is a builder invocation (`PREFIX(scanRef)(…)`) in
+    /// a template file, together with the template definition holding
+    /// them. They become edges inside one instance, never across prefixes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub template_calls: Vec<TemplateCall>,
+    /// Builder names the file itself defaults to the identity
+    /// (`#ifndef PREFIX` / `#define PREFIX(ident) ident`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub template_fallbacks: Vec<String>,
+}
+
+/// A quoted include point of a template file (see
+/// [`FileFacts::template_includes`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplateIncludeSite {
+    pub path: String,
+    pub site_byte: u32,
+    pub site_line: u32,
+    /// Enclosing preprocessor arms, outermost first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gates: Vec<TemplateGate>,
+    /// Enclosing conditional arms as `(chain start byte, arm index)`, so
+    /// two sites of one file under different arms keep distinct
+    /// identities even when they use the same prefix.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub branches: Vec<(u32, u32)>,
+}
+
+/// One macro event a template pass can order and place in the
+/// preprocessor tree (see [`FileFacts::template_overrides`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplateOverride {
+    pub name: String,
+    pub byte: u32,
+    /// An explicit `#undef`, distinct from an opaque definition.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub undef: bool,
+    /// The event sits under a conditional arm.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub conditional: bool,
+    /// The event is a `#ifndef NAME` / `#define NAME(x) x` default, which
+    /// only binds when `NAME` is otherwise undefined.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub identity: bool,
+    /// The innermost enclosing conditional arm as `(chain start, arm
+    /// index)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arm: Option<(u32, u32)>,
+    /// The literal paste when the event defines one (`n_##x` is the
+    /// prefix `n_`, suffix empty).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pasted: Option<TemplatePaste>,
+}
+
+/// Prefix and suffix around the pasted identifier.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplatePaste {
+    pub prefix: String,
+    pub suffix: String,
+}
+
+/// A call through a builder invocation in a template file (see
+/// [`FileFacts::template_calls`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TemplateCall {
+    pub builder: String,
+    pub ident: String,
+    /// The whole call's first byte (the builder's), and its line.
+    pub site_byte: u32,
+    pub site_line: u32,
+    /// `start_byte` of the enclosing template definition, when the call is
+    /// inside one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_byte: Option<u32>,
+    /// Enclosing arms, outermost first: a call under `#if 0` is dormant,
+    /// and a call and its target in opposite arms of one chain never
+    /// coexist.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub branches: Vec<(u32, u32)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gates: Vec<TemplateGate>,
 }
 
 /// A function-like preprocessor macro (see [`FileFacts::fn_macros`]).
@@ -999,6 +1128,10 @@ pub enum CMacroDirective {
     Object {
         name: String,
         byte: u32,
+        /// The replacement text, for the few object macros that are a
+        /// constant (a table index). Empty for an empty definition.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        value: String,
     },
     Undef {
         name: String,
@@ -1452,6 +1585,10 @@ impl FileFacts {
             macro_invocations: Vec::new(),
             c_macro_directives: Vec::new(),
             c_macro_body_refs: Vec::new(),
+            template_overrides: Vec::new(),
+            template_includes: Vec::new(),
+            template_calls: Vec::new(),
+            template_fallbacks: Vec::new(),
         }
     }
 

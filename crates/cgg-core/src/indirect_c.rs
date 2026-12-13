@@ -27,6 +27,33 @@
 
 use std::collections::HashMap;
 
+/// An explicitly written, nonnegative C integer constant that fits a slot
+/// index. Never reinterpret a leading-zero (octal) index as decimal.
+pub fn slot_index(text: &str) -> Option<u32> {
+    let text = text.trim();
+    let number = text.trim_end_matches(['u', 'U', 'l', 'L']);
+    let suffix = &text[number.len()..];
+    if !["", "u", "l", "ul", "lu", "ll", "ull", "llu"]
+        .iter()
+        .any(|s| suffix.eq_ignore_ascii_case(s))
+    {
+        return None;
+    }
+    let (digits, radix) = match number.as_bytes() {
+        [b'0', b'x' | b'X', ..] => (&number[2..], 16),
+        [b'0', b'b' | b'B', ..] => (&number[2..], 2),
+        [b'0', ..] => (number, 8),
+        [b'1'..=b'9', ..] => (number, 10),
+        _ => return None,
+    };
+    digits
+        .as_bytes()
+        .first()?
+        .is_ascii_hexdigit()
+        .then_some(())?;
+    u32::from_str_radix(digits, radix).ok()
+}
+
 /// A C type written at a declaration, reduced to what resolution needs:
 /// the base the declaration names and the pointer depth the declarator
 /// adds. `Other` is a base no aggregate can stand for (`int`, `void`, a
@@ -78,6 +105,12 @@ pub struct CMember {
     /// returning a pointer are not one; a callable typedef name is left
     /// to the resolver's alias following.
     pub function_pointer: bool,
+    /// The member is an array (`SCANNER scanners[XML_N_STATES]`); a call
+    /// through it carries an element index.
+    pub array: bool,
+    /// One entry per declared array dimension, the literal bound when the
+    /// declarator wrote one. Empty when `array` is false.
+    pub dims: Vec<Option<u32>>,
     /// The member's declarator starts here; two declarations of the same
     /// tag are compared by it.
     pub decl_byte: u32,
@@ -111,10 +144,13 @@ pub struct CTypedef {
     pub target: CTypeRef,
     /// The target is a function type (`typedef void (*Handler)(void *)`).
     pub callable: bool,
+    /// Declared array dimensions of the target, one per `[…]`.
+    pub dims: Vec<Option<u32>>,
     pub decl_byte: u32,
 }
 
-/// A call written through a field: `p->field(...)`.
+/// A call written through a field: `p->field(...)`, or through one slot of
+/// a function-pointer table: `p->scanners[0](...)`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CFieldSite {
     pub field: String,
@@ -122,6 +158,12 @@ pub struct CFieldSite {
     pub recv: CTypeRef,
     /// Written with `->` rather than `.`.
     pub arrow: bool,
+    /// The call indexes an array member (whether or not its index is
+    /// constant).
+    pub array: bool,
+    /// The constant element index of an array member call; `None` for a
+    /// scalar member and for an array index that is not a constant.
+    pub index: Option<u32>,
     /// The invocation names `macro_name` whose body makes this call on
     /// one of its formals, so `field` and `arrow` are the body's, while
     /// `recv` and `projection` come from the invocation argument bound
@@ -138,6 +180,60 @@ pub struct CFieldSite {
     pub local_store: Option<u32>,
     pub site_byte: u32,
     pub site_line: u32,
+}
+
+/// One brace initializer of a file-scope object, with its declared type.
+/// Extraction records the item tree as written, macro invocations kept
+/// unexpanded; `c_macro` splices supported replacements in place.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CInitDecl {
+    /// The initialized object's declared type.
+    pub recv: CTypeRef,
+    /// Declared array dimensions of the object, one per `[…]`.
+    pub dims: Vec<Option<u32>>,
+    /// The declaration's first byte.
+    pub site_byte: u32,
+    pub items: Vec<CInitItem>,
+}
+
+/// One item of a brace initializer. Positional items fill the aggregate
+/// slots in order; a macro is expanded in place before that order is
+/// read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CInitItem {
+    /// A bare function designator, `f` or `&f`.
+    Name { name: String, byte: u32 },
+    /// A function-like macro invocation with its argument text.
+    Macro {
+        name: String,
+        args: String,
+        byte: u32,
+    },
+    /// A nested brace list.
+    List(Vec<CInitItem>),
+    /// `.field = value`.
+    Field {
+        name: String,
+        byte: u32,
+        value: Box<CInitItem>,
+    },
+    /// `[index] = value`. Only a literal index is kept; a macro index is
+    /// expanded by the same pass.
+    Index {
+        index: CInitIndex,
+        byte: u32,
+        value: Box<CInitItem>,
+    },
+    /// Anything else (constants, casts, calls). Never a slot by itself,
+    /// but a nested list below it still may hold one.
+    Other,
+}
+
+/// The index of an `[index]` designator, before expansion.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CInitIndex {
+    Literal(u32),
+    Macro(String),
 }
 
 /// One typed invocation argument, at its formal position.
@@ -162,6 +258,10 @@ pub struct CMacroActual {
 pub struct CMacroCall {
     /// The invocation callee name.
     pub macro_name: String,
+    /// Each argument as written, trimmed, at its position. A table index
+    /// formal is often a constant only the invocation knows. Bounded per
+    /// argument; longer text is emptied.
+    pub args: Vec<String>,
     /// The invocation call site, which is also the site of the macro
     /// invocation edge the resolver requires.
     pub site_byte: u32,
@@ -212,6 +312,11 @@ pub struct CFieldStore {
     /// The receiver's declared type.
     pub recv: CTypeRef,
     pub arrow: bool,
+    /// The store writes an array element (whether or not its index is a
+    /// constant).
+    pub array: bool,
+    /// The element index when the store wrote a constant one.
+    pub index: Option<u32>,
     /// The bare function name on the right-hand side.
     pub value: String,
     pub site_byte: u32,
@@ -235,6 +340,8 @@ pub struct CIndirectFacts {
     pub callback_args: Vec<CCallbackArg>,
     /// Source order, for lookup by a local-store witness.
     pub stores: Vec<CFieldStore>,
+    /// File-scope brace initializers, before macro expansion.
+    pub initializers: Vec<CInitDecl>,
     /// Aggregate declarations by `(declaring byte)`, for anonymous types
     /// a member or a typedef names by position.
     pub anon: HashMap<u32, usize>,
@@ -257,6 +364,7 @@ impl CIndirectFacts {
             && self.callback_sites.is_empty()
             && self.callback_args.is_empty()
             && self.stores.is_empty()
+            && self.initializers.is_empty()
             && self.typedefs.is_empty()
             && self.aggregates.is_empty()
     }

@@ -11,7 +11,11 @@
 use std::path::Path;
 
 use cgg_core::{
-    DefRecord, DefVariant, FileFacts, ImportRecord, RefRecord, facts::CMacroDirective,
+    DefRecord, DefVariant, FileFacts, ImportRecord, RefRecord,
+    facts::{
+        CMacroDirective, TemplateCall, TemplateDefInfo, TemplateGate,
+        TemplateIncludeSite, TemplateOverride, TemplatePaste,
+    },
     ids::FileId,
 };
 use tree_sitter::{Node, Tree};
@@ -67,9 +71,17 @@ impl LanguagePlugin for CPlugin {
             facts: &mut facts,
             ctx: *ctx,
             skip_call: None,
+            cur_def_start: None,
         };
         w.walk(tree.root_node());
         let mut out = facts;
+        if !out.imports.iter().any(|i| i.kind == "include")
+            && !out.definitions.iter().any(|d| d.template.is_some())
+        {
+            out.template_overrides.clear();
+            out.template_calls.clear();
+            out.template_fallbacks.clear();
+        }
         if ctx.reference_sites {
             let got = super::c_values::collect(ctx, tree, source, true, false);
             out.references.extend(got.refs);
@@ -123,6 +135,7 @@ pub(super) fn extract_fragment(
         facts: &mut facts,
         ctx: *ctx,
         skip_call: None,
+        cur_def_start: None,
     };
     w.walk(tree.root_node());
     facts
@@ -138,6 +151,8 @@ struct CWalker<'a> {
     /// The swallowed function header inside the definition being walked
     /// (see [`swallowed_header`]): not a call.
     skip_call: Option<usize>,
+    /// Start byte of the definition currently walked, for template calls.
+    cur_def_start: Option<u32>,
 }
 
 impl<'a> CWalker<'a> {
@@ -159,7 +174,9 @@ impl<'a> CWalker<'a> {
                     .and_then(swallowed_header)
                     .map(|n| n.id());
                 let prev = std::mem::replace(&mut self.skip_call, swallowed);
+                let prev_def = self.cur_def_start.replace(node.start_byte() as u32);
                 self.walk_children(node);
+                self.cur_def_start = prev_def;
                 self.skip_call = prev;
                 return;
             }
@@ -187,6 +204,24 @@ impl<'a> CWalker<'a> {
             "preproc_def" | "preproc_call" => {
                 if let Some(d) = super::c_macro::non_function_directive(node, self.source)
                 {
+                    let (name, conditional) = match &d {
+                        CMacroDirective::Object { name, .. } => (name.clone(), false),
+                        CMacroDirective::Undef {
+                            name, conditional, ..
+                        } => (name.clone(), *conditional),
+                        CMacroDirective::ConditionalInclude(_) => (String::new(), false),
+                    };
+                    if !name.is_empty() {
+                        self.facts.template_overrides.push(TemplateOverride {
+                            name,
+                            byte: node.start_byte() as u32,
+                            undef: matches!(d, CMacroDirective::Undef { .. }),
+                            conditional,
+                            identity: false,
+                            arm: innermost_branch(node),
+                            pasted: None,
+                        });
+                    }
                     self.facts.c_macro_directives.push(d);
                 }
                 return;
@@ -200,6 +235,17 @@ impl<'a> CWalker<'a> {
                 return;
             }
             "call_expression" => {
+                if let Some((builder, ident)) = template_call(node, self.source) {
+                    self.facts.template_calls.push(TemplateCall {
+                        builder,
+                        ident,
+                        site_byte: node.start_byte() as u32,
+                        site_line: (node.start_position().row as u32) + 1,
+                        owner_byte: self.cur_def_start,
+                        branches: template_branches(node),
+                        gates: template_gates(node, self.source),
+                    });
+                }
                 self.record_call(node);
                 if let Some(callee) = node.child_by_field_name("function") {
                     let context = self.text(callee).to_string();
@@ -282,6 +328,21 @@ impl<'a> CWalker<'a> {
             has_body: true,
             ..Default::default()
         });
+        // `PREFIX(contentTok)(…)`: remember the builder and the identifier
+        // the template pass pastes into it. The definition keeps its
+        // literal `PREFIX` name for ordinary resolution.
+        if let Some((builder, ident)) = folded_header_call(node)
+            .and_then(|call| builder_invocation(call, self.source))
+            .or_else(|| template_declarator(node, self.source))
+            .or_else(|| split_template_declarator(node, self.source))
+            && let Some(d) = self.facts.definitions.last_mut()
+        {
+            d.template = Some(Box::new(TemplateDefInfo {
+                builder,
+                ident,
+                gates: template_gates(node, self.source),
+            }));
+        }
     }
 
     fn try_record_prototype(&mut self, node: Node) {
@@ -356,7 +417,7 @@ impl<'a> CWalker<'a> {
         let (sl, el) = line_range(node);
         self.facts.definitions.push(DefRecord {
             simple_name: name.clone(),
-            qualified_name: name,
+            qualified_name: name.clone(),
             variant: DefVariant::FreeFunction,
             start_line: sl,
             end_line: el,
@@ -368,6 +429,24 @@ impl<'a> CWalker<'a> {
             ..Default::default()
         });
         if let Some(m) = super::c_macro::record_fn_macro(node, self.source, true) {
+            let identity = identity_fallback(node, self.source, &name, &m);
+            if identity {
+                self.facts.template_fallbacks.push(name.clone());
+            }
+            let pasted = if identity {
+                None
+            } else {
+                paste_of(node, self.source, &m)
+            };
+            self.facts.template_overrides.push(TemplateOverride {
+                name,
+                byte: node.start_byte() as u32,
+                undef: false,
+                conditional: m.conditional,
+                identity,
+                arm: innermost_branch(node),
+                pasted,
+            });
             self.facts.fn_macros.push(m);
         }
     }
@@ -387,6 +466,13 @@ impl<'a> CWalker<'a> {
                         CMacroDirective::ConditionalInclude(node.start_byte() as u32),
                     );
                 }
+                self.facts.template_includes.push(TemplateIncludeSite {
+                    path: path.clone(),
+                    site_byte: node.start_byte() as u32,
+                    site_line: (node.start_position().row as u32) + 1,
+                    gates: template_gates(node, self.source),
+                    branches: template_branches(node),
+                });
                 self.facts.imports.push(ImportRecord {
                     scope: None,
                     kind: "include".into(),
@@ -420,7 +506,7 @@ impl<'a> CWalker<'a> {
     }
 
     fn record_call(&mut self, node: Node) {
-        if let Some(r) = call_ref(node, self.source) {
+        if let Some(r) = call_ref(node, self.source, self.ctx.indirect_calls) {
             self.facts.references.push(r);
         }
     }
@@ -462,8 +548,21 @@ pub(crate) fn fn_name_from_declarator(decl: Node, src: &[u8]) -> String {
 /// The call a C `call_expression` makes: `f(…)` by name, `s.f(…)` /
 /// `p->f(…)` through a field. Shared with the Objective-C plugin, whose
 /// plain function calls are C's.
-pub(crate) fn call_ref(node: Node, src: &[u8]) -> Option<RefRecord> {
-    let func = node.child_by_field_name("function")?;
+pub(crate) fn call_ref(
+    node: Node,
+    src: &[u8],
+    indexed_fields: bool,
+) -> Option<RefRecord> {
+    let mut func = node.child_by_field_name("function")?;
+    if indexed_fields && func.kind() == "subscript_expression" {
+        func = func.child_by_field_name("argument")?;
+        while func.kind() == "parenthesized_expression" {
+            func = func.named_child(0)?;
+        }
+        if func.kind() != "field_expression" {
+            return None;
+        }
+    }
     let text = |n: Node| n.utf8_text(src).unwrap_or("").to_string();
     let (name, recv) = match func.kind() {
         "identifier" => (text(func), String::new()),
@@ -598,6 +697,394 @@ pub(super) fn definition_start<'t>(node: Node<'t>, folded: Option<Node<'t>>) -> 
         .and_then(|call| call.prev_named_sibling())
         .or(after_macro_type)
         .unwrap_or(node)
+}
+
+/// `TYPE (ident)(real params) {}` with `TYPE` an identifier macro: the
+/// grammar keeps `TYPE` as the return type and reads `(ident)` as a
+/// parenthesized declarator. This is how a call-convention macro line
+/// above the name (`static int PTRFASTCALL`) parses.
+fn split_template_declarator(def: Node, src: &[u8]) -> Option<(String, String)> {
+    let builder = def
+        .child_by_field_name("type")
+        .filter(|t| t.kind() == "type_identifier")?
+        .utf8_text(src)
+        .ok()?
+        .to_string();
+    let outer = def.child_by_field_name("declarator")?;
+    if outer.kind() != "function_declarator" {
+        return None;
+    }
+    let inner = outer.child_by_field_name("declarator")?;
+    if inner.kind() != "parenthesized_declarator" {
+        return None;
+    }
+    let mut c = inner.walk();
+    let named: Vec<Node> = inner.named_children(&mut c).collect();
+    let [ident] = named.as_slice() else {
+        return None;
+    };
+    if ident.kind() != "identifier" {
+        return None;
+    }
+    Some((builder, ident.utf8_text(src).ok()?.to_string()))
+}
+
+/// `PREFIX(ident)(real params)`: the grammar nests a function declarator
+/// named by the invocation. Returns the builder and its argument.
+fn template_declarator(def: Node, src: &[u8]) -> Option<(String, String)> {
+    let outer = def.child_by_field_name("declarator")?;
+    if outer.kind() != "function_declarator" {
+        return None;
+    }
+    let inner = outer.child_by_field_name("declarator")?;
+    if inner.kind() != "function_declarator" {
+        return None;
+    }
+    let builder = inner
+        .child_by_field_name("declarator")?
+        .utf8_text(src)
+        .ok()?
+        .to_string();
+    let args = inner.child_by_field_name("parameters")?;
+    let mut c = args.walk();
+    let named: Vec<Node> = args.named_children(&mut c).collect();
+    let [arg] = named.as_slice() else {
+        return None;
+    };
+    let ident = match arg.kind() {
+        "identifier" => arg.utf8_text(src).ok()?.to_string(),
+        "parameter_declaration" if arg.child_by_field_name("declarator").is_none() => {
+            let ty = arg.child_by_field_name("type")?;
+            if ty.kind() != "type_identifier" {
+                return None;
+            }
+            ty.utf8_text(src).ok()?.to_string()
+        }
+        _ => return None,
+    };
+    Some((builder, ident))
+}
+
+/// `PREFIX(ident)(…)`: a call through a builder invocation. Returns the
+/// builder name and the pasted identifier.
+fn template_call(node: Node, src: &[u8]) -> Option<(String, String)> {
+    let inner = node.child_by_field_name("function")?;
+    if inner.kind() != "call_expression" {
+        return None;
+    }
+    builder_invocation(inner, src)
+}
+
+/// The `builder(ident)` inside a call or definition header.
+fn builder_invocation(call: Node, src: &[u8]) -> Option<(String, String)> {
+    let func = call.child_by_field_name("function")?;
+    if func.kind() != "identifier" {
+        return None;
+    }
+    let args = call.child_by_field_name("arguments")?;
+    let mut c = args.walk();
+    let named: Vec<Node> = args.named_children(&mut c).collect();
+    let [arg] = named.as_slice() else {
+        return None;
+    };
+    if arg.kind() != "identifier" {
+        return None;
+    }
+    Some((
+        func.utf8_text(src).ok()?.to_string(),
+        arg.utf8_text(src).ok()?.to_string(),
+    ))
+}
+
+/// Conditional preprocessor arms enclosing `node`, outermost first. A
+/// conventional whole-file include guard and the template's own
+/// `#ifndef PREFIX` default are not configuration choices and are
+/// skipped. An `#else` negates its chain head's test.
+fn template_gates(node: Node, src: &[u8]) -> Vec<TemplateGate> {
+    let mut out = Vec::new();
+    let mut seen: Vec<u32> = Vec::new();
+    let mut cur = node.parent();
+    while let Some(arm) = cur {
+        if is_arm(arm) {
+            let head = arm_head(arm);
+            if !seen.contains(&(head.start_byte() as u32))
+                && !is_guard(head, src)
+                && !is_self_default(head, src)
+            {
+                seen.push(head.start_byte() as u32);
+                let mut g = if arm == head || arm.kind() == "preproc_else" {
+                    gate_of(head, src)
+                } else {
+                    gate_of_arm(arm, src)
+                };
+                if arm.kind() == "preproc_else" {
+                    g.negated = !g.negated;
+                }
+                out.push(g);
+            }
+        }
+        cur = arm.parent();
+    }
+    out.reverse();
+    out
+}
+
+fn is_arm(n: Node) -> bool {
+    matches!(
+        n.kind(),
+        "preproc_if"
+            | "preproc_ifdef"
+            | "preproc_elif"
+            | "preproc_elifdef"
+            | "preproc_else"
+    )
+}
+
+fn innermost_branch(node: Node) -> Option<(u32, u32)> {
+    template_branches(node).pop()
+}
+
+fn arm_head(mut n: Node) -> Node {
+    while let Some(p) = n.parent()
+        && is_arm(p)
+        && p.child_by_field_name("alternative") == Some(n)
+    {
+        n = p;
+    }
+    n
+}
+
+fn gate_of(head: Node, src: &[u8]) -> TemplateGate {
+    if head.kind() == "preproc_ifdef" {
+        let negated = head.child(0).is_some_and(|d| d.kind() == "#ifndef");
+        let name = head
+            .child_by_field_name("name")
+            .and_then(|n| n.utf8_text(src).ok())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        return TemplateGate {
+            name,
+            negated,
+            expr: false,
+        };
+    }
+    gate_of_arm(head, src)
+}
+
+fn gate_of_arm(arm: Node, src: &[u8]) -> TemplateGate {
+    if arm.kind() == "preproc_elifdef" {
+        let negated = arm.child(0).is_some_and(|d| d.kind() == "#ifndef");
+        let name = arm
+            .child_by_field_name("name")
+            .and_then(|n| n.utf8_text(src).ok())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        return TemplateGate {
+            name,
+            negated,
+            expr: false,
+        };
+    }
+    let raw = arm.utf8_text(src).unwrap_or("");
+    let expr = raw
+        .lines()
+        .next()
+        .unwrap_or("")
+        .trim_start_matches('#')
+        .trim_start_matches(|c: char| c.is_ascii_alphabetic())
+        .trim()
+        .to_string();
+    // Reduce the expressions this pass understands to a name; anything
+    // else stays unknown text and is treated as "maybe".
+    let compact: String = expr.split_whitespace().collect();
+    let (name, negated) = if let Some(inner) = compact.strip_prefix("defined(") {
+        (inner.trim_end_matches(')').to_string(), false)
+    } else if let Some(inner) = compact.strip_prefix("!defined(") {
+        (inner.trim_end_matches(')').to_string(), true)
+    } else if compact == "0" || compact == "1" {
+        (compact, false)
+    } else {
+        (compact, false)
+    };
+    TemplateGate {
+        name,
+        negated,
+        expr: true,
+    }
+}
+
+/// `(chain start, arm index)` of every conditional arm holding `node`,
+/// outermost first.
+fn template_branches(node: Node) -> Vec<(u32, u32)> {
+    let mut out = Vec::new();
+    let mut seen: Vec<u32> = Vec::new();
+    let mut cur = node.parent();
+    while let Some(arm) = cur {
+        if is_arm(arm) {
+            let head = arm_head(arm);
+            if !seen.contains(&(head.start_byte() as u32)) {
+                seen.push(head.start_byte() as u32);
+                let mut index = 0u32;
+                let mut a = head;
+                while a != arm {
+                    let Some(next) = a.child_by_field_name("alternative") else {
+                        break;
+                    };
+                    index += 1;
+                    a = next;
+                }
+                out.push((head.start_byte() as u32, index));
+            }
+        }
+        cur = arm.parent();
+    }
+    out.reverse();
+    out
+}
+
+/// `#ifndef NAME` directly followed by a definition of `NAME`: the
+/// template's own default, not a configuration choice.
+fn is_self_default(head: Node, src: &[u8]) -> bool {
+    if head.kind() != "preproc_ifdef"
+        || head.child(0).is_none_or(|d| d.kind() != "#ifndef")
+        || head.child_by_field_name("alternative").is_some()
+    {
+        return false;
+    }
+    let Some(name) = head.child_by_field_name("name") else {
+        return false;
+    };
+    name.next_named_sibling().is_some_and(|n| {
+        if n.kind() != "preproc_function_def"
+            || !n
+                .child_by_field_name("name")
+                .is_some_and(|d| src[d.byte_range()] == src[name.byte_range()])
+        {
+            return false;
+        }
+        let Some(params) = n.child_by_field_name("parameters") else {
+            return false;
+        };
+        let Some(value) = n.child_by_field_name("value") else {
+            return false;
+        };
+        let p = params
+            .utf8_text(src)
+            .unwrap_or("")
+            .trim()
+            .trim_matches(['(', ')'])
+            .trim();
+        let v: String = value
+            .utf8_text(src)
+            .unwrap_or("")
+            .split_whitespace()
+            .collect();
+        !p.is_empty() && v == p
+    })
+}
+
+fn is_guard(head: Node, src: &[u8]) -> bool {
+    if head.kind() != "preproc_ifdef"
+        || head.child(0).is_none_or(|d| d.kind() != "#ifndef")
+        || head.parent().is_none_or(|p| p.kind() != "translation_unit")
+        || head.child_by_field_name("alternative").is_some()
+    {
+        return false;
+    }
+    let Some(parent) = head.parent() else {
+        return false;
+    };
+    let mut c = parent.walk();
+    if parent
+        .named_children(&mut c)
+        .any(|n| n != head && n.kind() != "comment")
+    {
+        return false;
+    }
+    let Some(name) = head.child_by_field_name("name") else {
+        return false;
+    };
+    name.next_named_sibling().is_some_and(|n| {
+        n.kind() == "preproc_def"
+            && n.child_by_field_name("name")
+                .is_some_and(|d| src[d.byte_range()] == src[name.byte_range()])
+    })
+}
+
+/// Literal prefix/suffix of a one-parameter `##` builder.
+fn paste_of(node: Node, src: &[u8], m: &cgg_core::FnMacro) -> Option<TemplatePaste> {
+    let [param] = m.params.as_slice() else {
+        return None;
+    };
+    if m.variadic {
+        return None;
+    }
+    let body = node.child_by_field_name("value")?.utf8_text(src).ok()?;
+    if !body.contains("##") {
+        return None;
+    }
+    let compact: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+    let bytes = compact.as_bytes();
+    let mut hits = Vec::new();
+    let mut i = 0;
+    while let Some(p) = compact[i..].find(param.as_str()) {
+        let at = i + p;
+        let before_ok = at == 0 || {
+            let c = bytes[at - 1] as char;
+            !(c.is_ascii_alphanumeric() || c == '_')
+        };
+        let after = at + param.len();
+        let after_ok = after == bytes.len() || {
+            let c = bytes[after] as char;
+            !(c.is_ascii_alphanumeric() || c == '_')
+        };
+        if before_ok && after_ok {
+            hits.push(at);
+        }
+        i = at + param.len();
+    }
+    let [at] = hits.as_slice() else {
+        return None;
+    };
+    let mut prefix = compact[..*at].to_string();
+    let mut suffix = compact[at + param.len()..].to_string();
+    if !prefix.ends_with("##") && !suffix.starts_with("##") {
+        return None;
+    }
+    prefix = prefix.trim_end_matches('#').to_string();
+    suffix = suffix.trim_start_matches('#').to_string();
+    let ok = |s: &str| s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if !ok(&prefix) || !ok(&suffix) || (prefix.is_empty() && suffix.is_empty()) {
+        return None;
+    }
+    Some(TemplatePaste { prefix, suffix })
+}
+
+/// `#ifndef NAME` directly above an identity `#define NAME(x) x`.
+fn identity_fallback(node: Node, src: &[u8], name: &str, m: &cgg_core::FnMacro) -> bool {
+    if m.params.len() != 1 || m.variadic {
+        return false;
+    }
+    let Some(body) = node
+        .child_by_field_name("value")
+        .and_then(|v| v.utf8_text(src).ok())
+    else {
+        return false;
+    };
+    let body: String = body.split_whitespace().collect();
+    if body != m.params[0] {
+        return false;
+    }
+    let Some(head) = node.parent() else {
+        return false;
+    };
+    head.kind() == "preproc_ifdef"
+        && head.child(0).is_some_and(|d| d.kind() == "#ifndef")
+        && head
+            .child_by_field_name("name")
+            .is_some_and(|n| &src[n.byte_range()] == name.as_bytes())
 }
 
 #[cfg(test)]

@@ -697,3 +697,93 @@ int caller(int n) { return TOP(n); }
         names.contains(&"LEFT") && names.contains(&"RIGHT") && names.contains(&"SHARED")
     );
 }
+
+#[test]
+fn included_c_template_calls_keep_their_variant_and_physical_site() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let body = "\
+#ifdef BUILD_SCAN
+static int NAME(leaf)(int x) { return x; }
+static int NAME(token)(int x) { return NAME(leaf)(x); }
+#endif
+";
+    std::fs::write(src.path().join("scan_impl.c"), body).unwrap();
+    let left = "#define BUILD_SCAN\n#define NAME(id) left_##id\n#include \"scan_impl.c\"\n#undef NAME\n";
+    std::fs::write(
+        src.path().join("both.c"),
+        format!("{left}#define NAME(id) right_##id\n#include \"scan_impl.c\"\n"),
+    )
+    .unwrap();
+    std::fs::write(src.path().join("another.c"), left).unwrap();
+    std::fs::write(
+        src.path().join("undone.c"),
+        "#define BUILD_SCAN\n#define NAME(id) gone_##id\n#undef NAME\n#include \"scan_impl.c\"\n",
+    )
+    .unwrap();
+    let first = out.path().join("one.json");
+    let g = graph(src.path(), &first, &["--jobs", "1"]);
+    let two = graph(src.path(), &out.path().join("two.json"), &["--jobs", "2"]);
+    assert_eq!(g["callables"], two["callables"]);
+    assert_eq!(g["edges"], two["edges"]);
+    let calls = g["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            matches!(
+                node(&g, e, "src")["simple_name"].as_str(),
+                Some("left_token" | "right_token")
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    let mut seen = std::collections::BTreeSet::new();
+    let mut destinations = std::collections::BTreeSet::new();
+    for e in calls {
+        let src = node(&g, e, "src");
+        let dst = node(&g, e, "dst");
+        assert_eq!(src["file"], dst["file"]);
+        assert_eq!(src["start_line"], 3);
+        assert_eq!(dst["start_line"], 2);
+        fn includer(n: &Value) -> &str {
+            n["attributes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .find(|a| a.starts_with("template-includer:"))
+                .unwrap()
+        }
+        assert_eq!(includer(src), includer(dst));
+        assert_eq!(e["site_line"], 3);
+        assert_eq!(e["site_byte"], body.rfind("NAME(leaf)").unwrap());
+        let expected = match src["simple_name"].as_str().unwrap() {
+            "left_token" => "left_leaf",
+            "right_token" => "right_leaf",
+            _ => unreachable!(),
+        };
+        assert_eq!(dst["simple_name"], expected);
+        assert!(seen.insert(e["src"].as_str().unwrap()));
+        assert!(destinations.insert(e["dst"].as_str().unwrap()));
+    }
+    assert!(!g["unresolved"].as_array().unwrap().iter().any(|u| {
+        u["name"] == "NAME" && u["site_byte"] == body.rfind("NAME(leaf)").unwrap()
+    }));
+    assert!(!g["callables"].as_object().unwrap().values().any(|n| {
+        n["simple_name"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("gone_"))
+    }));
+    let replay = out.path().join("replay.json");
+    cargo_bin_cmd!("cgg")
+        .arg("--from-graph")
+        .arg(first)
+        .args(["-t", "json", "-o"])
+        .arg(&replay)
+        .assert()
+        .success();
+    let replay: Value = serde_json::from_slice(&std::fs::read(replay).unwrap()).unwrap();
+    assert_eq!(replay["callables"], g["callables"]);
+    assert_eq!(replay["edges"], g["edges"]);
+}

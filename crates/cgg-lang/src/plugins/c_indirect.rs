@@ -36,7 +36,8 @@ use std::collections::{HashMap, HashSet};
 
 use cgg_core::indirect_c::{
     CAggregate, CCallbackArg, CCallbackSite, CFieldSite, CFieldStore, CIndirectFacts,
-    CMacroActual, CMacroCall, CMember, CTypeBase, CTypeRef, CTypedef,
+    CInitDecl, CInitIndex, CInitItem, CMacroActual, CMacroCall, CMember, CTypeBase,
+    CTypeRef, CTypedef,
 };
 use tree_sitter::{Node, Tree};
 
@@ -213,6 +214,9 @@ impl Walk<'_> {
             }
             "declaration" | "condition_declaration" => {
                 self.record_declaration(node);
+                if self.scopes.len() == 1 {
+                    self.record_initializers(node);
+                }
                 self.walk_children(node);
                 return;
             }
@@ -289,6 +293,58 @@ impl Walk<'_> {
             self.bind_in(d, decl, end, None);
         }
         self.record_misparsed_actuals(decl);
+    }
+
+    /// File-scope objects with a brace initializer. The list is kept as
+    /// written (macros unexpanded); the C macro pass turns it into the
+    /// aggregate slots a function was materialized into.
+    fn record_initializers(&mut self, decl: Node) {
+        let mut c = decl.walk();
+        for d in decl.children_by_field_name("declarator", &mut c) {
+            if d.kind() != "init_declarator" {
+                continue;
+            }
+            let Some(inner) = d.child_by_field_name("declarator") else {
+                continue;
+            };
+            if contains_kind(inner, "function_declarator") {
+                continue;
+            }
+            let Some(value) = d.child_by_field_name("value") else {
+                continue;
+            };
+            let value = unwrap_parens(value);
+            if value.kind() != "initializer_list" {
+                continue;
+            }
+            let Some(ty) = self.initializer_type(decl, inner) else {
+                continue;
+            };
+            self.out.initializers.push(CInitDecl {
+                recv: ty,
+                dims: array_dims(inner, self.src),
+                site_byte: d.start_byte() as u32,
+                items: init_items(value, self.src),
+            });
+        }
+    }
+
+    /// The type of an initialized object. Declarators may be preceded by
+    /// storage class and qualifier specifiers (`static const struct S x`),
+    /// so the type specifier is scavenged from the declaration's other
+    /// children rather than read off the `type` field.
+    fn initializer_type(&mut self, decl: Node, declarator: Node) -> Option<CTypeRef> {
+        let base = find_type_node(decl)?;
+        let base = match base.kind() {
+            "struct_specifier" => self.tag_base(base, false),
+            "union_specifier" => self.tag_base(base, true),
+            "type_identifier" => CTypeBase::Alias(self.text(base).to_string()),
+            _ => CTypeBase::Other,
+        };
+        Some(CTypeRef {
+            base,
+            stars: pointer_depth(declarator).min(u8::MAX as u32) as u8,
+        })
     }
 
     /// A macro invocation the grammar read as a prototype
@@ -494,6 +550,7 @@ impl Walk<'_> {
                     stars: pointer_depth(d).min(u8::MAX as u32) as u8,
                 },
                 callable: contains_kind(d, "function_declarator"),
+                dims: array_dims(d, self.src),
                 decl_byte: d.start_byte() as u32,
             });
         }
@@ -567,6 +624,7 @@ impl Walk<'_> {
             if name.is_empty() {
                 continue;
             }
+            let dims = array_dims(d, self.src);
             let member = CMember {
                 name: name.to_string(),
                 ty: CTypeRef {
@@ -574,6 +632,8 @@ impl Walk<'_> {
                     stars: pointer_depth(d).min(u8::MAX as u32) as u8,
                 },
                 function_pointer: declared_function_pointer(d),
+                array: !dims.is_empty(),
+                dims,
                 decl_byte: d.start_byte() as u32,
             };
             if let Some(a) = self.out.aggregates.get_mut(idx) {
@@ -592,7 +652,7 @@ impl Walk<'_> {
         let Some(left) = node.child_by_field_name("left") else {
             return;
         };
-        let (field, recv, arrow) = match field_target(left, self.src) {
+        let (field, recv, arrow, array, index) = match field_and_index(left, self.src) {
             Some(v) => v,
             None => return,
         };
@@ -617,6 +677,8 @@ impl Walk<'_> {
             field: field.name,
             recv: binding.ty,
             arrow,
+            array,
+            index,
             value,
             site_byte,
             site_line: (node.start_position().row as u32) + 1,
@@ -629,19 +691,27 @@ impl Walk<'_> {
             return;
         };
         let func = unwrap_parens(func);
-        let Some((field, recv, arrow)) = field_target(func, self.src) else {
+        let Some((field, recv, arrow, array, index)) = field_and_index(func, self.src)
+        else {
             return;
         };
         let site_byte = node.start_byte() as u32;
         let Some(binding) = self.binding_at(&recv.name, site_byte) else {
             return;
         };
-        let local_store =
-            self.local_store_witness(node, &recv.name, &binding, Some(&field.name));
+        let local_store = self.local_store_witness(
+            node,
+            &recv.name,
+            &binding,
+            Some(&field.name),
+            index,
+        );
         self.out.sites.push(CFieldSite {
             field: field.name,
             recv: binding.ty,
             arrow,
+            array,
+            index,
             macro_name: None,
             projection: None,
             address_of: false,
@@ -985,7 +1055,7 @@ impl Walk<'_> {
         if func.kind() != "identifier" {
             return;
         }
-        let Some(args) = node.child_by_field_name("arguments") else {
+        let Some(args_node) = node.child_by_field_name("arguments") else {
             return;
         };
         let macro_name = self.text(func);
@@ -994,8 +1064,8 @@ impl Walk<'_> {
         }
         let mut actuals = Vec::new();
         let mut position = 0u32;
-        let mut c = args.walk();
-        for arg in args.named_children(&mut c) {
+        let mut c = args_node.walk();
+        for arg in args_node.named_children(&mut c) {
             if arg.kind() == "comment" {
                 continue;
             }
@@ -1014,7 +1084,7 @@ impl Walk<'_> {
                 continue;
             }
             let local_store = if projection.is_none() {
-                self.local_store_witness(node, &root.name, &binding, None)
+                self.local_store_witness(node, &root.name, &binding, None, None)
             } else {
                 None
             };
@@ -1027,9 +1097,23 @@ impl Walk<'_> {
             });
         }
         if !actuals.is_empty() {
+            let mut args = Vec::with_capacity(position as usize);
+            let mut c = args_node.walk();
+            for arg in args_node.named_children(&mut c) {
+                if arg.kind() == "comment" {
+                    continue;
+                }
+                let text = self.text(arg);
+                args.push(if text.len() <= 512 {
+                    text.trim().to_string()
+                } else {
+                    String::new()
+                });
+            }
             let macro_name = macro_name.to_string();
             self.out.macro_calls.push(CMacroCall {
                 macro_name,
+                args,
                 site_byte: node.start_byte() as u32,
                 site_line: (node.start_position().row as u32) + 1,
                 actuals,
@@ -1056,6 +1140,7 @@ impl Walk<'_> {
         root: &str,
         binding: &Binding,
         field: Option<&str>,
+        index: Option<u32>,
     ) -> Option<u32> {
         let stmt = call_statement(call)?;
         if stmt.parent()?.kind() != "compound_statement" {
@@ -1069,7 +1154,21 @@ impl Walk<'_> {
         {
             return None;
         }
-        let left = assign.child_by_field_name("left")?;
+        let mut left = assign.child_by_field_name("left")?;
+        // An indexed call is only witnessed by an indexed store at the
+        // same proved element.
+        if index.is_some() {
+            if left.kind() != "subscript_expression" {
+                return None;
+            }
+            let store_index = left
+                .child_by_field_name("index")
+                .and_then(|i| literal_u32(i, self.src));
+            if store_index != index {
+                return None;
+            }
+            left = unwrap_parens(left.child_by_field_name("argument")?);
+        }
         if left.kind() != "field_expression" {
             return None;
         }
@@ -1343,6 +1442,72 @@ fn token_cannot_expand(
         && !object_defines.get(name).is_some_and(|b| *b < byte)
 }
 
+/// The receiver, field and optional constant element index of a call
+/// designator or store target: `p->f`, `p->f[i]`, `p.f[...]`. A negative
+/// or non-literal index keeps `array` but no index.
+fn field_and_index(
+    node: Node,
+    src: &[u8],
+) -> Option<(RecvField, RecvIdent, bool, bool, Option<u32>)> {
+    if node.kind() == "subscript_expression" {
+        let argument = unwrap_parens(node.child_by_field_name("argument")?);
+        let (field, recv, arrow) = field_target(argument, src)?;
+        let index = node
+            .child_by_field_name("index")
+            .and_then(|i| literal_u32(i, src));
+        return Some((field, recv, arrow, true, index));
+    }
+    let (field, recv, arrow) = field_target(node, src)?;
+    Some((field, recv, arrow, false, None))
+}
+
+/// A written array bound, designator or call-site index (not an expression).
+fn literal_u32(node: Node, src: &[u8]) -> Option<u32> {
+    if node.kind() != "number_literal" {
+        return None;
+    }
+    cgg_core::indirect_c::slot_index(node.utf8_text(src).ok()?)
+}
+
+/// One entry per array dimension the declarator writes, the literal bound
+/// when it has one. `[XML_N_STATES]` stays `None`; the bound is only used
+/// to sanity-check an index, never to guess a slot.
+fn array_dims(mut n: Node, src: &[u8]) -> Vec<Option<u32>> {
+    let mut out = Vec::new();
+    for _ in 0..16 {
+        match n.kind() {
+            "array_declarator" => {
+                out.push(
+                    n.child_by_field_name("size")
+                        .and_then(|s| literal_u32(s, src)),
+                );
+                n = match n
+                    .child_by_field_name("declarator")
+                    .or_else(|| n.named_children(&mut n.walk()).last())
+                {
+                    Some(d) => d,
+                    None => break,
+                };
+            }
+            "pointer_declarator"
+            | "parenthesized_declarator"
+            | "attributed_declarator"
+            | "init_declarator"
+            | "function_declarator" => {
+                n = match n
+                    .child_by_field_name("declarator")
+                    .or_else(|| n.named_children(&mut n.walk()).last())
+                {
+                    Some(d) => d,
+                    None => break,
+                };
+            }
+            _ => break,
+        }
+    }
+    out
+}
+
 /// The receiver and field of a `p->f` / `p.f` expression, with whether it
 /// was written with `->`. Only a bare identifier receiver is admitted.
 fn field_target(node: Node, src: &[u8]) -> Option<(RecvField, RecvIdent, bool)> {
@@ -1501,7 +1666,7 @@ fn declared_function_pointer(mut n: Node) -> bool {
 fn pointer_around_name(mut d: Node) -> bool {
     for _ in 0..8 {
         match d.kind() {
-            "pointer_declarator" => return true,
+            "pointer_declarator" => return pointer_depth(d) == 1,
             "parenthesized_declarator" | "attributed_declarator" => {
                 d = match d
                     .child_by_field_name("declarator")
@@ -1596,6 +1761,147 @@ fn contains_preproc(node: Node) -> bool {
     }
     let mut c = node.walk();
     node.named_children(&mut c).any(contains_preproc)
+}
+
+/// The type specifier of a declaration, below storage class, qualifier
+/// and sized-type wrappers, without descending into the declarator. A
+/// primitive type is `Other`.
+fn find_type_node(node: Node) -> Option<Node> {
+    let mut c = node.walk();
+    for n in node.named_children(&mut c) {
+        match n.kind() {
+            "struct_specifier" | "union_specifier" | "type_identifier"
+            | "primitive_type" => {
+                return Some(n);
+            }
+            "init_declarator" | "declarator" => return None,
+            "storage_class_specifier"
+            | "type_qualifier"
+            | "sized_type_specifier"
+            | "attribute_specifier"
+            | "attributed_specifier"
+            | "ms_declspec_modifier" => {
+                if let Some(found) = find_type_node(n) {
+                    return Some(found);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The items of one brace list, in source order.
+fn init_items(list: Node, src: &[u8]) -> Vec<CInitItem> {
+    let mut out = Vec::new();
+    let mut c = list.walk();
+    for item in list.named_children(&mut c) {
+        if item.kind() == "comment" {
+            continue;
+        }
+        out.push(init_item(item, src));
+    }
+    out
+}
+
+/// One initializer item, with a designator chain folded around its value.
+fn init_item(node: Node, src: &[u8]) -> CInitItem {
+    let byte = node.start_byte() as u32;
+    match node.kind() {
+        "initializer_list" => CInitItem::List(init_items(node, src)),
+        "initializer_pair" => {
+            let Some(value) = node.child_by_field_name("value") else {
+                return CInitItem::Other;
+            };
+            let mut cur = init_item(value, src);
+            let mut c = node.walk();
+            let designators: Vec<Node> =
+                node.children_by_field_name("designator", &mut c).collect();
+            for des in designators.into_iter().rev() {
+                cur = match des.kind() {
+                    "field_designator" => {
+                        let Some(name) = des.named_child(0) else {
+                            return CInitItem::Other;
+                        };
+                        CInitItem::Field {
+                            name: name.utf8_text(src).unwrap_or("").to_string(),
+                            byte,
+                            value: Box::new(cur),
+                        }
+                    }
+                    "subscript_designator" => {
+                        let Some(expr) = des.named_child(0) else {
+                            return CInitItem::Other;
+                        };
+                        let index = match expr.kind() {
+                            "number_literal" => match literal_u32(expr, src) {
+                                Some(i) => CInitIndex::Literal(i),
+                                None => return CInitItem::Other,
+                            },
+                            "identifier" => CInitIndex::Macro(
+                                expr.utf8_text(src).unwrap_or("").to_string(),
+                            ),
+                            _ => return CInitItem::Other,
+                        };
+                        CInitItem::Index {
+                            index,
+                            byte,
+                            value: Box::new(cur),
+                        }
+                    }
+                    "subscript_range_designator" => {
+                        let whole = des.utf8_text(src).unwrap_or("").to_string();
+                        let whole = whole
+                            .trim()
+                            .trim_start_matches('[')
+                            .trim_end_matches(']')
+                            .to_string();
+                        CInitItem::Index {
+                            index: CInitIndex::Macro(whole),
+                            byte,
+                            value: Box::new(cur),
+                        }
+                    }
+                    _ => return CInitItem::Other,
+                };
+            }
+            cur
+        }
+        "identifier" => CInitItem::Name {
+            name: node.utf8_text(src).unwrap_or("").to_string(),
+            byte,
+        },
+        "pointer_expression" => {
+            let is_ref = node
+                .child_by_field_name("operator")
+                .is_some_and(|op| op.utf8_text(src).unwrap_or("") == "&");
+            match node.child_by_field_name("argument").map(unwrap_parens) {
+                Some(arg) if is_ref && arg.kind() == "identifier" => CInitItem::Name {
+                    name: arg.utf8_text(src).unwrap_or("").to_string(),
+                    byte,
+                },
+                _ => CInitItem::Other,
+            }
+        }
+        "call_expression" => {
+            let Some(func) = node.child_by_field_name("function") else {
+                return CInitItem::Other;
+            };
+            if func.kind() != "identifier" {
+                return CInitItem::Other;
+            }
+            CInitItem::Macro {
+                name: func.utf8_text(src).unwrap_or("").to_string(),
+                args: node
+                    .child_by_field_name("arguments")
+                    .and_then(|a| a.utf8_text(src).ok())
+                    .unwrap_or("")
+                    .to_string(),
+                byte,
+            }
+        }
+        _ => CInitItem::Other,
+    }
 }
 
 /// The bare name on a store's right-hand side: `f` or `&f`.
@@ -1763,6 +2069,28 @@ mod tests {
         p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
         let tree = p.parse(text, None).unwrap();
         collect(&tree, text.as_bytes())
+    }
+
+    #[test]
+    fn a_pointer_returning_function_pointer_is_callable_and_pointer_to_pointer_is_not() {
+        let f = collect_src(
+            "struct E { const char *(PTRFASTCALL *skipS)(const int *a); const char **pp; int (**indirect)(int); };\n",
+        );
+        let member = |name: &str| {
+            f.aggregates
+                .iter()
+                .flat_map(|a| &a.members)
+                .find(|m| m.name == name)
+                .unwrap()
+        };
+        let skip = member("skipS");
+        assert!(skip.function_pointer);
+        // One for the function pointer, one for its pointer return type.
+        assert_eq!(skip.ty.stars, 2);
+        let pp = member("pp");
+        assert!(!pp.function_pointer);
+        assert_eq!(pp.ty.stars, 2);
+        assert!(!member("indirect").function_pointer);
     }
 
     #[test]

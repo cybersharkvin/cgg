@@ -29,6 +29,9 @@ says what changed under *Compatibility*.
 - In C, `--indirect-calls` follows a named function argument to the call
   through the matching parameter, including supported macro wrappers.
   The fan-out cap applies at the parameter call, not the registration.
+- C callback-table calls can use positional initializers, including a
+  specific array element selected through a macro. An unknown index
+  does not fan out to every element.
 - `--indirect-calls` also follows Python registry calls where a classmethod
   stores an explicitly passed callback under a dictionary key. Literal
   keys and qualified class ownership constrain the candidates.
@@ -44,6 +47,9 @@ says what changed under *Compatibility*.
   definitions can bind when their visible alternatives agree. Nested
   function-like macros can lead to a named function at the original
   invocation; token-pasted names and indirect calls are not inferred.
+- The default C graph distinguishes instances of an included implementation
+  whose functions are named by a `prefix_##argument` macro. Direct calls
+  inside the template target the matching instance at the original line.
 - Unbound Python calls through fields assigned by the receiver's class
   no longer create external exit nodes. Go standard-library qualifiers
   must name a visible standard-library import; a local value that

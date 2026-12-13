@@ -672,7 +672,10 @@ silently guessing.
   defines functions (`DEFINE_GETTER(foo)` at file scope) is expanded one
   level, so the generated `get_foo` is a node. In C, nested function-like
   macros can also contribute a call to a named function at the written
-  invocation. cgg does not evaluate `#if` build flags.
+  invocation. A quoted C implementation include can also produce distinct
+  `prefix_##name` function instances. Calls between those functions keep
+  the prefix and the template's source location. cgg does not evaluate
+  `#if` build flags.
 - `--profile` prints a per-phase timing breakdown to stderr.
 - Type inference is partial: it handles parameters, locals,
   constructors, and return types, but not full generic resolution.

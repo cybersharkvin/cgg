@@ -492,6 +492,9 @@ void data(struct Payload *p) { p->slot = first; }
         ("direct", "RUN(s)"),
         ("by_value", "RUN(&p.state)"),
         ("positional", "APPLY(0, p.state)"),
+        // A wrapper whose whole body is another macro call now forwards
+        // the receiver slot; the call is still the invocation's.
+        ("wrapped", "FORWARD(s)"),
     ];
     for cap in ["1", "2"] {
         let g = graph(
@@ -832,4 +835,184 @@ Masked.register('wrong', unwanted)
             ),
         ]),
     );
+}
+
+#[test]
+fn c_table_dispatch_uses_the_declared_slot_and_constant_index() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let header = r#"typedef int (*Step)(int);
+struct Ops { Step steps[11]; int (*finish)(int); };
+struct Other { Step steps[2]; int (*finish)(int); };
+#define SELECTED 010U
+#define CALL(o, i, n) (((o)->steps[i])(n))
+#define LAST(o, n) CALL(o, SELECTED, n)
+#define DONE(o, n) (((o)->finish)(n))
+"#;
+    fs::write(src.path().join("ops.h"), header).unwrap();
+    fs::write(
+        src.path().join("table.c"),
+        r#"#include "ops.h"
+static int first(int n) { return n; }
+static int second(int n) { return n; }
+static int finish_one(int n) { return n; }
+static int finish_two(int n) { return n; }
+static int unrelated(int n) { return n; }
+#define SLOTS {first, first, first, first, first, first, first, first, second, first, first}
+static const struct Ops a = {SLOTS, finish_one};
+static const struct Ops b = {SLOTS, finish_two};
+static const struct Other other = {{unrelated, unrelated}, unrelated};
+"#,
+    )
+    .unwrap();
+    let use_ops = r#"#include "ops.h"
+int last(const struct Ops *o) { return LAST(o, 0); }
+int finish(const struct Ops *o) { return DONE(o, 0); }
+int variable(const struct Ops *o, int i) { return CALL(o, i, 0); }
+int outside(const struct Ops *o) { return CALL(o, 11, 0); }
+"#;
+    fs::write(src.path().join("use.c"), use_ops).unwrap();
+    let expected = |cap: &str| {
+        graph(
+            src.path(),
+            &out.path().join(format!("cap{cap}.json")),
+            &["--indirect-calls", "--fanout-cap", cap],
+        )
+    };
+    let dynamic = |g: &Value| -> BTreeSet<(String, String)> {
+        edges(g)
+            .filter(|(_, _, e)| e["via"]["kind"] == "dynamic")
+            .map(|(s, d, e)| {
+                let s = c_name(s);
+                let invocation = match s {
+                    "finish" => "DONE(o, 0)",
+                    "last" => "LAST(o, 0)",
+                    _ => panic!("unexpected dispatch from {s} to {d}"),
+                };
+                assert_eq!(e["site_byte"], use_ops.find(invocation).unwrap());
+                assert_eq!(e["site_line"], if s == "last" { 2 } else { 3 });
+                (s.to_owned(), c_name(d).to_owned())
+            })
+            .collect()
+    };
+    let unrestricted = expected("2");
+    assert_eq!(
+        dynamic(&unrestricted),
+        [
+            ("last".into(), "second".into()),
+            ("finish".into(), "finish_one".into()),
+            ("finish".into(), "finish_two".into()),
+        ]
+        .into()
+    );
+    let capped = expected("1");
+    assert_eq!(dynamic(&capped), [("last".into(), "second".into())].into());
+    assert!(edges(&capped).any(|(s, d, _)| c_name(s) == "finish" && c_name(d) == "DONE"));
+    assert!(capped["unresolved"].as_array().unwrap().iter().any(|u| {
+        u["site_byte"] == use_ops.find("DONE(o, 0)").unwrap()
+            && u["reason"]["stage"] == "fanout-cap-exceeded"
+            && u["reason"]["detail"]["candidates"] == 2
+    }));
+    assert!(
+        dynamic(&graph(src.path(), &out.path().join("default.json"), &[])).is_empty()
+    );
+}
+
+#[test]
+fn c_table_layout_skips_non_slot_members_and_uses_designators() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    fs::write(
+        src.path().join("t.c"),
+        r#"struct Ops { int tag; int (*cb)(int); };
+struct Des { int (*cb[2])(int); int (*after)(int); };
+struct Rec { struct Rec *next; int (*cb)(int); };
+struct Dup { int (*cb[2])(int); };
+static int one(int n) { return n; }
+static int two(int n) { return n; }
+static int three(int n) { return n; }
+static int four(int n) { return n; }
+static const struct Ops o = { 7, one };
+static const struct Des d = { .cb[1] = two, .after = three };
+static const struct Rec r = { 0, one };
+static const struct Des e = { .cb[1] = two, .cb[1] = three };
+static const struct Dup u = { .cb[1] = two, .cb[1] = four };
+static const struct Dup cleared = { .cb[1] = three, .cb[1] = 0 };
+enum { OFFSET = 1 };
+struct Unknown { int (*slot[3])(int); };
+static const struct Unknown unknown = {{ [OFFSET] = two, three }};
+struct Flat { int (*pair[2])(int); int (*tail)(int); };
+static const struct Flat elided = {one, two, three};
+int not_a_proven_slot(const struct Unknown *p) { return p->slot[1](0); }
+int not_the_second_function(const struct Flat *p) { return p->tail(0); }
+int use_o(const struct Ops *p) { return p->cb(0); }
+int use_u(const struct Dup *p) { return p->cb[1](0); }
+int use_d(const struct Des *p) { return p->cb[1](0); }
+int use_after(const struct Des *p) { return p->after(0); }
+int use_r(const struct Rec *p) { return p->cb(0); }
+"#,
+    )
+    .unwrap();
+    let g = graph(
+        src.path(),
+        &out.path().join("g.json"),
+        &["--indirect-calls", "--fanout-cap", "8"],
+    );
+    let mut got: Vec<(String, String)> = edges(&g)
+        .filter(|(_, _, e)| e["via"]["kind"] == "dynamic")
+        .map(|(s, d, _)| (c_name(s).to_owned(), c_name(d).to_owned()))
+        .collect();
+    got.sort();
+    // `tag` is skipped without shifting `cb`; `[1]` is the second element;
+    // a repeated designator keeps only the last store; the recursive
+    // pointer member terminates.
+    assert_eq!(
+        got,
+        [
+            ("use_after".into(), "three".into()),
+            ("use_d".into(), "three".into()),
+            ("use_d".into(), "two".into()),
+            ("use_o".into(), "one".into()),
+            ("use_r".into(), "one".into()),
+            ("use_u".into(), "four".into()),
+        ]
+    );
+}
+
+#[test]
+fn c_table_slot_may_return_a_pointer_but_pointer_to_pointer_is_not_callable() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    fs::write(
+        src.path().join("ops.h"),
+        "struct Ops { const char *(*name)(int); const char **data; };\n\
+         #define RUN(o, n) ((o)->name(n))\n#define DATA(o, n) ((o)->data(n))\n",
+    )
+    .unwrap();
+    fs::write(
+        src.path().join("table.c"),
+        "#include \"ops.h\"\nstatic const char *make(int n) { (void)n; return 0; }\n\
+         static const char *buffer;\nstatic const struct Ops ops = {make, &buffer};\n",
+    )
+    .unwrap();
+    fs::write(
+        src.path().join("use.c"),
+        "#include \"ops.h\"\nint go(const struct Ops *o) { return RUN(o, 0)[0]; }\n\
+         int raw(const struct Ops *o) { return DATA(o, 0)[0]; }\n",
+    )
+    .unwrap();
+    let g = graph(
+        src.path(),
+        &out.path().join("g.json"),
+        &["--indirect-calls"],
+    );
+    let dynamic: Vec<(String, String)> = edges(&g)
+        .filter(|(_, _, e)| e["via"]["kind"] == "dynamic")
+        .map(|(s, d, _)| (c_name(s).to_owned(), c_name(d).to_owned()))
+        .collect();
+    assert!(
+        dynamic.contains(&("go".into(), "make".into())),
+        "{dynamic:?}"
+    );
+    assert!(!dynamic.iter().any(|(s, _)| s == "raw"), "{dynamic:?}");
 }

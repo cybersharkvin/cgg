@@ -32,6 +32,7 @@ use tree_sitter::Node;
 
 mod body_calls;
 mod guards;
+mod table_inits;
 pub(super) use body_calls::{conditional, non_function_directive};
 
 /// An expansion larger than this is not parsed.
@@ -81,7 +82,8 @@ pub(super) fn record_fn_macro(node: Node, src: &[u8], c: bool) -> Option<FnMacro
         .child_by_field_name("value")
         .and_then(|v| v.utf8_text(src).ok())
         .unwrap_or("");
-    let body = if body.contains('{') || (c && body.contains('(')) {
+    let body = if body.contains('{') || (c && (body.contains('(') || body.contains("##")))
+    {
         body.to_string()
     } else {
         String::new()

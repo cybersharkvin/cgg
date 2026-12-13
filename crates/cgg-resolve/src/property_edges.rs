@@ -594,6 +594,7 @@ mod tests {
             class_qn: "Pipe".into(),
             base_types: vec!["Pipeline".into()],
             line: 1,
+            ..Default::default()
         }];
         m.param_types = vec![LocalType {
             var_name: "pipeline".into(),
@@ -639,21 +640,25 @@ mod tests {
                 class_qn: "Model3D".into(),
                 base_types: vec!["ImageTo3D".into()],
                 line: 1,
+                ..Default::default()
             },
             ClassDecl {
                 class_qn: "ImageTo3D".into(),
                 base_types: vec!["Pipeline".into()],
                 line: 2,
+                ..Default::default()
             },
             ClassDecl {
                 class_qn: "SparseTensor".into(),
                 base_types: vec!["VarLenTensor".into()],
                 line: 3,
+                ..Default::default()
             },
             ClassDecl {
                 class_qn: "VarLenTensor".into(),
                 base_types: vec![],
                 line: 4,
+                ..Default::default()
             },
         ];
         v.function_returns = vec![FunctionReturn {
@@ -692,6 +697,7 @@ mod tests {
             class_qn: "other.Model3D".into(),
             base_types: Vec::new(),
             line: 90,
+            ..Default::default()
         });
         facts[0].references = vec![read("device", "pipeline", 300, 7)];
         emit(&mut graph, &facts);

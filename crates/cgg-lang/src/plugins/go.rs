@@ -767,6 +767,7 @@ impl<'a> Walker<'a> {
                     class_qn: self.package_prefix(&type_name),
                     base_types: bases,
                     line: (spec.start_position().row as u32) + 1,
+                    ..Default::default()
                 });
             }
         }

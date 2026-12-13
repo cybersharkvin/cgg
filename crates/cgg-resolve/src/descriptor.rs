@@ -550,18 +550,21 @@ mod tests {
             class_qn: "hyperopt.HyperoptService".into(),
             base_types: vec!["api_pb2_grpc.SuggestionServicer".into()],
             line: 1,
+            ..Default::default()
         });
         let mut fg = FileFacts::new(FileId::new(2), "api.go".into(), "go");
         fg.classes.push(cgg_core::ClassDecl {
             class_qn: "v1.APIService".into(),
             base_types: vec!["pb.UnimplementedSuggestionServer".into()],
             line: 1,
+            ..Default::default()
         });
         let mut fw = FileFacts::new(FileId::new(3), "w.py".into(), "python");
         fw.classes.push(cgg_core::ClassDecl {
             class_qn: "w.Wrapper".into(),
             base_types: vec!["SuggestionClient".into()],
             line: 1,
+            ..Default::default()
         });
         let dsts: Vec<u64> = link_descriptors(&g, &[fh, fg, fw])
             .iter()

@@ -328,6 +328,7 @@ impl<'a> QlWalker<'a> {
             class_qn: self.qualify(name),
             base_types: bases,
             line: node.start_position().row as u32 + 1,
+            ..Default::default()
         });
         let outer = self.class.replace(name.to_string());
         let outer_sig = self.in_signature;

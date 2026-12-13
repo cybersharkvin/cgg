@@ -622,6 +622,86 @@ pub struct RefRecord {
 /// not a type.
 pub const ARG_VAR_PREFIX: &str = "=";
 
+/// A call that can enter a base body with the current Python receiver.
+/// A named base additionally needs a matching direct call edge; `super()`
+/// starts lookup after the enclosing class in the runtime receiver's MRO.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PythonDelegate {
+    Super(String),
+    Base {
+        site_byte: u32,
+        class: String,
+        method: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PythonDispatchFields {
+    pub owner: String,
+    pub class: Vec<String>,
+    pub instance: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PythonDispatchFacts {
+    pub delegates: Vec<(u32, PythonDelegate)>,
+    /// Written receiver attributes, grouped by declaring class.
+    pub fields: Vec<PythonDispatchFields>,
+}
+
+/// Small symbolic receiver evidence for Python method calls, used to
+/// prune a project-wide bare-name fanout to the one (or few) classes a
+/// receiver can actually hold.
+///
+/// Every expression is written from facts the file itself states —
+/// annotations, `self` in a method, fields with an annotated type,
+/// resolved calls with a declared return type — never inferred from a
+/// property read. [`PyReceiverExpr::Unknown`] and a missing site both
+/// mean "no proof", so a consumer that cannot interpret an expression
+/// must keep the fanout rather than drop it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PythonReceiverFacts {
+    /// Method call sites, keyed by the call's start byte and method
+    /// name, with the receiver's symbolic provenance.
+    pub sites: Vec<(u32, String, PyReceiverExpr)>,
+    /// Field type evidence, keyed by declaring class qualified name and
+    /// field name. The value is the field's annotated (or
+    /// assigned-from-annotation) type.
+    pub fields: Vec<(String, String, PyReceiverExpr)>,
+    /// Declared return annotations, keyed by callable qualified name.
+    /// Overloads contribute one entry each.
+    pub returns: Vec<(String, String)>,
+}
+
+/// Symbolic receiver provenance. Deliberately shallow: wrappers name
+/// one hop at a time so a consumer resolves at most one declared fact
+/// per hop instead of expanding an unbounded expression in the
+/// extractor.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PyReceiverExpr {
+    /// Type source exactly as written (`Command`, `list[Parameter]`).
+    Annotation(String),
+    /// The `self`/`cls` of the named class, by qualified name.
+    SelfClass(String),
+    /// A call to a bare or module-qualified function. The consumer
+    /// resolves the name through the file's own scope and imports.
+    Call(String),
+    /// A method call on the inner receiver; the method's return
+    /// annotation is the value's type.
+    Method(Box<Self>, String),
+    /// Attribute (field) access on the inner receiver.
+    Field(Box<Self>, String),
+    /// Index/subscript of the inner value.
+    Item(Box<Self>),
+    /// One position of a tuple unpack or tuple iteration.
+    Slot(Box<Self>, usize),
+    /// One of several possible values (union annotation members,
+    /// branches, tuple elements).
+    Union(Vec<Self>),
+    /// Provenance is not proven.
+    Unknown,
+}
+
 /// The two-phase AST pass output for a single file.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FileFacts {
@@ -697,6 +777,13 @@ pub struct FileFacts {
     /// Python class. Sorted for screening; does not provide a target.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub project_receiver_calls: Vec<(u32, String)>,
+    #[serde(skip)]
+    pub python_dispatch: Option<Box<PythonDispatchFacts>>,
+    /// Receiver provenance for Python method calls; see
+    /// [`PythonReceiverFacts`]. Pruning only: an absent or unknown
+    /// expression keeps the name fanout.
+    #[serde(skip)]
+    pub python_receivers: Option<Box<PythonReceiverFacts>>,
     /// Callable stores and their eligible read sites, recorded only on request.
     #[serde(skip)]
     pub python_indirect: Vec<crate::indirect::PythonClassStores>,
@@ -1064,6 +1151,12 @@ pub struct ClassFieldDecl {
     pub line: u32,
 }
 
+/// Placeholder in [`ClassDecl::base_types`] for a Python base that is
+/// not a written type name (`class C(make_base(), B)`). It keeps the
+/// base list's order and position; a reader that only matches class
+/// names ignores it.
+pub const PY_OPAQUE_BASE: &str = "?";
+
 /// A class declaration and the bases it names, recorded for every
 /// class the plugin sees — including one with no methods at all.
 ///
@@ -1071,13 +1164,20 @@ pub struct ClassFieldDecl {
 /// (`class Middle(Base): pass`) has no method record, so an inheritance
 /// chain seeded from methods alone ends at it and an override two
 /// levels down never links to the base method it overrides.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ClassDecl {
     /// Qualified name of the class (`module.ClassName`).
     pub class_qn: String,
     /// Base types as written, in declaration order.
     pub base_types: Vec<String>,
     pub line: u32,
+    /// Python: every base expression in source order, with
+    /// [`PY_OPAQUE_BASE`] where one names no type
+    /// (`class C(make_base(), B)`). Only filled when
+    /// `--dynamic-dispatch` is on; [`Self::base_types`] omits the
+    /// sentinels.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub python_bases: Vec<String>,
 }
 
 /// A top-level import / use / include descriptor — not yet interpreted.
@@ -1310,6 +1410,8 @@ impl FileFacts {
             class_fields: Vec::new(),
             classes: Vec::new(),
             project_receiver_calls: Vec::new(),
+            python_dispatch: None,
+            python_receivers: None,
             python_indirect: Vec::new(),
             c_indirect: None,
             python_registry: None,

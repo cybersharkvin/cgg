@@ -3198,6 +3198,7 @@ fn rust_type_links(root: Node, source: &[u8]) -> Vec<cgg_core::ClassDecl> {
                                     class_qn: bare(&text(ty)),
                                     base_types: vec![base],
                                     line: n.start_position().row as u32 + 1,
+                                    ..Default::default()
                                 });
                             }
                         }
@@ -3215,6 +3216,7 @@ fn rust_type_links(root: Node, source: &[u8]) -> Vec<cgg_core::ClassDecl> {
                             class_qn: text(name),
                             base_types: vec![target],
                             line: n.start_position().row as u32 + 1,
+                            ..Default::default()
                         });
                     }
                 }

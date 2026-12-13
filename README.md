@@ -190,7 +190,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
 | `--externals-report` | sidecar | Force the externals report to a specific file. Without `-o`, `text` goes to stderr and `json` needs this flag or `--no-graph` |
 | `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override or mixin method edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
 | `--indirect-calls` | off | Add possible targets for C callback parameters, C and Python callable fields, Python list append/pop round-trips, and Python callback registries. Tagged `dyn`, low confidence; `--fanout-cap` limits distinct targets per site |
-| `--c-profile FILE` | off | Narrow C indirect dispatch using explicit macro facts per source file; requires `--indirect-calls` |
+| `--c-profile` | off | Read per-source-file macro facts from a JSON file to narrow C indirect dispatch; requires `--indirect-calls` |
 | `--reference-edges` | off | Emit reference edges for functions passed by name as values (tagged `ref`) |
 | `--guess-unique-names` | off | Rust: bind a call nothing else placed when exactly one callable carries its name — `low` confidence, resolver `cross-file:name-unique`. Never for std names, typed or `self` receivers, external paths, or test helpers from production code |
 | `--module-scope-calls` | off | Bind calls written outside every definition (script bodies, `if __name__ == "__main__"` blocks) to a synthetic per-file `<module>` callable, so they become edges instead of `no-enclosing-callable` sites. Every language; the synthetic caller is never a dead-code candidate or framework target |

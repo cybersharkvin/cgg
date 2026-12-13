@@ -21,6 +21,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use cgg_core::indirect::{
+    PythonClassStores, PythonRegistration, PythonRegistryArgument, PythonRegistryClass,
+    PythonRegistryFacts, PythonRegistryField, PythonRegistryFieldKind, PythonRegistryKey,
+    PythonRegistryParameter, PythonRegistrySite, PythonRegistryStore, PythonSite,
+    PythonStore,
+};
 use cgg_core::{
     CallAssign, DefRecord, DefVariant, FieldType, FileFacts, FunctionReturn,
     ImportRecord, LocalType, MemberAlias, RefRecord, ids::FileId,
@@ -85,7 +91,7 @@ impl LanguagePlugin for PythonPlugin {
             ctx: *ctx,
             source,
             facts: &mut facts,
-            scope: vec![module],
+            scope: vec![module.clone()],
             scope_is_class: vec![false],
             bases: Vec::new(),
             class_field_types: Vec::new(),
@@ -94,10 +100,18 @@ impl LanguagePlugin for PythonPlugin {
             registrar_aliases: std::collections::HashMap::new(),
             receiver: None,
             receiver_fields: Vec::new(),
+            registry_classes: Vec::new(),
+            registry_final: Vec::new(),
+            pending_registry_stores: Vec::new(),
+            pending_registry_sites: Vec::new(),
+            pending_registry_copies: BTreeSet::new(),
+            module_writes: BTreeSet::new(),
         };
         walker.walk(tree.root_node());
+        let registry = walker.finish_registry(&module);
         let local_classes = std::mem::take(&mut walker.function_local_classes);
         let mut out = facts;
+        out.python_registry = registry;
         // A class defined inside a function whose name is defined more
         // than once in the file names no single type: two tests that each
         // define a local `_CrawlSpider` share an owner name, so typing
@@ -193,6 +207,34 @@ struct Walker<'a> {
     function_local_classes: BTreeSet<String>,
     receiver: Option<MethodReceiver<'a>>,
     receiver_fields: Vec<ReceiverFields<'a>>,
+    /// One entry per enclosing class while `indirect_calls` is on, for
+    /// the opt-in callable-field (registry) pass.
+    registry_classes: Vec<PythonRegistryClass>,
+    registry_final: Vec<PythonRegistryClass>,
+    pending_registry_stores: Vec<PendingRegistryStore>,
+    pending_registry_sites: Vec<PendingRegistrySite>,
+    pending_registry_copies: BTreeSet<String>,
+    /// Module bindings that mask a written class or callback reference.
+    module_writes: BTreeSet<String>,
+}
+
+struct PendingRegistryStore {
+    method: String,
+    method_start: u32,
+    store_byte: u32,
+    registry: String,
+    key: String,
+    callback: String,
+    copy: bool,
+}
+
+struct PendingRegistrySite {
+    method_start: u32,
+    site_line: u32,
+    site_byte: u32,
+    registry: String,
+    name: String,
+    key: Option<PythonRegistryKey>,
 }
 
 struct MethodReceiver<'a> {
@@ -201,6 +243,8 @@ struct MethodReceiver<'a> {
     on_class: bool,
     calls: Vec<usize>,
     writes: BTreeSet<&'a str>,
+    stores: Vec<PythonStore>,
+    registry_writes: BTreeSet<&'a str>,
 }
 
 #[derive(Default)]
@@ -208,6 +252,7 @@ struct ReceiverFields<'a> {
     class: BTreeSet<&'a str>,
     instance: BTreeSet<&'a str>,
     calls: Vec<(usize, bool)>,
+    stores: Vec<PythonStore>,
 }
 
 impl<'a> Walker<'a> {
@@ -269,9 +314,55 @@ impl<'a> Walker<'a> {
                 );
                 let outer_receiver = self.receiver.take();
                 self.receiver_fields.push(ReceiverFields::default());
+                if self.ctx.indirect_calls {
+                    self.registry_classes.push(PythonRegistryClass {
+                        owner: self.scope.join("."),
+                        start_byte: node.start_byte() as u32,
+                        fields: Vec::new(),
+                        stores: Vec::new(),
+                        sites: Vec::new(),
+                    });
+                }
                 self.walk_children(node);
+                if self.ctx.indirect_calls
+                    && let Some(state) = self.registry_classes.pop()
+                {
+                    if !state.fields.is_empty()
+                        || !state.stores.is_empty()
+                        || !state.sites.is_empty()
+                    {
+                        self.registry_final.push(state);
+                    }
+                }
                 self.receiver = outer_receiver;
                 if let Some(fields) = self.receiver_fields.pop() {
+                    if !fields.stores.is_empty() {
+                        self.facts.python_indirect.push(PythonClassStores {
+                            owner: self.scope.join("."),
+                            start_byte: node.start_byte() as u32,
+                            end_byte: node.end_byte() as u32,
+                            stores: fields.stores,
+                            sites: fields
+                                .calls
+                                .iter()
+                                .filter_map(|&(i, on_class)| {
+                                    let r = &self.facts.references[i];
+                                    (!on_class
+                                        && fields.instance.contains(r.name.as_str()))
+                                    .then(|| PythonSite {
+                                        site_byte: r.site_byte,
+                                        site_line: r.site_line,
+                                        field: r.name.clone(),
+                                    })
+                                })
+                                .collect(),
+                            assigned: fields
+                                .class
+                                .union(&fields.instance)
+                                .map(|s| (*s).to_owned())
+                                .collect(),
+                        });
+                    }
                     self.facts.project_receiver_calls.extend(
                         fields.calls.into_iter().filter_map(|(i, on_class)| {
                             let r = &self.facts.references[i];
@@ -308,6 +399,13 @@ impl<'a> Walker<'a> {
                     )
                 });
                 let outer_receiver = std::mem::replace(&mut self.receiver, receiver);
+                let outer_registry = self.ctx.indirect_calls.then(|| {
+                    (
+                        std::mem::take(&mut self.pending_registry_stores),
+                        std::mem::take(&mut self.pending_registry_sites),
+                        std::mem::take(&mut self.pending_registry_copies),
+                    )
+                });
                 // Push the function name to enable nested-function qualified names.
                 let name = node
                     .child_by_field_name("name")
@@ -318,6 +416,12 @@ impl<'a> Walker<'a> {
                     self.scope_is_class.push(false);
                 }
                 self.walk_children(node);
+                if let Some((stores, sites, copies)) = outer_registry {
+                    self.commit_registry_method(node);
+                    self.pending_registry_stores = stores;
+                    self.pending_registry_sites = sites;
+                    self.pending_registry_copies = copies;
+                }
                 if let Some(receiver) = self.receiver.take() {
                     self.finish_receiver(node, receiver);
                 }
@@ -350,6 +454,11 @@ impl<'a> Walker<'a> {
                 return;
             }
             "call" => {
+                if self.ctx.indirect_calls {
+                    self.record_receiver_push(node);
+                    self.record_registration(node);
+                    self.record_registry_site(node);
+                }
                 let context = match self.ref_from_call(node) {
                     Some(r) => {
                         // Django's `urls.py` is ordinary Python:
@@ -1139,14 +1248,33 @@ impl<'a> Walker<'a> {
         let Some(left) = assign.child_by_field_name("left") else {
             return;
         };
-        if assign.child_by_field_name("right").is_none() {
+        let Some(right) = assign.child_by_field_name("right") else {
             return;
+        };
+        if self.ctx.indirect_calls {
+            self.record_module_write(left);
+            if left.kind() == "subscript" {
+                self.record_registry_store(assign, left, right);
+            }
         }
         if left.kind() == "identifier" && self.scope_is_class.last() == Some(&true) {
             if let Some(fields) = self.receiver_fields.last_mut()
                 && let Ok(name) = left.utf8_text(self.source)
             {
                 fields.class.insert(name);
+            }
+            if self.ctx.indirect_calls
+                && let Ok(name) = left.utf8_text(self.source)
+                && self.registry_classes.last().is_some()
+            {
+                let kind = if right.kind() == "dictionary"
+                    && syntax_items(right).next().is_none()
+                {
+                    PythonRegistryFieldKind::Dictionary
+                } else {
+                    PythonRegistryFieldKind::Other
+                };
+                self.note_registry_field(name, kind);
             }
             return;
         }
@@ -1164,11 +1292,391 @@ impl<'a> Walker<'a> {
             && let Ok(name) = attr.utf8_text(self.source)
         {
             receiver.writes.insert(name);
+            if self.ctx.indirect_calls {
+                if receiver.on_class
+                    && receiver_own_copy(assign, right, self.source, receiver.name, name)
+                {
+                    self.pending_registry_copies.insert(name.to_owned());
+                } else {
+                    receiver.registry_writes.insert(name);
+                }
+            }
+            if self.ctx.indirect_calls && !receiver.on_class {
+                let field = name.to_owned();
+                let store = if let Some(method) =
+                    receiver_attribute(right, self.source, receiver.name)
+                {
+                    PythonStore::Bind {
+                        field,
+                        method: method.to_owned(),
+                    }
+                } else if right.kind() == "list" && syntax_items(right).next().is_none() {
+                    PythonStore::List { field }
+                } else if let Some((container, args)) =
+                    receiver_list_call(right, self.source, receiver.name, "pop")
+                    && syntax_items(args).next().is_none()
+                {
+                    PythonStore::Pop {
+                        field,
+                        container: container.to_owned(),
+                    }
+                } else {
+                    PythonStore::Opaque { field }
+                };
+                receiver.stores.push(store);
+            }
         }
     }
 
+    fn record_receiver_push(&mut self, node: Node) {
+        if let Some(receiver) = &mut self.receiver
+            && !receiver.on_class
+            && node.start_byte() >= receiver.body_start
+            && let Some((container, args)) =
+                receiver_list_call(node, self.source, receiver.name, "append")
+        {
+            let mut args = syntax_items(args);
+            if let Some(arg) = args.next()
+                && args.next().is_none()
+                && let Some(method) = receiver_attribute(arg, self.source, receiver.name)
+            {
+                receiver.stores.push(PythonStore::Push {
+                    container: container.to_owned(),
+                    method: method.to_owned(),
+                });
+            }
+        }
+    }
+
+    /// An opaque/rebound field masks a declared or inherited registry.
+    fn note_registry_field(&mut self, name: &str, kind: PythonRegistryFieldKind) {
+        let Some(state) = self.registry_classes.last_mut() else {
+            return;
+        };
+        if let Some(field) = state.fields.iter_mut().find(|f| f.name == name) {
+            if kind == PythonRegistryFieldKind::Other {
+                field.kind = kind;
+            }
+        } else {
+            state.fields.push(PythonRegistryField {
+                name: name.to_owned(),
+                kind,
+            });
+        }
+    }
+
+    /// Module-level assignments may mask a local or imported static name.
+    fn record_module_write(&mut self, left: Node) {
+        if self.scope.len() != 1 || self.scope_is_class.last() == Some(&true) {
+            return;
+        }
+        match left.kind() {
+            "identifier" => {
+                let name = self.text(left).to_string();
+                if !name.is_empty() {
+                    self.module_writes.insert(name);
+                }
+            }
+            "pattern_list" | "tuple" | "list" | "list_pattern" => {
+                let mut c = left.walk();
+                for t in left.named_children(&mut c) {
+                    if t.kind() == "identifier" {
+                        let name = self.text(t).to_string();
+                        if !name.is_empty() {
+                            self.module_writes.insert(name);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// `cls.registry[key_param] = callback_param` inside a classmethod.
+    /// Eligibility (bound receiver, classmethod, parameter names) is
+    /// settled when the enclosing function finishes.
+    fn record_registry_store(&mut self, assign: Node, left: Node, right: Node) {
+        if self.registry_classes.is_empty() {
+            return;
+        }
+        let Some(receiver) = self.receiver.as_ref() else {
+            return;
+        };
+        if !receiver.on_class {
+            return;
+        }
+        let Some(base) = left.child_by_field_name("value") else {
+            return;
+        };
+        let Some(registry) = receiver_attribute(base, self.source, receiver.name) else {
+            return;
+        };
+        let Some(key_node) = left.child_by_field_name("subscript") else {
+            return;
+        };
+        if key_node.kind() != "identifier" || right.kind() != "identifier" {
+            return;
+        }
+        let key = self.text(key_node).to_string();
+        let callback = self.text(right).to_string();
+        if key.is_empty() || callback.is_empty() {
+            return;
+        }
+        let start = assign.start_byte();
+        let Some(def) = self
+            .facts
+            .definitions
+            .iter()
+            .filter(|d| d.start_byte as usize <= start && d.end_byte as usize > start)
+            .max_by_key(|d| d.start_byte)
+        else {
+            return;
+        };
+        self.pending_registry_stores.push(PendingRegistryStore {
+            method: def.simple_name.clone(),
+            method_start: def.start_byte,
+            store_byte: assign.start_byte() as u32,
+            registry: registry.to_owned(),
+            key,
+            callback,
+            copy: self.pending_registry_copies.contains(registry),
+        });
+    }
+
+    /// A direct module-level registration call:
+    /// `SafeRepresenter.add_representer(str, SafeRepresenter.represent_str)`
+    /// and its multiline / keyword forms. Splat arguments make the
+    /// positional layout unknowable, so they are skipped whole.
+    fn record_registration(&mut self, call: Node) {
+        if self.scope.len() != 1 || self.scope_is_class.last() == Some(&true) {
+            return;
+        }
+        let Some(func) = call.child_by_field_name("function") else {
+            return;
+        };
+        if func.kind() != "attribute" {
+            return;
+        }
+        let (Some(obj), Some(method)) = (
+            func.child_by_field_name("object"),
+            func.child_by_field_name("attribute"),
+        ) else {
+            return;
+        };
+        if !matches!(obj.kind(), "identifier" | "attribute") {
+            return;
+        }
+        let Some(args) = call.child_by_field_name("arguments") else {
+            return;
+        };
+        if args.named_child_count() < 2 {
+            return;
+        }
+        let mut recorded = Vec::new();
+        for arg in syntax_items(args) {
+            let (name, value) = match arg.kind() {
+                "list_splat" | "dictionary_splat" => return,
+                "keyword_argument" => {
+                    let (Some(name), Some(value)) = (
+                        arg.child_by_field_name("name"),
+                        arg.child_by_field_name("value"),
+                    ) else {
+                        return;
+                    };
+                    (Some(self.text(name).to_string()), value)
+                }
+                _ => (None, arg),
+            };
+            recorded.push(PythonRegistryArgument {
+                name,
+                value: registry_static_value(value, self.source),
+                key: registry_key(value, self.source),
+            });
+        }
+        let class = self.receiver_text(obj);
+        let registration = PythonRegistration {
+            class,
+            method: self.text(method).to_string(),
+            site_byte: call.start_byte() as u32,
+            args: recorded,
+        };
+        self.facts
+            .python_registry
+            .get_or_insert_with(Default::default)
+            .registrations
+            .push(registration);
+    }
+
+    /// A call through a holder subscript on the bound receiver:
+    /// `self.yaml_representers[data_types[0]](self, data)`. The key is
+    /// recorded only when the subscript expression is a literal.
+    fn record_registry_site(&mut self, call: Node) {
+        if self.registry_classes.is_empty() {
+            return;
+        }
+        let Some(receiver) = self.receiver.as_ref() else {
+            return;
+        };
+        let Some(func) = call.child_by_field_name("function") else {
+            return;
+        };
+        if func.kind() != "subscript" {
+            return;
+        }
+        let Some(base) = func.child_by_field_name("value") else {
+            return;
+        };
+        let Some(registry) = receiver_attribute(base, self.source, receiver.name) else {
+            return;
+        };
+        let Some(key_node) = func.child_by_field_name("subscript") else {
+            return;
+        };
+        let key = registry_key(key_node, self.source);
+        if key.is_none()
+            && matches!(
+                key_node.kind(),
+                "string" | "concatenated_string" | "integer" | "float"
+            )
+        {
+            // Unsupported literal spellings are not dynamic lookups.
+            return;
+        }
+        self.pending_registry_sites.push(PendingRegistrySite {
+            method_start: 0,
+            site_line: call.start_position().row as u32 + 1,
+            site_byte: call.start_byte() as u32,
+            registry: registry.to_owned(),
+            name: self.text(func).to_string(),
+            key,
+        });
+    }
+
+    /// Attach this function's pending stores and sites to its class when
+    /// its receiver is genuinely bound to the class and never rebound.
+    fn commit_registry_method(&mut self, node: Node) {
+        let stores = std::mem::take(&mut self.pending_registry_stores);
+        let sites = std::mem::take(&mut self.pending_registry_sites);
+        let Some(receiver) = self.receiver.as_mut() else {
+            return;
+        };
+        if stores.is_empty() && sites.is_empty() && receiver.registry_writes.is_empty() {
+            return;
+        }
+        let receiver_name = receiver.name;
+        let on_class = receiver.on_class;
+        let Some(body) = node.child_by_field_name("body") else {
+            return;
+        };
+        if !receiver_unmodified(body, self.source, receiver_name) {
+            return;
+        }
+        let writes = std::mem::take(&mut receiver.registry_writes);
+        for field in writes {
+            self.note_registry_field(field, PythonRegistryFieldKind::Other);
+        }
+        let method_start = node.start_byte() as u32;
+        let parameters = if on_class {
+            node.child_by_field_name("parameters")
+                .and_then(|p| registry_parameters(p, self.source))
+        } else {
+            None
+        };
+        let Some(state) = self.registry_classes.last_mut() else {
+            return;
+        };
+        for mut site in sites {
+            site.method_start = method_start;
+            state.sites.push(PythonRegistrySite {
+                method_start: site.method_start,
+                site_line: site.site_line,
+                site_byte: site.site_byte,
+                registry: site.registry,
+                name: site.name,
+                key: site.key,
+            });
+        }
+        let Some(parameters) = parameters else {
+            return;
+        };
+        for store in stores {
+            if !parameters.iter().any(|p| p.name == store.key)
+                || !parameters.iter().any(|p| p.name == store.callback)
+            {
+                continue;
+            }
+            if param_reassigned_before(
+                body,
+                &store.key,
+                store.store_byte as usize,
+                self.source,
+            ) || param_reassigned_before(
+                body,
+                &store.callback,
+                store.store_byte as usize,
+                self.source,
+            ) {
+                continue;
+            }
+            state.stores.push(PythonRegistryStore {
+                method: store.method,
+                method_start: store.method_start,
+                registry: store.registry,
+                key: store.key,
+                callback: store.callback,
+                copy: store.copy,
+                parameters: parameters.clone(),
+            });
+        }
+    }
+
+    /// Qualify local class names and retain module bindings for shadow checks.
+    fn finish_registry(&mut self, module: &str) -> Option<Box<PythonRegistryFacts>> {
+        if !self.ctx.indirect_calls {
+            return None;
+        }
+        // A registration spells its class locally (`SafeRepresenter.add_…`);
+        // the resolver looks classes up by their declared qualified name,
+        // so a class of that name declared in this module is qualified here.
+        let mut local_classes: BTreeMap<String, String> = BTreeMap::new();
+        let prefix = format!("{module}.");
+        for class in &self.facts.classes {
+            if let Some(relative) = class.class_qn.strip_prefix(&prefix) {
+                local_classes.insert(relative.to_owned(), class.class_qn.clone());
+            }
+        }
+        let shadowed = std::mem::take(&mut self.module_writes);
+        if let Some(registry) = self.facts.python_registry.as_mut() {
+            // `Shadow = Unknown(); Shadow.register(…)` calls the rebound
+            // object, not the class below.
+            registry.registrations.retain(|registration| {
+                !registration
+                    .class
+                    .split('.')
+                    .next()
+                    .is_some_and(|head| shadowed.contains(head))
+            });
+            for registration in &mut registry.registrations {
+                if let Some(qualified) = local_classes.get(&registration.class) {
+                    registration.class = qualified.clone();
+                }
+            }
+        }
+        let classes = std::mem::take(&mut self.registry_final);
+        let mut facts = self.facts.python_registry.take().unwrap_or_default();
+        if classes.is_empty() && shadowed.is_empty() && facts.registrations.is_empty() {
+            return None;
+        }
+        facts.classes = classes;
+        facts.shadowed_names = shadowed.into_iter().collect();
+        Some(facts)
+    }
+
     fn finish_receiver(&mut self, node: Node, receiver: MethodReceiver<'a>) {
-        if receiver.calls.is_empty() && receiver.writes.is_empty() {
+        if receiver.calls.is_empty()
+            && receiver.writes.is_empty()
+            && receiver.stores.is_empty()
+        {
             return;
         }
         let bound = node
@@ -1182,6 +1690,7 @@ impl<'a> Walker<'a> {
                 fields.class.extend(receiver.writes);
             } else {
                 fields.instance.extend(receiver.writes);
+                fields.stores.extend(receiver.stores);
             }
             fields
                 .calls
@@ -1254,6 +1763,253 @@ impl<'a> Walker<'a> {
     }
 }
 
+fn syntax_items(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    (0..node.named_child_count())
+        .filter_map(move |i| node.named_child(i as u32))
+        .filter(|n| n.kind() != "comment")
+}
+
+fn receiver_attribute<'a>(
+    node: Node,
+    source: &'a [u8],
+    receiver: &str,
+) -> Option<&'a str> {
+    if node.kind() != "attribute" {
+        return None;
+    }
+    let object = node.child_by_field_name("object")?;
+    if object.kind() != "identifier" || object.utf8_text(source).ok()? != receiver {
+        return None;
+    }
+    node.child_by_field_name("attribute")?
+        .utf8_text(source)
+        .ok()
+}
+
+fn receiver_list_call<'tree, 'src>(
+    node: Node<'tree>,
+    source: &'src [u8],
+    receiver: &str,
+    operation: &str,
+) -> Option<(&'src str, Node<'tree>)> {
+    if node.kind() != "call" {
+        return None;
+    }
+    let func = node.child_by_field_name("function")?;
+    if func.kind() != "attribute"
+        || func
+            .child_by_field_name("attribute")?
+            .utf8_text(source)
+            .ok()?
+            != operation
+    {
+        return None;
+    }
+    let container =
+        receiver_attribute(func.child_by_field_name("object")?, source, receiver)?;
+    Some((container, node.child_by_field_name("arguments")?))
+}
+
+/// Explicit, non-receiver parameters in order, or `None` when the
+/// signature is variadic. `/` makes the preceding names positional-only;
+/// `*` makes the following ones keyword-only.
+fn registry_parameters(
+    params: Node<'_>,
+    source: &[u8],
+) -> Option<Vec<PythonRegistryParameter>> {
+    let mut out: Vec<PythonRegistryParameter> = Vec::new();
+    let mut keyword_only = false;
+    let mut first = true;
+    let mut cursor = params.walk();
+    for p in params.named_children(&mut cursor) {
+        let (name_node, optional) = match p.kind() {
+            "identifier" => (p, false),
+            "typed_parameter" => {
+                let name = p.child_by_field_name("name").or_else(|| {
+                    let mut c = p.walk();
+                    p.named_children(&mut c).find(|n| n.kind() == "identifier")
+                })?;
+                (name, false)
+            }
+            "default_parameter" | "typed_default_parameter" => {
+                (p.child_by_field_name("name")?, true)
+            }
+            "list_splat_pattern" | "dictionary_splat_pattern" => return None,
+            "positional_separator" => {
+                for param in &mut out {
+                    param.keyword = false;
+                }
+                continue;
+            }
+            "keyword_separator" => {
+                keyword_only = true;
+                continue;
+            }
+            "comment" => continue,
+            _ => return None,
+        };
+        let name = name_node.utf8_text(source).ok()?.to_string();
+        if first {
+            first = false;
+            continue;
+        }
+        out.push(PythonRegistryParameter {
+            name,
+            positional: !keyword_only,
+            keyword: true,
+            optional,
+        });
+    }
+    (!first).then_some(out)
+}
+
+/// The literal key of a registration or holder read. Anything dynamic
+/// stays `None`.
+fn registry_key(node: Node<'_>, source: &[u8]) -> Option<PythonRegistryKey> {
+    match node.kind() {
+        "none" => Some(PythonRegistryKey::NoneLiteral),
+        "integer" => node
+            .utf8_text(source)
+            .ok()?
+            .parse::<i128>()
+            .ok()
+            .map(PythonRegistryKey::Integer),
+        "true" => Some(PythonRegistryKey::Integer(1)),
+        "false" => Some(PythonRegistryKey::Integer(0)),
+        "string" => {
+            let text = node.utf8_text(source).ok()?;
+            let quote = text.chars().next().filter(|c| matches!(*c, '\'' | '"'))?;
+            let content = text.strip_prefix(quote)?.strip_suffix(quote)?;
+            if content.contains(['\\', quote, '\n', '\r']) {
+                return None;
+            }
+            Some(PythonRegistryKey::Text(content.to_owned()))
+        }
+        _ => None,
+    }
+}
+
+/// A literal callable argument: a bare name or a dotted reference.
+fn registry_static_value(node: Node<'_>, source: &[u8]) -> Option<String> {
+    match node.kind() {
+        "identifier" => node.utf8_text(source).ok().map(str::to_string),
+        "attribute" => {
+            registry_static_value(node.child_by_field_name("object")?, source)?;
+            node.utf8_text(source).ok().map(str::to_string)
+        }
+        _ => None,
+    }
+}
+
+/// Accept only the same-field, no-argument copy in a direct classmethod
+/// guard: `if 'field' not in cls.__dict__: cls.field = cls.field.copy()`.
+fn receiver_own_copy(
+    assign: Node<'_>,
+    rhs: Node<'_>,
+    source: &[u8],
+    receiver: &str,
+    field: &str,
+) -> bool {
+    let Some((holder, args)) = receiver_list_call(rhs, source, receiver, "copy") else {
+        return false;
+    };
+    if holder != field || syntax_items(args).next().is_some() {
+        return false;
+    }
+    let Some(block) = assign.parent().and_then(|statement| statement.parent()) else {
+        return false;
+    };
+    let Some(guard) = block.parent().filter(|n| n.kind() == "if_statement") else {
+        return false;
+    };
+    if guard.child_by_field_name("consequence") != Some(block)
+        || guard.child_by_field_name("alternative").is_some()
+        || syntax_items(block).count() != 1
+        || !guard
+            .parent()
+            .and_then(|body| body.parent())
+            .is_some_and(|method| method.kind() == "function_definition")
+    {
+        return false;
+    }
+    let Some(condition) = guard.child_by_field_name("condition") else {
+        return false;
+    };
+    let negated = condition.kind() == "not_operator";
+    let condition = if negated {
+        syntax_items(condition).next().unwrap_or(condition)
+    } else {
+        condition
+    };
+    if condition.kind() != "comparison_operator" {
+        return false;
+    }
+    let mut operands = syntax_items(condition);
+    let (Some(key), Some(dict), None) =
+        (operands.next(), operands.next(), operands.next())
+    else {
+        return false;
+    };
+    receiver_attribute(dict, source, receiver) == Some("__dict__")
+        && matches!(registry_key(key, source), Some(PythonRegistryKey::Text(key)) if key == field)
+        && std::str::from_utf8(&source[key.end_byte()..dict.start_byte()]).is_ok_and(
+            |op| {
+                let mut words = op.split_whitespace();
+                (negated || words.next() == Some("not"))
+                    && words.next() == Some("in")
+                    && words.next().is_none()
+            },
+        )
+}
+
+/// Is `name` rebound in `body` before byte `before`? A store of a
+/// parameter holds only while the parameter still carries the argument.
+fn param_reassigned_before(
+    body: Node<'_>,
+    name: &str,
+    before: usize,
+    source: &[u8],
+) -> bool {
+    let mut pending = vec![body];
+    while let Some(n) = pending.pop() {
+        if n.start_byte() >= before {
+            continue;
+        }
+        let target = match n.kind() {
+            "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause" => {
+                n.child_by_field_name("left")
+            }
+            "named_expression" | "function_definition" | "class_definition" => {
+                n.child_by_field_name("name")
+            }
+            "as_pattern_target"
+            | "case_pattern"
+            | "delete_statement"
+            | "import_statement"
+            | "import_from_statement"
+            | "global_statement"
+            | "nonlocal_statement" => Some(n),
+            _ => None,
+        };
+        if let Some(target) = target
+            && target.start_byte() < before
+        {
+            let mut targets = vec![target];
+            while let Some(t) = targets.pop() {
+                match t.kind() {
+                    "identifier" if t.utf8_text(source).ok() == Some(name) => {
+                        return true;
+                    }
+                    "attribute" | "subscript" => {}
+                    _ => targets.extend(t.named_children(&mut t.walk())),
+                }
+            }
+        }
+        pending.extend(n.named_children(&mut n.walk()));
+    }
+    false
+}
+
 /// The first positional parameter is passed by the descriptor.
 fn first_receiver<'a>(
     node: Node<'_>,
@@ -1282,6 +2038,8 @@ fn first_receiver<'a>(
         on_class,
         calls: Vec::new(),
         writes: BTreeSet::new(),
+        stores: Vec::new(),
+        registry_writes: BTreeSet::new(),
     })
 }
 

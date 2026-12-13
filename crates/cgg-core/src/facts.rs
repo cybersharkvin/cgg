@@ -697,6 +697,13 @@ pub struct FileFacts {
     /// Python class. Sorted for screening; does not provide a target.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub project_receiver_calls: Vec<(u32, String)>,
+    /// Callable stores and their eligible read sites, recorded only on request.
+    #[serde(skip)]
+    pub python_indirect: Vec<crate::indirect::PythonClassStores>,
+    #[serde(skip)]
+    pub c_indirect: Option<Box<crate::indirect_c::CIndirectFacts>>,
+    #[serde(skip)]
+    pub python_registry: Option<Box<crate::indirect::PythonRegistryFacts>>,
     /// C++ declarations this file made that were merged into a body in
     /// another file, as `(simple_name, qualified_name)`. The prototype is
     /// gone from `definitions`, but a file that `#include`s this one still
@@ -1303,6 +1310,9 @@ impl FileFacts {
             class_fields: Vec::new(),
             classes: Vec::new(),
             project_receiver_calls: Vec::new(),
+            python_indirect: Vec::new(),
+            c_indirect: None,
+            python_registry: None,
             unified_decls: Vec::new(),
             type_aliases: Vec::new(),
             untyped_receivers: Vec::new(),

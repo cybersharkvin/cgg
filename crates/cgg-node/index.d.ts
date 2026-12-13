@@ -227,6 +227,12 @@ export interface AnalyzeOptions {
    * Redux action types). Off by default.
    */
   sharedStateEdges?: boolean
+  /**
+   * Follow calls through stored callables: Python instance fields and
+   * lists holding a method, and C struct/union function-pointer
+   * fields. Off by default.
+   */
+  indirectCalls?: boolean
 }
 
 /**

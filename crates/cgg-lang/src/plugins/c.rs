@@ -76,6 +76,12 @@ impl LanguagePlugin for CPlugin {
             out.data_members = got.members;
             out.type_names = got.types;
         }
+        if ctx.indirect_calls {
+            let got = super::c_indirect::collect(tree, source);
+            if !got.is_empty() {
+                out.c_indirect = Some(Box::new(got));
+            }
+        }
         out.macro_invocations =
             super::c_macro::scan_invocations(tree.root_node(), source, false);
         if ctx.deadcode_signals {

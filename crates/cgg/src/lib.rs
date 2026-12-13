@@ -313,7 +313,8 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
         .with_reference_sites(opts.reference_edges)
         .with_externals(opts.externals.is_some())
         .with_property_sites(opts.property_edges)
-        .with_dynamic_dispatch(opts.dynamic_dispatch);
+        .with_dynamic_dispatch(opts.dynamic_dispatch)
+        .with_indirect_calls(opts.indirect_calls);
 
     if opts.profile {
         cgg_core::profile::enable();
@@ -1853,13 +1854,32 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
                 .then_some((src.file, e.site_byte))
         })
         .collect();
-    let resolved_at = |file: FileId, byte: u32, name: &str| -> bool {
+    let ordinary_resolved = |file: FileId, byte: u32, name: &str| -> bool {
         resolved_names
             .get(&(file, byte))
             .is_some_and(|names| names.contains(leaf_of(name)) || names.contains(name))
             || paren_less_sites.contains(&(file, byte, name))
             || (refs_at.get(&(file, byte)) == Some(&1)
                 && direct_sites.contains(&(file, byte)))
+    };
+    // An indirect target has a different name from the field being called.
+    // Reconcile by the field's spelling, not by the target's name. Also remove
+    // classified exits for capped sites, which are unresolved project calls.
+    let mut indirect = if opts.indirect_calls {
+        cgg_resolve::indirect::discover(
+            &graph,
+            &all_facts,
+            &file_records,
+            ordinary_resolved,
+            opts.fanout_cap as usize,
+        )
+    } else {
+        Default::default()
+    };
+    metrics.confidence_histogram.low += indirect.edges.len() as u64;
+    graph.edges.append(&mut indirect.edges);
+    let resolved_at = |file, byte, name: &str| {
+        ordinary_resolved(file, byte, name) || indirect.handled(file, byte, name)
     };
 
     let mut removed_per_lang_unresolved: HashMap<String, u64> = HashMap::new();
@@ -1930,6 +1950,17 @@ fn analyze_in_pool(opts: &RunOptions) -> Result<RunOutcome> {
     graph
         .unresolved
         .retain(|c| !resolved_at(c.file, c.site_byte, &c.name));
+    for call in indirect.unresolved {
+        if let Some(&i) = rec_idx.get(&call.file) {
+            let rec = &mut file_records[i];
+            if let Some(b) = metrics.by_language.get_mut(&rec.language) {
+                b.unresolved += 1;
+            }
+            rec.unresolved_calls.push(call.clone());
+        }
+        metrics.unresolved_calls += 1;
+        graph.unresolved.push(call);
+    }
 
     // Two passes can record the same site — the intra-file linker with
     // the generic "no candidate in this file", a later pass with the

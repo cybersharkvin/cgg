@@ -15,6 +15,12 @@ says what changed under *Compatibility*.
 - `--dynamic-dispatch` adds low-confidence edges from Python `self` and
   `cls` call sites to overrides in subclasses of the calling class. The
   direct call remains, even if the override set exceeds `--fanout-cap`.
+- `--indirect-calls` adds possible C and Python callable-field targets
+  from direct stores, and Python targets from list append/pop
+  round-trips. The default graph is unchanged.
+- `--indirect-calls` also follows Python registry calls where a classmethod
+  stores an explicitly passed callback under a dictionary key. Literal
+  keys and qualified class ownership constrain the candidates.
 
 ### Compatibility
 

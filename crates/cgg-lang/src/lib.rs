@@ -103,6 +103,9 @@ pub struct ExtractCtx<'a> {
     /// `--dynamic-dispatch`.
     pub dynamic_dispatch: bool,
 
+    /// Record callable stores and their field call sites for `--indirect-calls`.
+    pub indirect_calls: bool,
+
     /// Registrar verbs contributed by user-authored framework rules,
     /// pre-lowercased.
     ///
@@ -298,6 +301,7 @@ impl<'a> ExtractCtx<'a> {
             externals: false,
             property_sites: false,
             dynamic_dispatch: false,
+            indirect_calls: false,
             extra_verbs,
             language: "",
             test_file: false,
@@ -342,6 +346,15 @@ impl<'a> ExtractCtx<'a> {
     pub fn with_dynamic_dispatch(self, on: bool) -> Self {
         Self {
             dynamic_dispatch: on,
+            ..self
+        }
+    }
+
+    /// The same context, recording indirect call facts.
+    #[must_use]
+    pub fn with_indirect_calls(self, on: bool) -> Self {
+        Self {
+            indirect_calls: on,
             ..self
         }
     }

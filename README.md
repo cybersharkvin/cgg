@@ -138,7 +138,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
               [--externals-report FILE]
               [--dynamic-dispatch] [--reference-edges] [--guess-unique-names]
               [--module-scope-calls] [--property-edges]
-              [--shared-state-edges]
+              [--shared-state-edges] [--indirect-calls]
               [--no-entry-nodes] [--no-test-entries]
               [--framework-coverage] [--profile]
               [--no-graph] [--report-unreferenced]
@@ -189,6 +189,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
 | `--externals-format` | text | `text` (ranked, agent-readable) or `json` (`cgg.externals.v1`). Sets the sidecar extension: `.externals.txt` / `.externals.json` |
 | `--externals-report` | sidecar | Force the externals report to a specific file. Without `-o`, `text` goes to stderr and `json` needs this flag or `--no-graph` |
 | `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
+| `--indirect-calls` | off | Add possible targets for C and Python callable-field stores, Python list append/pop round-trips, and Python callback registries. Tagged `dyn`, low confidence; `--fanout-cap` limits distinct targets per site |
 | `--reference-edges` | off | Emit reference edges for functions passed by name as values (tagged `ref`) |
 | `--guess-unique-names` | off | Rust: bind a call nothing else placed when exactly one callable carries its name — `low` confidence, resolver `cross-file:name-unique`. Never for std names, typed or `self` receivers, external paths, or test helpers from production code |
 | `--module-scope-calls` | off | Bind calls written outside every definition (script bodies, `if __name__ == "__main__"` blocks) to a synthetic per-file `<module>` callable, so they become edges instead of `no-enclosing-callable` sites. Every language; the synthetic caller is never a dead-code candidate or framework target |
@@ -1506,7 +1507,7 @@ Two limits, both stated by the tool rather than left to be discovered:
   `--dead-code` / `--why-live` / `--write-roots`, `--report-unreferenced`,
   `--since`, `--lang`, `--include-external` / `--include-stdlib`,
   `--externals`, the opt-in edge flags (`--dynamic-dispatch`,
-  `--reference-edges`, `--guess-unique-names`), `--skip-minified`,
+  `--reference-edges`, `--guess-unique-names`, `--indirect-calls`), `--skip-minified`,
   `--no-entry-nodes`, `--no-test-entries` — are **refused with a reason**,
   not silently ignored.
 
@@ -1587,6 +1588,25 @@ with in-degree zero is not an incomplete graph but a false claim. See
   `--fanout-cap`, no extra site edges are emitted. The direct call edge
   stays. Edges tagged `dyn`. `--dead-code` turns this on, as it does
   `--reference-edges`.
+- `--indirect-calls` — add low-confidence `dyn` edges from an unresolved
+  field call to targets stored in that field. In C, the field must be
+  declared as a function pointer. The call and store must resolve to the
+  same aggregate declaration; the stored function must be defined in
+  the store's file. In Python, the store must look like
+  `self.field = self.method` on the same class. This also tracks
+  `self.stack.append(self.method)` followed by
+  `self.field = self.stack.pop()` for a field initialized to `[]`.
+  Python also links `self.registry[key](...)` to callbacks passed to a
+  classmethod that stores them in that dictionary. It tracks explicit
+  registration arguments, keeping different registries and class
+  hierarchies separate. Supported literal keys match exactly; dynamic
+  keys may match multiple registrations. No wrapper forwarding.
+  JSON resolver IDs distinguish direct stores (`dispatch:field-store`),
+  list round-trips (`dispatch:container-roundtrip`), and registered
+  callbacks (`dispatch:registry-callback`). This is a
+  set of possible targets, not a proof of execution order or object
+  identity. Over `--fanout-cap`, the call stays unresolved; no partial
+  target set is emitted. Independent of `--dynamic-dispatch`.
 - `--reference-edges` — when a function is passed *by name* as a value
   (`register(handler)`), emit a reference edge distinct from a call
   edge, so it no longer reads as dead code. Edges tagged `ref`.

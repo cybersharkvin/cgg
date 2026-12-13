@@ -78,6 +78,7 @@ const char *cgg_version(void);
  *     "exclude_partial":   [], "exclude_glob": [], "exclude_regex": [],
  *     "include_external":  false, "include_stdlib":  false,
  *     "dynamic_dispatch":  false, "reference_edges": false,
+ *     "indirect_calls":    false,
  *     "no_entry_nodes":    false, "include_tests":   false,
  *     "no_test_entries":   false,
  *     "dead_code":         false, "dead_code_confidence": "high",

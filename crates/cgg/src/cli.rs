@@ -247,6 +247,7 @@ pub struct Cli {
     /// so `0` means "never guess": no duck-typed edge is emitted without
     /// type evidence, and every suppressed guess is audited. Use it when a
     /// false edge costs more than a missing one, e.g. reachability audits.
+    /// Also caps possible targets per site under `--indirect-calls`.
     #[arg(
         long = "fanout-cap",
         value_name = "N",
@@ -491,6 +492,14 @@ pub struct Cli {
     /// written. Off by default.
     #[arg(long = "shared-state-edges", action = ArgAction::SetTrue)]
     pub shared_state_edges: bool,
+
+    /// Follow calls through stored callables: Python instance fields,
+    /// list append/pop round-trips and classmethod-populated registries,
+    /// and C struct/union function-pointer fields. Edges are emitted at
+    /// the call site as low-confidence dynamic (`dyn`) edges. Off by
+    /// default; discovery cannot be replayed from a saved graph.
+    #[arg(long = "indirect-calls", action = ArgAction::SetTrue)]
+    pub indirect_calls: bool,
 
     /// Report callables that nothing in the analyzed source appears to
     /// call, marking them `unreferenced` in the normal graph output.

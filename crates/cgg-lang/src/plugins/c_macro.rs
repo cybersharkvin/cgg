@@ -31,6 +31,7 @@ use cgg_core::{DefRecord, FileFacts, FnMacro, MacroInvocation, NameMention, RefR
 use tree_sitter::Node;
 
 mod body_calls;
+mod guards;
 pub(super) use body_calls::{conditional, non_function_directive};
 
 /// An expansion larger than this is not parsed.
@@ -85,13 +86,19 @@ pub(super) fn record_fn_macro(node: Node, src: &[u8], c: bool) -> Option<FnMacro
     } else {
         String::new()
     };
+    let conditional = c && conditional(node, src);
     Some(FnMacro {
         name: name.to_string(),
         params,
         variadic,
         body,
         start_byte: node.start_byte() as u32,
-        conditional: c && conditional(node, src),
+        conditional,
+        guard_end: if conditional {
+            guards::guard_end(node, src, name)
+        } else {
+            None
+        },
     })
 }
 
@@ -692,7 +699,7 @@ pub fn expand(files: &mut [&mut FileFacts], ctx: &crate::ExtractCtx<'_>) {
         .iter_mut()
         .map(|f| std::mem::take(&mut f.fn_macros))
         .collect();
-    body_calls::expand(files, &macros);
+    body_calls::expand(files, &macros, ctx.indirect_calls);
     let invocations: Vec<Vec<MacroInvocation>> = files
         .iter_mut()
         .map(|f| std::mem::take(&mut f.macro_invocations))
@@ -1002,7 +1009,17 @@ mod tests {
             body: body.into(),
             start_byte: 0,
             conditional: false,
+            guard_end: None,
         }
+    }
+
+    /// `(name, guard_end)` for every function-like macro `src` defines.
+    fn guards(src: &str) -> Vec<(String, Option<u32>)> {
+        let f = extract("/t/g.c", src);
+        f.fn_macros
+            .iter()
+            .map(|m| (m.name.clone(), m.guard_end))
+            .collect()
     }
 
     #[test]
@@ -1216,6 +1233,76 @@ mod tests {
         assert_eq!(
             split_args("a, f(b, c), \"x,y\""),
             vec!["a", "f(b, c)", "\"x,y\""]
+        );
+    }
+
+    fn group_end(src: &str) -> u32 {
+        (src.rfind("#endif").unwrap() + "#endif".len()) as u32
+    }
+
+    /// A self-default binds after its group; a definition in the final
+    /// `#else` of an exhaustive chain does too, an earlier arm does not.
+    #[test]
+    fn guard_end_marks_only_a_guaranteed_fallback() {
+        let s = "#ifndef F\n#define F() g()\n#endif\n";
+        assert_eq!(guards(s), [("F".into(), Some(group_end(s)))]);
+        let s = "#ifndef X\n#define X() a()\n#else\n#define X() b()\n#endif\n";
+        assert_eq!(
+            guards(s),
+            [
+                ("X".into(), Some(group_end(s))),
+                ("X".into(), Some(group_end(s)))
+            ]
+        );
+        let s = "#ifdef A\n#define X() a()\n#elif B\n#define X() b()\n#else\n#define X() c()\n#endif\n";
+        assert_eq!(
+            guards(s),
+            [
+                ("X".into(), None),
+                ("X".into(), None),
+                ("X".into(), Some(group_end(s)))
+            ]
+        );
+    }
+
+    /// Unity's default: the earlier optional group has no guarantee, the
+    /// later conditional fallback does, at the end of its whole group.
+    #[test]
+    fn guard_end_through_unitys_optional_default_and_fallback() {
+        let s = "#ifndef RUN\n#ifdef VARIADIC\n#define RUN(...) direct(__VA_ARGS__)\n#endif\n#endif\n#ifndef RUN\n#ifdef CMOCK\n#define RUN(a, b) direct(a, b)\n#else\n#define RUN(a) direct(a)\n#endif\n#endif\n";
+        assert_eq!(
+            guards(s),
+            [
+                ("RUN".into(), None),
+                ("RUN".into(), None),
+                ("RUN".into(), Some(group_end(s)))
+            ]
+        );
+    }
+
+    /// An outer configuration is not inherited, and a nested branch does
+    /// not make the enclosing arm define the name.
+    #[test]
+    fn guard_end_needs_every_enclosing_group_to_keep_it() {
+        let s = "#if CONFIG\n#ifdef A\n#define X() a()\n#else\n#define X() b()\n#endif\n#endif\n";
+        assert_eq!(guards(s), [("X".into(), None), ("X".into(), None)]);
+        let s =
+            "#ifdef A\n#if B\n#define X() a()\n#endif\n#else\n#define X() b()\n#endif\n";
+        assert_eq!(guards(s), [("X".into(), None), ("X".into(), None)]);
+        let s = "#ifndef X\n#else\n#define X() b()\n#endif\n";
+        assert_eq!(guards(s), [("X".into(), None)]);
+    }
+
+    /// A conventional include guard is transparent, not a configuration.
+    #[test]
+    fn guard_end_ignores_an_include_guard() {
+        let s = "#ifndef H_H\n#define H_H\n#ifndef X\n#define X() a()\n#endif\nstatic void f(void) { X(); }\n#endif\n";
+        assert_eq!(
+            guards(s),
+            [(
+                "X".into(),
+                Some(group_end(s.split("static").next().unwrap()))
+            )]
         );
     }
 }

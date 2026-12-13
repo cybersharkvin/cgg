@@ -12,10 +12,19 @@
 //! * a receiver resolves through typedefs and pointers only when the type
 //!   base is an unrelated aggregate or alias with one visible definition;
 //!   two competing definitions, or a primitive base, drop the site;
-//! * the field must be declared as a callable member (pointer or
-//!   function-typedef) of the resolved aggregate;
+//! * the field must be declared as a callable member — a direct
+//!   function-pointer declarator or a typedef that ends in a function
+//!   type, not some arbitrary pointer — of the resolved aggregate;
 //! * the stored value resolves to exactly one function definition in the
 //!   store's own file, and is not shadowed by a local at the store.
+//!
+//! A call written inside a macro body (`XmlTokenRole(state, …)` expanding
+//! to `((state)->handler)(…)`) carries the invocation's own coordinates:
+//! its lexical root and at most one projected member (`&parser->m_state`),
+//! with `arrow` the final field-call operator. Those resolve the same way,
+//! project first, then join on the exact final aggregate and field. A
+//! macro site is only emitted with its `macro_name`; whether the matching
+//! invocation edge exists, caps and emission are the caller's.
 //!
 //! Every direct candidate is emitted on the call's [`FieldSite`]; caps,
 //! tags and edge emission are the caller's. Nothing here reads the flag.
@@ -23,7 +32,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use cgg_core::indirect_c::{CAggregate, CTypeBase, CTypeRef, CTypedef};
+use cgg_core::indirect_c::{
+    CAggregate, CFieldSite, CIndirectFacts, CMember, CTypeBase, CTypeRef, CTypedef,
+};
 use cgg_core::{CallableId, CallableKind, FileFacts, FileId, Graph};
 
 use crate::indirect::FieldSite;
@@ -49,6 +60,26 @@ struct Idx<'a> {
     typedefs: HashMap<&'a str, Vec<(FileId, &'a CTypedef)>>,
     /// Function definitions by file and name (macros excluded).
     defs: HashMap<FileId, HashMap<&'a str, Vec<CallableId>>>,
+}
+
+impl Idx<'_> {
+    /// The witness names a store, not a function. Its RHS must resolve
+    /// unambiguously in the store's file, just as in the typed store index.
+    fn local_target(
+        &self,
+        file: FileId,
+        facts: &CIndirectFacts,
+        site: &CFieldSite,
+    ) -> Option<CallableId> {
+        let store = facts.store_at(site.local_store?)?;
+        if store.shadowed || store.field != site.field {
+            return None;
+        }
+        let [id] = self.defs.get(&file)?.get(store.value.as_str())?.as_slice() else {
+            return None;
+        };
+        Some(*id)
+    }
 }
 
 /// Push one candidate site per call that resolves to at least one
@@ -133,10 +164,13 @@ pub(crate) fn collect<'a>(
         if !fits_arrow(store.arrow, store_ty.stars) {
             continue;
         }
-        let Some(member) = idx.member(&store_ty.aggs, &store.field) else {
+        let Some((owner, decl_byte, member)) =
+            idx.member_definition(&store_ty.aggs, &store.field)
+        else {
             continue;
         };
-        if !idx.callable_type(&member.ty, &sclosure, 0) {
+        let mclosure = idx.closure(owner);
+        if !idx.callable_member(&member.ty, member.function_pointer, &mclosure) {
             continue;
         }
         let Some(ids) = idx
@@ -149,13 +183,11 @@ pub(crate) fn collect<'a>(
         if ids.len() != 1 {
             continue;
         }
-        for (afile, agg) in &store_ty.aggs {
-            let e = stored
-                .entry((*afile, agg.decl_byte, store.field.as_str()))
-                .or_default();
-            if !e.contains(&ids[0]) {
-                e.push(ids[0]);
-            }
+        let e = stored
+            .entry((owner, decl_byte, store.field.as_str()))
+            .or_default();
+        if !e.contains(&ids[0]) {
+            e.push(ids[0]);
         }
     }
 
@@ -165,30 +197,58 @@ pub(crate) fn collect<'a>(
         };
         let closure = idx.closure(f.file);
         for site in &cf.sites {
-            let Some(site_ty) = idx.resolve(&site.recv, f.file, &closure, 0) else {
+            let Some(recv) = idx.site_receiver(site, f.file, &closure) else {
                 continue;
             };
-            if !fits_arrow(site.arrow, site_ty.stars) {
+            if !fits_arrow(site.arrow, recv.stars) {
                 continue;
             }
-            let Some(member) = idx.member(&site_ty.aggs, &site.field) else {
-                continue;
-            };
-            if !idx.callable_type(&member.ty, &closure, 0) {
+            // A macro invocation's receiver must name one exact aggregate
+            // definition; an ordinary written call may still pool
+            // agreeing declarations as before.
+            let (owner, exact, member) =
+                match idx.member_definition(&recv.aggs, &site.field) {
+                    Some((owner, decl_byte, m)) => (owner, Some(decl_byte), m),
+                    None if site.macro_name.is_some() => continue,
+                    None => {
+                        let Some(owner) = recv.aggs.iter().find_map(|(file, agg)| {
+                            agg.member(&site.field).map(|_| *file)
+                        }) else {
+                            continue;
+                        };
+                        let Some(m) = idx.member(&recv.aggs, &site.field) else {
+                            continue;
+                        };
+                        (owner, None, m)
+                    }
+                };
+            let mclosure = idx.closure(owner);
+            if !idx.callable_member(&member.ty, member.function_pointer, &mclosure) {
                 continue;
             }
-            let mut direct: Vec<CallableId> = Vec::new();
-            for (afile, agg) in &site_ty.aggs {
-                if let Some(ids) =
-                    stored.get(&(*afile, agg.decl_byte, site.field.as_str()))
-                {
-                    for id in ids {
-                        if !direct.contains(id) {
-                            direct.push(*id);
+            let direct = if let Some(decl) = exact {
+                let Some(ids) = stored.get(&(owner, decl, site.field.as_str())) else {
+                    continue;
+                };
+                match idx.local_target(f.file, cf, site) {
+                    Some(id) if ids.contains(&id) => vec![id],
+                    _ => ids.clone(),
+                }
+            } else {
+                let mut ids = Vec::new();
+                for (file, agg) in &recv.aggs {
+                    if let Some(targets) =
+                        stored.get(&(*file, agg.decl_byte, site.field.as_str()))
+                    {
+                        for id in targets {
+                            if !ids.contains(id) {
+                                ids.push(*id);
+                            }
                         }
                     }
                 }
-            }
+                ids
+            };
             if direct.is_empty() {
                 continue;
             }
@@ -199,15 +259,10 @@ pub(crate) fn collect<'a>(
                 name: &site.field,
                 direct,
                 container: Vec::new(),
+                macro_name: site.macro_name.as_deref(),
             });
         }
     }
-}
-
-/// A member found on each resolved declaration; refs keep the entry alive
-/// for its type.
-struct MemberRef {
-    ty: CTypeRef,
 }
 
 /// `p->f` names the aggregate one `->` dereferences; `p.f` names a value
@@ -341,47 +396,134 @@ impl<'a> Idx<'a> {
         }
     }
 
+    /// Resolve one site's receiver expression to the declarations and
+    /// pointer depth the callback member is read from: the lexical root,
+    /// then an optional projected member under its own operator.
+    fn site_receiver(
+        &mut self,
+        site: &CFieldSite,
+        file: FileId,
+        closure: &HashSet<FileId>,
+    ) -> Option<Resolved<'a>> {
+        let root = self.resolve(&site.recv, file, closure, 0)?;
+        let Some((member, arrow)) = &site.projection else {
+            return Some(Resolved {
+                aggs: root.aggs,
+                stars: root.stars + u32::from(site.address_of),
+            });
+        };
+        if !fits_arrow(*arrow, root.stars) {
+            return None;
+        }
+        let (owner, _decl_byte, projected) =
+            self.member_definition(&root.aggs, member)?;
+        let ty = if site.address_of {
+            projected.ty.pointed()
+        } else {
+            projected.ty.clone()
+        };
+        // The member's type is resolved where it is declared, not where
+        // the invocation happens to sit.
+        let oclosure = self.closure(owner);
+        self.resolve(&ty, owner, &oclosure, 0)
+    }
+
     /// The unique member `name` on the resolved declarations, if they
-    /// agree on its type.
-    fn member(&self, aggs: &[(FileId, &CAggregate)], name: &str) -> Option<MemberRef> {
-        let mut found: Option<MemberRef> = None;
+    /// agree on its type. Missing members are skipped, so unrelated
+    /// declarations can still pool.
+    fn member(
+        &self,
+        aggs: &[(FileId, &'a CAggregate)],
+        name: &str,
+    ) -> Option<&'a CMember> {
+        let mut found: Option<&'a CMember> = None;
         for (_, agg) in aggs {
             let Some(m) = agg.member(name) else {
                 continue;
             };
-            match &found {
-                None => found = Some(MemberRef { ty: m.ty.clone() }),
-                Some(f) if f.ty != m.ty => return None,
+            match found {
+                None => found = Some(m),
+                Some(f) if f.ty != m.ty || f.function_pointer != m.function_pointer => {
+                    return None;
+                }
                 Some(_) => {}
             }
         }
         found
     }
 
-    /// The member's declared type can hold a function: a pointer, or a
-    /// typedef chain ending in a function type.
-    fn callable_type(&self, ty: &CTypeRef, closure: &HashSet<FileId>, depth: u8) -> bool {
-        if ty.stars > 0 {
-            return true;
+    /// The member on exactly one aggregate *definition*: forward
+    /// declarations carry no members and are skipped, while two visible
+    /// definitions abstain even when their member happens to agree. The
+    /// declaration byte is the exact join key.
+    fn member_definition(
+        &self,
+        aggs: &[(FileId, &'a CAggregate)],
+        name: &str,
+    ) -> Option<(FileId, u32, &'a CMember)> {
+        let mut defs = aggs.iter().filter(|(_, agg)| !agg.members.is_empty());
+        let (file, agg) = defs.next()?;
+        if defs.next().is_some() {
+            return None;
         }
+        Some((*file, agg.decl_byte, agg.member(name)?))
+    }
+
+    /// The member is exactly a callable: a directly declared function
+    /// pointer, or a typedef chain ending in a function type with one
+    /// pointer level overall. An object pointer is not enough.
+    fn callable_member(
+        &self,
+        ty: &CTypeRef,
+        function_pointer: bool,
+        closure: &HashSet<FileId>,
+    ) -> bool {
+        if function_pointer {
+            return ty.stars == 1;
+        }
+        matches!(self.callable_base(ty, closure, 0), Some((true, 1)))
+    }
+
+    /// Follow typedefs to the declared base, summing pointer levels.
+    /// `Some((is_function_type, stars))`; `None` on a missing, ununique or
+    /// disagreeing alias.
+    fn callable_base(
+        &self,
+        ty: &CTypeRef,
+        closure: &HashSet<FileId>,
+        depth: u8,
+    ) -> Option<(bool, u32)> {
         if depth > 8 {
-            return false;
+            return None;
         }
-        if let CTypeBase::Alias(name) = &ty.base
-            && let Some(entries) = self.typedefs.get(name.as_str())
+        let CTypeBase::Alias(name) = &ty.base else {
+            return Some((false, u32::from(ty.stars)));
+        };
+        let visible: Vec<_> = self
+            .typedefs
+            .get(name.as_str())?
+            .iter()
+            .filter(|(f, _)| closure.contains(f))
+            .copied()
+            .collect();
+        let first = *visible.first()?;
+        if visible
+            .iter()
+            .any(|(_, t)| t.target != first.1.target || t.callable != first.1.callable)
         {
-            let visible: Vec<_> = entries
-                .iter()
-                .filter(|(f, _)| closure.contains(f))
-                .copied()
-                .collect();
-            if visible.iter().any(|(_, t)| t.callable) {
-                return true;
-            }
-            return visible
-                .first()
-                .is_some_and(|(_, t)| self.callable_type(&t.target, closure, depth + 1));
+            return None;
         }
-        false
+        let stars = u32::from(ty.stars).saturating_add(u32::from(first.1.target.stars));
+        if first.1.callable {
+            return Some((true, stars));
+        }
+        self.callable_base(
+            &CTypeRef {
+                base: first.1.target.base.clone(),
+                stars: ty.stars.saturating_add(first.1.target.stars),
+            },
+            closure,
+            depth + 1,
+        )
     }
 }

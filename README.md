@@ -1594,7 +1594,14 @@ with in-degree zero is not an incomplete graph but a false claim. See
   field call to targets stored in that field. In C, the field must be
   declared as a function pointer. The call and store must resolve to the
   same aggregate declaration; the stored function must be defined in
-  the store's file. In Python, the store must look like
+  the store's file. A C macro that calls a member of a parameter can also
+  bind that member at the invocation, including through `&p->member`.
+  In a self-contained C file, a local `struct S s;` immediately followed
+  by `s.slot = f; s.slot();` can resolve to just `f` before the cap.
+  A macro that expands to just that field call can use the same proof.
+  Earlier includes, intervening calls, and shared receivers disable it.
+  The direct macro edge survives even if the callback targets exceed the
+  cap. In Python, the store must look like
   `self.field = self.method` on the same class. This also tracks
   `self.stack.append(self.method)` followed by
   `self.field = self.stack.pop()` for a field initialized to `[]`.
@@ -2478,8 +2485,12 @@ know](#adding-a-framework-cgg-does-not-know).
   `UFUNCTION(…)`) are rewritten same-length before parsing. For C, bare
   function calls spelled in an unambiguous function-like macro body are
   resolved in the caller's scope and reported at the macro invocation,
-  alongside the edge to the macro. This does not evaluate `#if`, expand
-  nested macros, or resolve calls through macro parameters or fields.
+  alongside the edge to the macro. Guarded defaults and complete `#if` /
+  `#else` alternatives can bind when they agree at each step. cgg can
+  follow nested function-like macros to a named function (up to 32
+  distinct macro bodies per invocation). It does not infer calls from a
+  nested macro's arguments, evaluate build flags, or resolve calls through
+  macro parameters or fields by default (see `--indirect-calls`).
 - Type inference is partial — handles parameters, constructors, return types,
   and (opt-in via `--dynamic-dispatch`) dispatch to known implementors and
   overrides: Rust traits, C++ virtuals, class inheritance in Python, Java, C#,

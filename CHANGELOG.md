@@ -20,6 +20,12 @@ says what changed under *Compatibility*.
 - `--indirect-calls` adds possible C and Python callable-field targets
   from direct stores, and Python targets from list append/pop
   round-trips. The default graph is unchanged.
+- In C, `--indirect-calls` also follows a macro that calls a typed callback
+  member on its argument. The invocation keeps its direct macro edge;
+  over-cap callback sets are reported instead of emitting partial targets.
+- Before applying the cap, C field calls can narrow to the callback just
+  assigned to a fresh local object. Calls on shared state still consider
+  the full set of functions stored in that field.
 - `--indirect-calls` also follows Python registry calls where a classmethod
   stores an explicitly passed callback under a dictionary key. Literal
   keys and qualified class ownership constrain the candidates.
@@ -31,8 +37,10 @@ says what changed under *Compatibility*.
   family. The fan-out cap still applies; this does not enable new calls.
 - The default C graph adds medium-confidence edges from macro invocations
   to functions called by bare name in the replacement text. The existing
-  edges to the macro remain. Conditional macro definitions, token pasting,
-  nested expansion, and indirect calls are not inferred.
+  edges to the macro remain. Guarded defaults and exhaustive conditional
+  definitions can bind when their visible alternatives agree. Nested
+  function-like macros can lead to a named function at the original
+  invocation; token-pasted names and indirect calls are not inferred.
 - Unbound Python calls through fields assigned by the receiver's class
   no longer create external exit nodes. Go standard-library qualifiers
   must name a visible standard-library import; a local value that

@@ -260,6 +260,165 @@ void run_other(struct Parser *p) { p->slot(0); }
 }
 
 #[test]
+fn c_macro_callbacks_anchor_on_the_invocation_and_keep_typed_targets_separate() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    let caller = r#"#include "api.h"
+void dispatch(struct Parser *p) { RUN(&p->state); }
+void direct(State *s) { RUN(s); }
+void by_value(struct Parser p) { RUN(&p.state); }
+void positional(struct Parser p) { APPLY(0, p.state); }
+void cast(void *v) { RUN((State *)v); }
+void computed(State **v) { RUN(v[1]); }
+void conflict(State *s) { CHOICE(s); }
+void wrapped(State *s) { FORWARD(s); }
+void discarded(State *s) { LAZY(s); }
+void ungrouped(struct Parser *p) { UNGROUPED(&p->state); }
+void not_callable(struct Payload *s) { RUN(s); }
+"#;
+    for (file, content) in [
+        (
+            "api.h",
+            r#"#ifndef API_H
+#define API_H
+typedef struct State { void (*slot)(void); void (*other)(void); } State;
+struct Parser { State state; };
+struct Payload { void *slot; };
+#define RUN(s) (((s)->slot)())
+#define APPLY(unused, state) (((state).slot)())
+#define FORWARD(s) RUN(s)
+#define IGNORE(x) ((void)0)
+#define LAZY(s) IGNORE(((s)->slot)())
+#define UNGROUPED(s) s->slot()
+#if VARIANT
+#define CHOICE(s) ((s)->slot)()
+#else
+#define CHOICE(s) ((s)->other)()
+#endif
+#endif
+"#,
+        ),
+        ("call.c", caller),
+        (
+            "stores.c",
+            r#"#include "api.h"
+static void first(void) {}
+static void second(void) {}
+void assign(State *s, int which) { if (which) s->slot = first; else s->slot = &second; }
+void data(struct Payload *p) { p->slot = first; }
+"#,
+        ),
+        (
+            "decoy.c",
+            "struct State { void (*slot)(void); };\nstatic void wrong(void) {}\nvoid install(struct State *s) { s->slot = wrong; }\n",
+        ),
+    ] {
+        fs::write(src.path().join(file), content).unwrap();
+    }
+    let off = graph(src.path(), &out.path().join("off.json"), &[]);
+    assert!(indirect(&off).is_empty());
+    let expected = [
+        ("dispatch", "RUN(&p->state)"),
+        ("direct", "RUN(s)"),
+        ("by_value", "RUN(&p.state)"),
+        ("positional", "APPLY(0, p.state)"),
+    ];
+    for cap in ["1", "2"] {
+        let g = graph(
+            src.path(),
+            &out.path().join("on.json"),
+            &["--indirect-calls", "--fanout-cap", cap],
+        );
+        for (owner, invocation) in expected {
+            let byte = caller.find(invocation).unwrap() as u64;
+            let macro_name = invocation.split_once('(').unwrap().0;
+            let direct = edges(&g).any(|(s, d, e)| {
+                c_name(s) == owner
+                    && c_name(d) == macro_name
+                    && e["site_byte"] == byte
+                    && e["via"]["kind"] == "direct"
+            });
+            assert!(direct, "lost macro edge at {owner}");
+            let targets: BTreeSet<_> = edges(&g)
+                .filter(|(s, _, e)| {
+                    c_name(s) == owner
+                        && e["site_byte"] == byte
+                        && e["resolver"] == "dispatch:field-store"
+                })
+                .map(|(_, d, _)| c_name(d))
+                .collect();
+            if cap == "1" {
+                assert!(targets.is_empty());
+                assert!(g["unresolved"].as_array().unwrap().iter().any(|u| u["name"]
+                    == "slot"
+                    && u["site_byte"] == byte
+                    && u["reason"]["stage"] == "fanout-cap-exceeded"
+                    && u["reason"]["detail"]["candidates"] == 2));
+            } else {
+                assert_eq!(targets, BTreeSet::from(["first", "second"]));
+            }
+        }
+        assert!(
+            indirect(&g)
+                .iter()
+                .all(|(s, _, _)| expected.iter().any(|(owner, _)| c_name(s) == *owner))
+        );
+    }
+}
+
+#[test]
+fn fresh_c_local_narrows_before_cap_but_shared_or_modified_state_does_not() {
+    let src = TempDir::new().unwrap();
+    let out = TempDir::new().unwrap();
+    fs::write(
+        src.path().join("state.c"),
+        r#"
+struct State { void (*slot)(void); void (*other)(void); };
+static void a(void) {}
+static void b(void) {}
+void install(struct State *s) { s->slot = b; }
+#define RUN(p) (((p)->slot)())
+#define RESET(p) (install(p), ((p)->slot)())
+void plain(void) { struct State s; s.slot = a; s.slot(); }
+void macro(void) { struct State s; s.slot = b; RUN(&s); }
+void escaped(void) { struct State s; s.slot = a; install(&s); RUN(&s); }
+void sibling(void) { struct State s; s.slot = b; s.other = a; RUN(&s); }
+void changed(void) { struct State s; s.slot = a; RESET(&s); }
+void shared(struct State *s) { RUN(s); }
+"#,
+    )
+    .unwrap();
+    for (cap, all) in [("1", false), ("2", true)] {
+        let g = graph(
+            src.path(),
+            &out.path().join("g.json"),
+            &["--indirect-calls", "--fanout-cap", cap],
+        );
+        let targets = |owner: &str| -> BTreeSet<&str> {
+            edges(&g)
+                .filter(|(s, _, e)| {
+                    c_name(s) == owner && e["resolver"] == "dispatch:field-store"
+                })
+                .map(|(_, d, _)| c_name(d))
+                .collect()
+        };
+        assert_eq!(targets("plain"), BTreeSet::from(["a"]));
+        assert_eq!(targets("macro"), BTreeSet::from(["b"]));
+        for owner in ["escaped", "sibling", "changed", "shared"] {
+            assert_eq!(
+                targets(owner),
+                if all {
+                    BTreeSet::from(["a", "b"])
+                } else {
+                    BTreeSet::new()
+                },
+                "{owner}"
+            );
+        }
+    }
+}
+
+#[test]
 fn python_registry_callbacks_respect_class_and_key_without_module_nodes() {
     let src = TempDir::new().unwrap();
     let out = TempDir::new().unwrap();

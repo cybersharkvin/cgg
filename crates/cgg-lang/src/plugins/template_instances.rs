@@ -51,6 +51,9 @@ use cgg_core::{
 #[derive(Debug, Default)]
 pub struct TemplateLookup {
     cells: HashMap<FileId, HashMap<String, Cell>>,
+    /// Proven macro invocations in an included body, keyed by the exact
+    /// include and physical invocation, never by a shared function span alone.
+    field_owners: HashMap<(FileId, u32, u32), CallableId>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -60,6 +63,17 @@ enum Cell {
 }
 
 impl TemplateLookup {
+    pub fn field_owner(
+        &self,
+        includer: FileId,
+        include_byte: u32,
+        call_byte: u32,
+    ) -> Option<CallableId> {
+        self.field_owners
+            .get(&(includer, include_byte, call_byte))
+            .copied()
+    }
+
     pub fn get(&self, file: FileId, expanded_name: &str) -> Option<CallableId> {
         match self.cells.get(&file)?.get(expanded_name) {
             Some(Cell::One(id)) => Some(*id),
@@ -159,6 +173,7 @@ pub fn materialize(
     let mut minted: HashMap<(FileId, FileId, String, String), CallableId> =
         HashMap::new();
     let mut sealed: HashSet<(CallableId, CallableId, u32)> = HashSet::new();
+    let mut macro_ids: Option<HashMap<(PathBuf, u32), CallableId>> = None;
 
     for (inc_i, inc) in files.iter().enumerate() {
         if inc.language != "c" || inc.template_includes.is_empty() {
@@ -262,6 +277,50 @@ pub fn materialize(
                     .or_default()
                     .push((id, def.preproc_branches.clone()));
                 out.lookup.set(inc.file, expanded, id);
+            }
+            for call in inc
+                .c_indirect
+                .iter()
+                .flat_map(|cf| &cf.included_sites)
+                .filter(|c| c.include_byte == site.site_byte && c.template == tpl.path)
+            {
+                let Some(&src) = owners.get(&call.owner_byte) else {
+                    continue;
+                };
+                let ids = macro_ids.get_or_insert_with(|| {
+                    let by_file: HashMap<FileId, PathBuf> =
+                        files.iter().map(|f| (f.file, f.path.clone())).collect();
+                    graph
+                        .callables
+                        .values()
+                        .filter(|n| {
+                            n.language == "c" && n.attributes.iter().any(|a| a == "macro")
+                        })
+                        .filter_map(|n| {
+                            Some(((by_file.get(&n.file)?.clone(), n.start_byte), n.id))
+                        })
+                        .collect::<HashMap<_, _>>()
+                });
+                let Some(&dst) = ids.get(&(call.macro_file.clone(), call.macro_byte))
+                else {
+                    continue;
+                };
+                out.lookup
+                    .field_owners
+                    .insert((inc.file, site.site_byte, call.site.site_byte), src);
+                if sealed.insert((src, dst, call.site.site_byte)) {
+                    graph.add_edge(CallEdge {
+                        src,
+                        dst,
+                        site_line: call.site.site_line,
+                        site_byte: call.site.site_byte,
+                        confidence: Confidence::Medium,
+                        via: Via::Direct,
+                        resolver: resolver.clone(),
+                        ..Default::default()
+                    });
+                    out.edges += 1;
+                }
             }
             for call in &tpl.template_calls {
                 // A dormant call (`#if 0`) never runs.
@@ -515,7 +574,7 @@ fn local_builder<'a>(
     last.map(|(_, b)| b)
 }
 
-fn is_ident(s: &str) -> bool {
+pub(super) fn is_ident(s: &str) -> bool {
     !s.is_empty()
         && !s.starts_with(|c: char| c.is_ascii_digit())
         && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')

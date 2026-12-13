@@ -174,9 +174,13 @@ pub(crate) fn collect<'a>(
         if store.shadowed || store.array != store.index.is_some() {
             continue;
         }
-        let Some((owner, decl_byte, member)) =
-            idx.store_slot(*sfile, &store.recv, store.arrow, &store.field)
-        else {
+        let Some((owner, decl_byte, member)) = idx.store_slot(
+            *sfile,
+            &store.recv,
+            &store.projection,
+            store.arrow,
+            &store.field,
+        ) else {
             continue;
         };
         if member.array != store.array {
@@ -198,11 +202,20 @@ pub(crate) fn collect<'a>(
         let Some(cf) = f.c_indirect.as_deref() else {
             continue;
         };
-        if cf.sites.is_empty() {
+        if cf.sites.is_empty() && cf.included_sites.is_empty() {
             continue;
         }
         let closure = idx.closure(f.file);
-        for site in &cf.sites {
+        let included = cf.included_sites.iter().filter_map(|c| {
+            let src = aliases.field_owner(f.file, c.include_byte, c.site.site_byte)?;
+            Some((&c.site, src))
+        });
+        for (site, instance) in cf
+            .sites
+            .iter()
+            .map(|s| (s, None))
+            .chain(included.map(|(s, src)| (s, Some(src))))
+        {
             let Some(recv) = idx.site_receiver(site, f.file, &closure) else {
                 continue;
             };
@@ -245,6 +258,7 @@ pub(crate) fn collect<'a>(
             // table join.
             let narrowed = origin
                 .as_ref()
+                .filter(|_| instance.is_none())
                 .and_then(|o| idx.origin_targets(o, site, f.file, &slots));
             let mut direct = Vec::new();
             if let Some(decl) = exact {
@@ -295,7 +309,10 @@ pub(crate) fn collect<'a>(
                 continue;
             }
             out.push(FieldSite {
-                file: f.file,
+                file: instance
+                    .and_then(|src| graph.callables.get(&src).map(|n| n.file))
+                    .unwrap_or(f.file),
+                instance_src: instance,
                 site_byte: site.site_byte,
                 site_line: site.site_line,
                 name: &site.field,
@@ -436,16 +453,30 @@ impl<'a> Idx<'a> {
         }
     }
 
-    /// Resolve a store's receiver type and its exact callable member.
+    /// Resolve a store's root receiver, walk its typed member projection
+    /// (`e->normal.enc`) and the exact callable member after it.
     fn store_slot(
         &mut self,
         file: FileId,
         recv: &CTypeRef,
+        projection: &[(String, bool)],
         arrow: bool,
         field: &str,
     ) -> Option<(FileId, u32, &'a CMember)> {
+        if projection.len() > 8 {
+            return None;
+        }
         let closure = self.closure(file);
-        let ty = self.resolve(recv, file, &closure, 0)?;
+        let mut ty = self.resolve(recv, file, &closure, 0)?;
+        for (name, step_arrow) in projection {
+            if !fits_arrow(*step_arrow, ty.stars) {
+                return None;
+            }
+            let (owner, _decl_byte, member) = self.member_definition(&ty.aggs, name)?;
+            // The member's own type is resolved where it is declared.
+            let oclosure = self.closure(owner);
+            ty = self.resolve(&member.ty, owner, &oclosure, 0)?;
+        }
         if !fits_arrow(arrow, ty.stars) {
             return None;
         }

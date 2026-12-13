@@ -941,7 +941,7 @@ fn collect_clean_functions(node: Node, out: &mut Vec<(u32, u32)>) {
     for ch in node.children(&mut c) {
         match ch.kind() {
             "function_definition" => {
-                if !ch.has_error() {
+                if clean_definition(ch) {
                     out.push((ch.start_byte() as u32, ch.end_byte() as u32));
                 }
             }
@@ -949,6 +949,40 @@ fn collect_clean_functions(node: Node, out: &mut Vec<(u32, u32)>) {
             _ => collect_clean_functions(ch, out),
         }
     }
+}
+
+/// A generated definition whose only parse errors are calling-convention
+/// macro names in front of the declarator (`static int PTRCALL f(…)`): the
+/// fragment is re-parsed without the file's preprocessor state, so an
+/// undefined `PTRCALL` becomes a bare `ERROR (identifier)`. Anything wrong
+/// inside the body still rejects the definition.
+fn clean_definition(def: Node) -> bool {
+    if !def.has_error() {
+        return true;
+    }
+    let Some(decl) = def.child_by_field_name("declarator") else {
+        return false;
+    };
+    let mut stack = vec![def];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "ERROR" {
+            let mut c = n.walk();
+            let named: Vec<Node> = n.named_children(&mut c).collect();
+            if n.parent() != Some(def)
+                || n.start_byte() >= decl.start_byte()
+                || named.len() != 1
+                || named[0].kind() != "identifier"
+            {
+                return false;
+            }
+            continue;
+        }
+        let mut c = n.walk();
+        for ch in n.children(&mut c) {
+            stack.push(ch);
+        }
+    }
+    true
 }
 
 /// Credit the macro with the invocation: a reference to it at the
@@ -1061,6 +1095,28 @@ mod tests {
         );
         // Wrong argument count: nothing.
         assert_eq!(substitute(&m, "x, y"), None);
+    }
+
+    #[test]
+    fn a_calling_convention_prefix_is_the_only_tolerated_parse_error() {
+        fn tolerates(p: &mut tree_sitter::Parser, src: &str) -> bool {
+            let tree = p.parse(src, None).unwrap();
+            let mut c = tree.root_node().walk();
+            let def = tree
+                .root_node()
+                .children(&mut c)
+                .find(|n| n.kind() == "function_definition")
+                .unwrap();
+            clean_definition(def)
+        }
+        let mut p = tree_sitter::Parser::new();
+        p.set_language(&tree_sitter_c::LANGUAGE.into()).unwrap();
+        assert!(tolerates(
+            &mut p,
+            "static int PTRCALL f(void) { return 1; }"
+        ));
+        assert!(!tolerates(&mut p, "static int PTRCALL f(void) { @ }"));
+        assert!(!tolerates(&mut p, "static int f(void) { @ }"));
     }
 
     #[test]

@@ -495,8 +495,8 @@ pub struct Cli {
 
     /// Follow calls through stored callables: Python instance fields,
     /// list append/pop round-trips and classmethod-populated registries,
-    /// and C struct/union function-pointer fields. Edges are emitted at
-    /// the call site as low-confidence dynamic (`dyn`) edges. Off by
+    /// and C function-pointer fields and callback parameters. Edges are
+    /// emitted at the invocation as low-confidence dynamic (`dyn`) edges. Off by
     /// default; discovery cannot be replayed from a saved graph.
     #[arg(long = "indirect-calls", action = ArgAction::SetTrue)]
     pub indirect_calls: bool,

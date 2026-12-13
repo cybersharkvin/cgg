@@ -189,7 +189,7 @@ cgg <paths>... [-o FILE] [-t mermaid|json|dot|graphml]
 | `--externals-format` | text | `text` (ranked, agent-readable) or `json` (`cgg.externals.v1`). Sets the sidecar extension: `.externals.txt` / `.externals.json` |
 | `--externals-report` | sidecar | Force the externals report to a specific file. Without `-o`, `text` goes to stderr and `json` needs this flag or `--no-graph` |
 | `--dynamic-dispatch` | off | Emit declaration → implementation, base-member → override, and Python receiver call-site → override or mixin method edges (tagged `dyn`, low confidence). `--dead-code` turns it on |
-| `--indirect-calls` | off | Add possible targets for C and Python callable-field stores, Python list append/pop round-trips, and Python callback registries. Tagged `dyn`, low confidence; `--fanout-cap` limits distinct targets per site |
+| `--indirect-calls` | off | Add possible targets for C callback parameters, C and Python callable fields, Python list append/pop round-trips, and Python callback registries. Tagged `dyn`, low confidence; `--fanout-cap` limits distinct targets per site |
 | `--reference-edges` | off | Emit reference edges for functions passed by name as values (tagged `ref`) |
 | `--guess-unique-names` | off | Rust: bind a call nothing else placed when exactly one callable carries its name — `low` confidence, resolver `cross-file:name-unique`. Never for std names, typed or `self` receivers, external paths, or test helpers from production code |
 | `--module-scope-calls` | off | Bind calls written outside every definition (script bodies, `if __name__ == "__main__"` blocks) to a synthetic per-file `<module>` callable, so they become edges instead of `no-enclosing-callable` sites. Every language; the synthetic caller is never a dead-code candidate or framework target |
@@ -1601,7 +1601,13 @@ with in-degree zero is not an incomplete graph but a false claim. See
   A macro that expands to just that field call can use the same proof.
   Earlier includes, intervening calls, and shared receivers disable it.
   The direct macro edge survives even if the callback targets exceed the
-  cap. In Python, the store must look like
+  cap. A C call through a parameter can also bind a named function
+  passed at the corresponding argument position of a resolved call.
+  The function must be defined in the supplying file. A macro can
+  supply that argument when its forwarding position is unambiguous.
+  Targets are pooled per parameter across the analyzed sources: analyze
+  separate executables separately to avoid combining their registrations.
+  In Python, the store must look like
   `self.field = self.method` on the same class. This also tracks
   `self.stack.append(self.method)` followed by
   `self.field = self.stack.pop()` for a field initialized to `[]`.
@@ -1611,8 +1617,9 @@ with in-degree zero is not an incomplete graph but a false claim. See
   hierarchies separate. Supported literal keys match exactly; dynamic
   keys may match multiple registrations. No wrapper forwarding.
   JSON resolver IDs distinguish direct stores (`dispatch:field-store`),
-  list round-trips (`dispatch:container-roundtrip`), and registered
-  callbacks (`dispatch:registry-callback`). This is a
+  list round-trips (`dispatch:container-roundtrip`), Python registries
+  (`dispatch:registry-callback`), and C callback parameters
+  (`dispatch:callback-parameter`). This is a
   set of possible targets, not a proof of execution order or object
   identity. Over `--fanout-cap`, the call stays unresolved; no partial
   target set is emitted. Independent of `--dynamic-dispatch`.

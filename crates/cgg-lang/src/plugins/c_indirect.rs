@@ -21,12 +21,22 @@
 //! * Only C's direct field syntax is read. A macro invocation's typed
 //!   arguments are kept on the side; the macro pass (`c_macro`) turns a
 //!   matching formal-to-member call in the resolved body into a site.
+//!
+//! The same walk records the callback half: a call written through a
+//! function parameter (`cb(…)`, `(*cb)(…)`, where the formal is a
+//! function pointer, a function type or a typedef) and the bare functions
+//! passed at a supplying call's argument position (`walk(&c, visitor)`).
+//! A site is dropped when a local shadows the formal, when the formal was
+//! reassigned or address-escaped before it, when a same-file macro of the
+//! name intercepts the call, or when the call need not run (a macro
+//! argument, an unevaluated operand). An argument is dropped when it is
+//! not bare, is locally shadowed, or may have been rewritten by a macro.
 
 use std::collections::{HashMap, HashSet};
 
 use cgg_core::indirect_c::{
-    CAggregate, CFieldSite, CFieldStore, CIndirectFacts, CMacroActual, CMacroCall,
-    CMember, CTypeBase, CTypeRef, CTypedef,
+    CAggregate, CCallbackArg, CCallbackSite, CFieldSite, CFieldStore, CIndirectFacts,
+    CMacroActual, CMacroCall, CMember, CTypeBase, CTypeRef, CTypedef,
 };
 use tree_sitter::{Node, Tree};
 
@@ -39,6 +49,36 @@ struct Binding {
     ty: CTypeRef,
     start_byte: u32,
     end_byte: u32,
+    /// Set on a function parameter: its zero-based position. A call whose
+    /// callee resolves to one of these calls through the parameter.
+    param_index: Option<u32>,
+    /// The declared type is a function or a callable typedef, so a call
+    /// through it is valid C.
+    callable: bool,
+}
+
+/// One candidate callback call of the function being walked, held until
+/// the whole body is seen: a reassignment or address escape after it may
+/// still disqualify a later site but never an earlier one.
+struct PendingSite {
+    name: String,
+    position: u32,
+    /// The parameter binding's start byte, matched against taint events.
+    param_start: u32,
+    site_byte: u32,
+    site_line: u32,
+    args: Vec<CCallbackArg>,
+}
+
+/// The function currently being walked. Callback facts are attributed to
+/// its definition byte (the resolver's index), and taints are kept by
+/// parameter binding, not by name, so a shadowed local cannot taint.
+struct FnCtx {
+    owner_byte: u32,
+    end_byte: u32,
+    pending: Vec<PendingSite>,
+    /// `(parameter binding start, taint byte)`.
+    taints: Vec<(u32, u32)>,
 }
 
 struct Walk<'s> {
@@ -51,6 +91,8 @@ struct Walk<'s> {
     /// Specifier node ids already recorded, so a typedef's anonymous
     /// target is not recorded twice.
     recorded: HashSet<usize>,
+    /// Innermost last; empty at file scope.
+    fns: Vec<FnCtx>,
     /// Earliest object-like `#define` per name, earliest function-like one,
     /// and earliest include, all by byte. A substitution can rename the
     /// local, field or stored function, so a witness whose names could fall
@@ -69,6 +111,7 @@ pub(super) fn collect(tree: &Tree, src: &[u8]) -> CIndirectFacts {
         bindings: Vec::new(),
         scopes: vec![u32::MAX],
         recorded: HashSet::new(),
+        fns: Vec::new(),
         object_defines: HashMap::new(),
         function_defines: HashMap::new(),
         earliest_include: None,
@@ -80,6 +123,13 @@ pub(super) fn collect(tree: &Tree, src: &[u8]) -> CIndirectFacts {
     out.sites.shrink_to_fit();
     out.macro_calls.shrink_to_fit();
     out.stores.shrink_to_fit();
+    if out.callback_sites.len() > 1 {
+        out.callback_sites
+            .sort_by_key(|s| (s.site_byte, s.position));
+    }
+    if out.callback_args.len() > 1 {
+        out.callback_args.sort_by_key(|a| (a.site_byte, a.position));
+    }
     out
 }
 
@@ -125,10 +175,21 @@ impl Walk<'_> {
                 self.parameters(node);
                 let end = node.end_byte() as u32;
                 self.scopes.push(end);
+                self.fns.push(FnCtx {
+                    owner_byte: super::c::definition_start(
+                        node,
+                        super::c::folded_header_call(node),
+                    )
+                    .start_byte() as u32,
+                    end_byte: end,
+                    pending: Vec::new(),
+                    taints: Vec::new(),
+                });
                 if let Some(body) = node.child_by_field_name("body") {
                     self.visit(body);
                 }
                 self.scopes.pop();
+                self.finish_function();
                 return;
             }
             "type_definition" => {
@@ -166,8 +227,17 @@ impl Walk<'_> {
                 return;
             }
             "call_expression" => {
+                if !self.record_callback_call(node) {
+                    self.record_callback_args(node);
+                }
+                self.taint_macro_written_args(node);
                 self.record_call(node);
                 self.record_macro_actuals(node);
+                self.walk_children(node);
+                return;
+            }
+            "identifier" => {
+                self.maybe_taint(node);
                 self.walk_children(node);
                 return;
             }
@@ -198,11 +268,13 @@ impl Walk<'_> {
         };
         let end = def.end_byte() as u32;
         let mut c = params.walk();
+        let mut position = 0u32;
         for p in params.named_children(&mut c) {
             if p.kind() != "parameter_declaration" {
                 continue;
             }
-            self.bind(p, end);
+            self.bind_param(p, end, position);
+            position += 1;
         }
     }
 
@@ -214,21 +286,126 @@ impl Walk<'_> {
         };
         let mut c = decl.walk();
         for d in decl.children_by_field_name("declarator", &mut c) {
-            self.bind_in(d, decl, end);
+            self.bind_in(d, decl, end, None);
         }
+        self.record_misparsed_actuals(decl);
     }
 
-    fn bind(&mut self, decl: Node, end: u32) {
+    /// A macro invocation the grammar read as a prototype
+    /// (`RUN_TEST(HANDLER);`, its bare arguments are "types") still
+    /// supplies them. The declaration's "parameters" are the invocation's
+    /// argument positions, and each bare type name is kept as a value; a
+    /// resolver that finds no function of that name simply drops it.
+    fn record_misparsed_actuals(&mut self, decl: Node) {
         let Some(d) = decl.child_by_field_name("declarator") else {
             return;
         };
-        self.bind_in(d, decl, end);
+        if d.kind() != "function_declarator" {
+            return;
+        }
+        let Some(name_node) = declared_name(d) else {
+            return;
+        };
+        let name = self.text(name_node);
+        if name.is_empty() || !super::c::is_macro_misparse(decl, name, self.src) {
+            return;
+        }
+        let Some(params) = d.child_by_field_name("parameters") else {
+            return;
+        };
+        let written = name.to_string();
+        let site_byte = decl.start_byte() as u32;
+        let mut position = 0u32;
+        let mut stable = true;
+        let mut c = params.walk();
+        for p in params.named_children(&mut c) {
+            if !stable {
+                break;
+            }
+            let at = position;
+            position += 1;
+            let ty = p.child_by_field_name("type");
+            stable = ty.is_some_and(|ty| {
+                p.kind() == "parameter_declaration"
+                    && p.child_by_field_name("declarator").is_none()
+                    && matches!(ty.kind(), "type_identifier" | "primitive_type")
+                    && token_cannot_expand(
+                        self.text(ty),
+                        ty.start_byte() as u32,
+                        &self.object_defines,
+                        self.earliest_include,
+                    )
+            });
+            if p.kind() != "parameter_declaration"
+                || p.child_by_field_name("declarator").is_some()
+            {
+                continue;
+            }
+            let Some(ty) = ty else {
+                continue;
+            };
+            if ty.kind() != "type_identifier" {
+                continue;
+            }
+            let byte = ty.start_byte() as u32;
+            let value = self.text(ty).to_string();
+            if value.is_empty() {
+                continue;
+            }
+            let binding = self.binding_at(&value, byte);
+            if let Some(b) = &binding
+                && b.param_index.is_some()
+                && !self.fns.is_empty()
+            {
+                // The macro text may assign through the formal.
+                self.fns
+                    .last_mut()
+                    .unwrap()
+                    .taints
+                    .push((b.start_byte, site_byte));
+            }
+            if self.object_defines.get(&value).is_some_and(|b| *b < byte)
+                || binding.is_some_and(|b| b.end_byte != u32::MAX)
+            {
+                continue;
+            }
+            self.out.callback_args.push(CCallbackArg {
+                callee: written.clone(),
+                position: at,
+                value,
+                site_byte,
+                from_macro: false,
+            });
+        }
     }
 
-    fn bind_in(&mut self, declarator: Node, decl: Node, end: u32) {
+    /// A parameter, including a function-typed declarator (`void cb(int)`)
+    /// whose name `declared_name` only reaches through the function layer.
+    fn bind_param(&mut self, decl: Node, end: u32, position: u32) {
+        let Some(d) = decl.child_by_field_name("declarator") else {
+            return;
+        };
+        let Some(name_node) = declared_name(d).or_else(|| function_type_name(d)) else {
+            return;
+        };
+        self.push_binding(name_node, decl, d, end, Some(position));
+    }
+
+    fn bind_in(&mut self, declarator: Node, decl: Node, end: u32, param: Option<u32>) {
         let Some(name_node) = declared_name(declarator) else {
             return;
         };
+        self.push_binding(name_node, decl, declarator, end, param);
+    }
+
+    fn push_binding(
+        &mut self,
+        name_node: Node,
+        decl: Node,
+        declarator: Node,
+        end: u32,
+        param: Option<u32>,
+    ) {
         let name = self.text(name_node).to_string();
         if name.is_empty() {
             return;
@@ -240,6 +417,7 @@ impl Walk<'_> {
             // A non-aggregate local still shadows any outer binding of
             // its name, so keep it with its uninteresting type.
         }
+        let callable = param.is_some() && parameter_is_callable(declarator, &ty.base);
         let start = name_node.start_byte() as u32;
         let end = end.max(start + 1);
         self.bindings.push(Binding {
@@ -247,6 +425,8 @@ impl Walk<'_> {
             ty,
             start_byte: start,
             end_byte: end,
+            param_index: param,
+            callable,
         });
     }
 
@@ -469,6 +649,329 @@ impl Walk<'_> {
             site_byte,
             site_line: (node.start_position().row as u32) + 1,
         });
+    }
+
+    /// A call written through a parameter of the enclosing function:
+    /// `cb(…)` or `(*cb)(…)`. Kept as a candidate until the body is done,
+    /// because a later reassignment or address escape disqualifies later
+    /// sites. The callee must resolve to the formal itself (not a local of
+    /// the same name), and no same-file macro of the name may intercept it.
+    /// Returns `true` when it claimed the call, whose arguments it also
+    /// kept.
+    fn record_callback_call(&mut self, node: Node) -> bool {
+        let Some(ctx) = self.fns.last() else {
+            return false;
+        };
+        let Some(func) = node.child_by_field_name("function") else {
+            return false;
+        };
+        let Some(name_node) = callback_callee(func, self.src) else {
+            return false;
+        };
+        let name = self.text(name_node).to_string();
+        let site_byte = node.start_byte() as u32;
+        let Some(binding) = self.binding_at(&name, site_byte) else {
+            return false;
+        };
+        let Some(position) = binding.param_index else {
+            return false;
+        };
+        // A nested function's own parameters are not this body's, even
+        // when reached through an outer binding.
+        if !binding.callable || binding.end_byte != ctx.end_byte {
+            return false;
+        }
+        if self.macro_could_intercept(&name, site_byte) || !self.evaluated_call(node) {
+            return false;
+        }
+        let site_line = (node.start_position().row as u32) + 1;
+        let mut args = Vec::new();
+        {
+            let Self {
+                src,
+                object_defines,
+                earliest_include,
+                bindings,
+                ..
+            } = self;
+            push_callback_values(
+                node,
+                src,
+                object_defines,
+                *earliest_include,
+                bindings,
+                &mut args,
+            );
+        }
+        self.fns.last_mut().unwrap().pending.push(PendingSite {
+            name,
+            position,
+            param_start: binding.start_byte,
+            site_byte,
+            site_line,
+            args,
+        });
+        true
+    }
+
+    /// The bare function designators of every other call's argument list —
+    /// the values its callee may hand to one of its parameters. The
+    /// supplying call must be proven to run.
+    fn record_callback_args(&mut self, node: Node) {
+        if !self.evaluated_call(node) {
+            return;
+        }
+        let Self {
+            src,
+            object_defines,
+            earliest_include,
+            bindings,
+            out,
+            ..
+        } = self;
+        push_callback_values(
+            node,
+            src,
+            object_defines,
+            *earliest_include,
+            bindings,
+            &mut out.callback_args,
+        );
+    }
+
+    /// A same-file `#define` of the callee name shadows the parameter
+    /// before the parser sees it. Includes are not consulted: a short
+    /// formal name is rarely defined by a header, and bailing on every
+    /// include would leave nothing.
+    fn macro_could_intercept(&self, name: &str, site_byte: u32) -> bool {
+        self.object_defines
+            .get(name)
+            .is_some_and(|b| *b < site_byte)
+            || self
+                .function_defines
+                .get(name)
+                .is_some_and(|b| *b < site_byte)
+    }
+
+    /// The call's value is evaluated: it reaches a statement, return,
+    /// assignment or initialiser through value contexts only. A call in an
+    /// argument list is rejected when the enclosing callee may be a macro
+    /// invocation (whether the argument is used, or used once, is its
+    /// choice), and any unevaluated operand (`sizeof`) is rejected.
+    fn evaluated_call(&self, call: Node) -> bool {
+        let mut n = call;
+        for _ in 0..64 {
+            let Some(p) = n.parent() else {
+                return true;
+            };
+            match p.kind() {
+                "parenthesized_expression" => {
+                    if sole_code_child(p).map(|c| c.id()) != Some(n.id()) {
+                        return false;
+                    }
+                    n = p;
+                }
+                "expression_statement" | "return_statement" => {
+                    return sole_code_child(p).map(|c| c.id()) == Some(n.id());
+                }
+                "assignment_expression" => {
+                    if p.child_by_field_name("right").map(|r| r.id()) != Some(n.id()) {
+                        return false;
+                    }
+                    n = p;
+                }
+                "init_declarator" => {
+                    if p.child_by_field_name("value").map(|r| r.id()) != Some(n.id()) {
+                        return false;
+                    }
+                    n = p;
+                }
+                // An initialiser is evaluated before the declaration ends.
+                "declaration" => return true,
+                "argument_list" => {
+                    let Some(outer) =
+                        p.parent().filter(|o| o.kind() == "call_expression")
+                    else {
+                        return false;
+                    };
+                    if outer.child_by_field_name("arguments").map(|a| a.id())
+                        != Some(p.id())
+                    {
+                        return false;
+                    }
+                    let Some(f) = outer.child_by_field_name("function") else {
+                        return false;
+                    };
+                    let byte = outer.start_byte() as u32;
+                    if self.supplying_callee_may_be_macro(f, byte) {
+                        return false;
+                    }
+                    n = outer;
+                }
+                "sizeof_expression"
+                | "alignof_expression"
+                | "generic_expression"
+                | "offsetof_expression" => return false,
+                // A condition is evaluated (per iteration for a loop).
+                "condition_clause" => return true,
+                "if_statement" | "while_statement" | "for_statement"
+                | "switch_statement" | "do_statement" => {
+                    let condition = p.child_by_field_name("condition").map(|c| c.id())
+                        == Some(n.id());
+                    let update = p.kind() == "for_statement"
+                        && p.child_by_field_name("update").map(|u| u.id())
+                            == Some(n.id());
+                    return condition || update;
+                }
+                "binary_expression"
+                | "unary_expression"
+                | "subscript_expression"
+                | "field_expression"
+                | "cast_expression"
+                | "conditional_expression"
+                | "comma_expression"
+                | "call_expression"
+                | "initializer_list"
+                | "initializer_pair"
+                | "pointer_expression" => n = p,
+                _ => return false,
+            }
+        }
+        false
+    }
+
+    /// The enclosing call's designator can only be a macro if it is a
+    /// name (a field call's final name included) with a same-file define,
+    /// or an identifier where any earlier include could have defined one.
+    /// A `(*expr)(…)` designator can never be a macro.
+    fn supplying_callee_may_be_macro(&self, f: Node, byte: u32) -> bool {
+        let name = match f.kind() {
+            "identifier" => self.text(f),
+            "field_expression" => match f.child_by_field_name("field") {
+                Some(n) => self.text(n),
+                None => return true,
+            },
+            _ => return false,
+        };
+        self.macro_could_intercept(name, byte)
+            || (f.kind() == "identifier"
+                && self.earliest_include.is_some_and(|b| b < byte))
+    }
+
+    /// Drop the pending sites the parameter's reassignment or address
+    /// escape precedes, keep the rest with their arguments, and apply the
+    /// function's owner byte.
+    fn finish_function(&mut self) {
+        let Some(ctx) = self.fns.pop() else {
+            return;
+        };
+        let mut taints = ctx.taints;
+        taints.sort_unstable();
+        for site in ctx.pending {
+            if taints
+                .iter()
+                .any(|(p, t)| *p == site.param_start && *t < site.site_byte)
+            {
+                continue;
+            }
+            self.out.callback_args.extend(site.args);
+            self.out.callback_sites.push(CCallbackSite {
+                name: site.name,
+                position: site.position,
+                owner_byte: ctx.owner_byte,
+                site_byte: site.site_byte,
+                site_line: site.site_line,
+            });
+        }
+    }
+
+    /// A call whose callee may be a macro can rewrite a formal it is
+    /// handed (`#define RESET(x) x = other; RESET(cb);`), which the walk
+    /// cannot see. Every parameter among its bare arguments is tainted
+    /// from the call on.
+    fn taint_macro_written_args(&mut self, node: Node) {
+        if self.fns.is_empty() {
+            return;
+        }
+        let Some(func) = node.child_by_field_name("function") else {
+            return;
+        };
+        let byte = node.start_byte() as u32;
+        if !self.supplying_callee_may_be_macro(func, byte) {
+            return;
+        }
+        let Some(args) = node.child_by_field_name("arguments") else {
+            return;
+        };
+        let mut c = args.walk();
+        for arg in args.named_children(&mut c) {
+            if arg.kind() == "comment" {
+                continue;
+            }
+            let Some(value) = stored_name(arg) else {
+                continue;
+            };
+            let at = value.start_byte() as u32;
+            let Some(b) = self.binding_at(self.text(value), at) else {
+                continue;
+            };
+            if b.param_index.is_some() {
+                let param = b.start_byte;
+                self.fns.last_mut().unwrap().taints.push((param, byte));
+            }
+        }
+    }
+
+    /// Reassignment (`cb = f`, `cb += 1`, `cb++`) or an address escape
+    /// (`&cb`) of a formal at this identifier: from here on the binding's
+    /// value is unknown. A shadowing local resolves to its own binding and
+    /// taints nothing.
+    fn maybe_taint(&mut self, node: Node) {
+        if self.fns.is_empty() {
+            return;
+        }
+        // `(cb) = f` / `&(cb)` put the identifier under parentheses.
+        let mut n = node;
+        for _ in 0..8 {
+            let Some(p) = n.parent() else {
+                return;
+            };
+            if p.kind() != "parenthesized_expression"
+                || sole_code_child(p).map(|c| c.id()) != Some(n.id())
+            {
+                break;
+            }
+            n = p;
+        }
+        let Some(p) = n.parent() else {
+            return;
+        };
+        let tainted = match p.kind() {
+            "assignment_expression" => {
+                p.child_by_field_name("left").map(|l| l.id()) == Some(n.id())
+            }
+            "update_expression" => true,
+            "pointer_expression" => {
+                p.child_by_field_name("operator").map(|o| self.text(o)) == Some("&")
+                    && p.child_by_field_name("argument").map(|a| a.id()) == Some(n.id())
+            }
+            _ => false,
+        };
+        if !tainted {
+            return;
+        }
+        let byte = node.start_byte() as u32;
+        let Some(b) = self.binding_at(self.text(node), byte) else {
+            return;
+        };
+        if b.param_index.is_none() {
+            return;
+        }
+        self.fns
+            .last_mut()
+            .unwrap()
+            .taints
+            .push((b.start_byte, byte));
     }
 
     /// The typed arguments of a call written `NAME(…)`: a macro body may
@@ -713,20 +1216,131 @@ impl Walk<'_> {
     /// The innermost typed binding of `name` in scope at `byte`; `None`
     /// when there is none or two declarations tie with different types.
     fn binding_at(&self, name: &str, byte: u32) -> Option<Binding> {
-        let mut best: Option<&Binding> = None;
-        for b in &self.bindings {
-            if b.name != name || b.start_byte > byte || byte >= b.end_byte {
-                continue;
-            }
-            match best {
-                None => best = Some(b),
-                Some(cur) if b.start_byte > cur.start_byte => best = Some(b),
-                Some(cur) if b.start_byte == cur.start_byte && b.ty == cur.ty => {}
-                Some(_) => return None,
-            }
-        }
-        best.cloned()
+        binding_named_at(&self.bindings, name, byte)
     }
+}
+
+/// The innermost typed binding of `name` in scope at `byte`; `None` when
+/// there is none or two declarations tie with different types.
+fn binding_named_at(bindings: &[Binding], name: &str, byte: u32) -> Option<Binding> {
+    let mut best: Option<&Binding> = None;
+    for b in bindings {
+        if b.name != name || b.start_byte > byte || byte >= b.end_byte {
+            continue;
+        }
+        match best {
+            None => best = Some(b),
+            Some(cur) if b.start_byte > cur.start_byte => best = Some(b),
+            Some(cur) if b.start_byte == cur.start_byte && b.ty == cur.ty => {}
+            Some(_) => return None,
+        }
+    }
+    best.cloned()
+}
+
+/// Push one [`CCallbackArg`] per proven bare `f` / `&f` argument of
+/// `node`, at its written position. `callee` stays exactly as written so
+/// the resolver can find that callee's own edge; the callee text is only
+/// materialised once an argument qualifies. A locally shadowed name and a
+/// name a macro may have rewritten are not proven. An argument's position
+/// only holds while every argument before it is one the preprocessor
+/// cannot split on a top-level comma, so recording stops at the first
+/// earlier argument that is not.
+fn push_callback_values(
+    node: Node,
+    src: &[u8],
+    object_defines: &HashMap<String, u32>,
+    earliest_include: Option<u32>,
+    bindings: &[Binding],
+    out: &mut Vec<CCallbackArg>,
+) {
+    let Some(args) = node.child_by_field_name("arguments") else {
+        return;
+    };
+    let mut position = 0u32;
+    let mut written: Option<String> = None;
+    let site_byte = node.start_byte() as u32;
+    let mut stable = true;
+    let mut c = args.walk();
+    for arg in args.named_children(&mut c) {
+        if arg.kind() == "comment" {
+            continue;
+        }
+        if !stable {
+            break;
+        }
+        let at = position;
+        position += 1;
+        stable = actual_comma_safe(arg, src, object_defines, earliest_include);
+        let Some(value_node) = stored_name(arg) else {
+            continue;
+        };
+        let value = value_node.utf8_text(src).unwrap_or("");
+        let byte = value_node.start_byte() as u32;
+        if value.is_empty()
+            || object_defines.get(value).is_some_and(|b| *b < byte)
+            || binding_named_at(bindings, value, byte)
+                .is_some_and(|b| b.end_byte != u32::MAX)
+        {
+            continue;
+        }
+        let callee = written.get_or_insert_with(|| {
+            node.child_by_field_name("function")
+                .and_then(|f| f.utf8_text(src).ok())
+                .unwrap_or("")
+                .to_string()
+        });
+        out.push(CCallbackArg {
+            callee: callee.clone(),
+            position: at,
+            value: value.to_string(),
+            site_byte,
+            from_macro: false,
+        });
+    }
+}
+
+/// The preprocessor's argument scanner only tracks parentheses: a
+/// parenthesised expression or a literal cannot become a top-level comma,
+/// while an invocation, an operator spell or a braced initialiser can. A
+/// bare identifier only matters when a macro can rewrite it — a
+/// function-like macro without its opening paren does not expand, so an
+/// earlier include or an object-like definition is what makes the name
+/// unsafe. Only the safe shapes keep later positions stable.
+fn actual_comma_safe(
+    node: Node,
+    src: &[u8],
+    object_defines: &HashMap<String, u32>,
+    earliest_include: Option<u32>,
+) -> bool {
+    match node.kind() {
+        "parenthesized_expression"
+        | "number_literal"
+        | "string_literal"
+        | "char_literal"
+        | "concatenated_string"
+        | "true"
+        | "false" => true,
+        "identifier" => token_cannot_expand(
+            node.utf8_text(src).unwrap_or(""),
+            node.start_byte() as u32,
+            object_defines,
+            earliest_include,
+        ),
+        _ => false,
+    }
+}
+
+/// No known macro can replace this token: no include precedes it and no
+/// object-like definition of the name does.
+fn token_cannot_expand(
+    name: &str,
+    byte: u32,
+    object_defines: &HashMap<String, u32>,
+    earliest_include: Option<u32>,
+) -> bool {
+    earliest_include.is_none_or(|i| i >= byte)
+        && !object_defines.get(name).is_some_and(|b| *b < byte)
 }
 
 /// The receiver and field of a `p->f` / `p.f` expression, with whether it
@@ -760,6 +1374,50 @@ struct RecvField {
 }
 struct RecvIdent {
     name: String,
+}
+
+/// The formal a call designator invokes: a bare identifier (`cb(…)`) or a
+/// parenthesised dereference of one (`(*cb)(…)`).
+fn callback_callee<'t>(func: Node<'t>, src: &[u8]) -> Option<Node<'t>> {
+    let f = unwrap_parens(func);
+    match f.kind() {
+        "identifier" => Some(f),
+        "pointer_expression" => {
+            let op = f.child_by_field_name("operator")?;
+            if op.utf8_text(src).ok()? != "*" {
+                return None;
+            }
+            let inner = unwrap_parens(f.child_by_field_name("argument")?);
+            (inner.kind() == "identifier").then_some(inner)
+        }
+        _ => None,
+    }
+}
+
+/// The formal's declared type is one a call is valid through: a declared
+/// function pointer, a function type (`void cb(int)`, which decays), or a
+/// typedef (a callable one from an include cannot be checked here, and a
+/// call through a non-callable one would not compile).
+fn parameter_is_callable(declarator: Node, base: &CTypeBase) -> bool {
+    declared_function_pointer(declarator)
+        || matches!(base, CTypeBase::Alias(_))
+        || contains_kind(declarator, "function_declarator")
+}
+
+/// The sole named child, ignoring comments.
+fn sole_code_child(node: Node) -> Option<Node> {
+    let mut c = node.walk();
+    let mut found = None;
+    for n in node.named_children(&mut c) {
+        if n.kind() == "comment" {
+            continue;
+        }
+        if found.is_some() {
+            return None;
+        }
+        found = Some(n);
+    }
+    found
 }
 
 struct ActualRoot {
@@ -990,6 +1648,22 @@ fn declared_name(mut n: Node) -> Option<Node> {
                 n = n
                     .child_by_field_name("declarator")
                     .filter(|d| d.kind() == "parenthesized_declarator")?;
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// The name of a function-typed parameter declarator, which
+/// [`declared_name`] only follows through a parenthesised (pointer) layer:
+/// `void cb(int)`, `void *cb(void)`.
+fn function_type_name(mut n: Node) -> Option<Node> {
+    for _ in 0..8 {
+        match n.kind() {
+            "identifier" => return Some(n),
+            "function_declarator" | "pointer_declarator" | "attributed_declarator" => {
+                n = n.child_by_field_name("declarator")?;
             }
             _ => return None,
         }
@@ -1312,5 +1986,282 @@ mod tests {
     fn an_object_pointer_root_is_not_an_actual() {
         let facts = collect_src("void f(int *p) { X(p); }\n");
         assert!(facts.macro_calls.is_empty());
+    }
+
+    const CB_DECL: &str =
+        "typedef void (*Handler)(void);\nvoid nop(void);\nvoid other(void);\n";
+
+    fn collect_cb(body: &str) -> (String, CIndirectFacts) {
+        let text = CB_DECL.to_owned() + body;
+        let facts = collect_src(&text);
+        (text, facts)
+    }
+
+    #[test]
+    fn parameter_calls_keep_name_position_owner_and_site_byte() {
+        let (src, facts) =
+            collect_cb("void run(Handler cb, void (*d)(int)) {\ncb(1);\n(*d)(2);\n}\n");
+        assert_eq!(facts.callback_sites.len(), 2);
+        let first = &facts.callback_sites[0];
+        assert_eq!(first.name, "cb");
+        assert_eq!(first.position, 0);
+        assert_eq!(first.owner_byte as usize, src.find("void run").unwrap());
+        assert_eq!(&src[first.site_byte as usize..][..2], "cb");
+        assert_eq!(
+            &src[facts.callback_sites[1].site_byte as usize..][..4],
+            "(*d)"
+        );
+        assert_eq!(facts.callback_sites[1].name, "d");
+        assert_eq!(facts.callback_sites[1].position, 1);
+    }
+
+    #[test]
+    fn a_function_type_parameter_is_callable_but_an_object_pointer_is_not() {
+        let (_, facts) = collect_cb("void run(void cb(int), int *p) { cb(1); p(2); }\n");
+        assert_eq!(facts.callback_sites.len(), 1);
+        assert_eq!(facts.callback_sites[0].name, "cb");
+        assert_eq!(facts.callback_sites[0].position, 0);
+    }
+
+    #[test]
+    fn a_shadowing_local_takes_the_call_over() {
+        let (_, facts) =
+            collect_cb("void run(Handler cb) { { Handler cb = nop; cb(1); } }\n");
+        assert!(facts.callback_sites.is_empty());
+        // An inner block without a shadow is still the parameter.
+        let (_, facts) = collect_cb("void run(Handler cb) { { cb(1); } }\n");
+        assert_eq!(facts.callback_sites.len(), 1);
+    }
+
+    #[test]
+    fn reassignment_or_address_escape_only_disqualifies_later_sites() {
+        let sites = |body: &str| collect_cb(body).1.callback_sites.len();
+        assert_eq!(
+            sites("void run(Handler cb) { cb(1); cb = other; cb(2); }\n"),
+            1
+        );
+        assert_eq!(sites("void run(Handler cb) { cb = other; cb(1); }\n"), 0);
+        assert_eq!(
+            sites("void run(Handler cb) { cb(1); cb += 0; cb(2); }\n"),
+            1
+        );
+        assert_eq!(
+            sites("void run(Handler cb) { cb(1); sink(&cb); cb(2); }\n"),
+            1
+        );
+        assert_eq!(sites("void run(Handler cb) { sink(&cb); cb(1); }\n"), 0);
+        assert_eq!(sites("void run(Handler cb) { (cb) = other; cb(1); }\n"), 0);
+        assert_eq!(
+            sites("void run(Handler cb) { cb(1); sink(&(cb)); cb(2); }\n"),
+            1
+        );
+        // A parenthesised callee is still the formal.
+        assert_eq!(sites("void run(Handler cb) { (cb)(1); }\n"), 1);
+        // The pointer dereference form is not a reassignment.
+        assert_eq!(sites("void run(Handler cb) { (*cb)(); }\n"), 1);
+    }
+
+    #[test]
+    fn only_evaluated_positions_are_sites() {
+        let sites = |body: &str| collect_cb(body).1.callback_sites.len();
+        assert_eq!(sites("void run(Handler cb) { int x = cb(1); }\n"), 1);
+        assert_eq!(sites("void run(Handler cb) { if (cb(1)) other(); }\n"), 1);
+        assert_eq!(sites("void run(Handler cb) { sizeof(cb(1)); }\n"), 0);
+        // Inside a macro argument the macro may drop it.
+        assert_eq!(
+            collect_src("#define D(x) x\nvoid run(Handler cb) { D(cb(1)); }\n")
+                .callback_sites
+                .len(),
+            0
+        );
+        // A plain call in a file without includes cannot be a macro.
+        assert_eq!(sites("void run(Handler cb) { wrap(cb(1)); }\n"), 1);
+        // An include could define `wrap`.
+        assert_eq!(
+            collect_src("#include \"x.h\"\nvoid run(Handler cb) { wrap(cb(1)); }\n")
+                .callback_sites
+                .len(),
+            0
+        );
+    }
+
+    #[test]
+    fn a_same_file_macro_of_the_formal_intercepts_the_call() {
+        let facts =
+            collect_src("#define cb(x) other(x)\nvoid run(Handler cb) { cb(1); }\n");
+        assert!(facts.callback_sites.is_empty());
+    }
+
+    #[test]
+    fn supplied_bare_functions_keep_written_callee_and_call_byte() {
+        let (src, facts) = collect_cb(
+            "void reg(Handler cb);\nvoid use(void) { reg(nop); reg(&other); }\n",
+        );
+        assert_eq!(facts.callback_args.len(), 2);
+        let first = &facts.callback_args[0];
+        assert_eq!(first.callee, "reg");
+        assert_eq!(first.position, 0);
+        assert_eq!(first.value, "nop");
+        assert!(!first.from_macro);
+        assert_eq!(&src[first.site_byte as usize..][..3], "reg");
+        assert_eq!(facts.callback_args[1].value, "other");
+    }
+
+    #[test]
+    fn non_bare_and_shadowed_actuals_are_skipped() {
+        let values = |body: &str| {
+            collect_cb(body)
+                .1
+                .callback_args
+                .iter()
+                .map(|a| a.value.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(values("void use(void) { reg(0, nop); }\n"), ["nop"]);
+        // A call before the value may itself expand to commas.
+        assert!(values("void use(void) { reg(get(), nop); }\n").is_empty());
+        assert!(values("void use(void) { void (*nop)(void); reg(nop); }\n").is_empty());
+        assert!(values("void use(void) { reg(s.field, &s.field); }\n").is_empty());
+        // A parameter (by value or address) is not the file function.
+        assert_eq!(
+            values("void use(Handler nop) { reg(other, nop); }\n"),
+            ["other"]
+        );
+        assert_eq!(
+            values("void use(Handler draw) { reg(other, &draw); }\n"),
+            ["other"]
+        );
+    }
+
+    #[test]
+    fn owner_byte_follows_the_c_plugin_definition_start() {
+        // A macro invocation the grammar reads as the return type starts
+        // the definition at the real header, not at the invocation.
+        let text = "LIST(DECL)\nint g(Handler cb) { cb(1); }\n";
+        let facts = collect_src(text);
+        assert_eq!(facts.callback_sites.len(), 1);
+        assert_eq!(
+            facts.callback_sites[0].owner_byte as usize,
+            text.find("int g").unwrap()
+        );
+    }
+
+    #[test]
+    fn an_earlier_actual_that_can_expand_to_a_comma_shifts_later_positions() {
+        let text = "#define PAIR 0, a\nvoid b(void);\nvoid use(void) { supply(PAIR, b); supply((PAIR), b); supply(1, b); supply(x, b); }\n";
+        let facts = collect_src(text);
+        let vals: Vec<_> = facts
+            .callback_args
+            .iter()
+            .map(|a| (a.position, a.value.as_str()))
+            .collect();
+        // `PAIR` expands to `0, a`: the written `b` is argument 3 after
+        // preprocessing, and nothing is recorded for that call. The
+        // parenthesised and literal first arguments keep it at 1, and so
+        // does a bare `x` with no include and no object-like define.
+        assert_eq!(vals, [(1, "b"), (1, "b"), (0, "x"), (1, "b")]);
+    }
+
+    #[test]
+    fn a_function_like_macro_named_without_parens_does_not_shift_positions() {
+        let facts = collect_src(
+            "#define FN(v) v\nvoid b(void);\nvoid use(void) { supply(FN, b); }\n",
+        );
+        let vals: Vec<_> = facts
+            .callback_args
+            .iter()
+            .map(|a| (a.position, a.value.as_str()))
+            .collect();
+        assert_eq!(vals, [(0, "FN"), (1, "b")]);
+        // An include can define it object-like, so `b` is not proven there
+        // (the bare `FN` keeps its own position 0 either way).
+        let facts = collect_src(
+            "#include \"x.h\"\nvoid b(void);\nvoid use(void) { supply(FN, b); }\n",
+        );
+        let vals: Vec<_> = facts
+            .callback_args
+            .iter()
+            .map(|a| (a.position, a.value.as_str()))
+            .collect();
+        assert_eq!(vals, [(0, "FN")]);
+    }
+
+    #[test]
+    fn a_misparsed_invocation_also_stops_at_an_unstable_argument() {
+        let text = "#define PAIR 0, a\nvoid use(void) { RUN_TEST(PAIR, B); }\n";
+        let facts = collect_src(text);
+        let vals: Vec<_> = facts
+            .callback_args
+            .iter()
+            .map(|a| (a.position, a.value.as_str()))
+            .collect();
+        // PAIR is object-like; `B`'s written slot moved to 2.
+        assert!(vals.is_empty());
+        let facts = collect_src("void use(void) { RUN_TEST(PAIR, B); }\n");
+        let vals: Vec<_> = facts
+            .callback_args
+            .iter()
+            .map(|a| (a.position, a.value.as_str()))
+            .collect();
+        assert_eq!(vals, [(0, "PAIR"), (1, "B")]);
+    }
+
+    #[test]
+    fn a_macro_that_may_write_a_formal_disqualifies_later_sites() {
+        let sites = |prefix: &str, body: &str| {
+            collect_src(&(prefix.to_owned() + body))
+                .callback_sites
+                .len()
+        };
+        let reset = "#define RESET(x) x = other;\n";
+        assert_eq!(
+            sites(reset, "void u(Handler cb) { RESET(cb); cb(1); }\n"),
+            0
+        );
+        assert_eq!(
+            sites(reset, "void u(Handler cb) { cb(1); RESET(cb); cb(2); }\n"),
+            1
+        );
+        // The argument is uppercase here, so the invocation parses as a
+        // declaration; it still taints the formal it is handed.
+        assert_eq!(
+            sites(reset, "void u(Handler CB) { RESET(CB); CB(1); }\n"),
+            0
+        );
+        // Any earlier include could define the callee as a macro.
+        assert_eq!(
+            sites(
+                "#include \"x.h\"\n",
+                "void u(Handler cb) { reg(cb); cb(1); }\n"
+            ),
+            0
+        );
+        // Without an include a plain name is a function call.
+        assert_eq!(sites("", "void u(Handler cb) { reg(cb); cb(1); }\n"), 1);
+    }
+
+    #[test]
+    fn a_macro_invocation_read_as_a_prototype_still_supplies_bare_arguments() {
+        let (src, facts) = collect_cb("void use(void) { RUN_TEST(HANDLER); }\n");
+        assert_eq!(facts.callback_args.len(), 1);
+        let arg = &facts.callback_args[0];
+        assert_eq!(arg.callee, "RUN_TEST");
+        assert_eq!(arg.value, "HANDLER");
+        assert_eq!(arg.position, 0);
+        assert_eq!(&src[arg.site_byte as usize..][..8], "RUN_TEST");
+        // A real block-scope prototype is not one.
+        let (_, facts) = collect_cb("void use(void) { void helper(int); }\n");
+        assert!(facts.callback_args.is_empty());
+    }
+
+    #[test]
+    fn a_supplying_call_in_an_unevaluated_or_macro_argument_position_is_skipped() {
+        let (_, facts) =
+            collect_cb("void reg(Handler cb);\nvoid use(void) { sizeof(reg(nop)); }\n");
+        assert!(facts.callback_args.is_empty());
+        let facts = collect_src(
+            "#define D(x) other(x)\nvoid reg(Handler cb);\nvoid use(void) { D(reg(nop)); }\n",
+        );
+        assert!(facts.callback_args.is_empty());
     }
 }

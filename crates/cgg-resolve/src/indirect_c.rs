@@ -35,9 +35,12 @@ use std::path::Path;
 use cgg_core::indirect_c::{
     CAggregate, CFieldSite, CIndirectFacts, CMember, CTypeBase, CTypeRef, CTypedef,
 };
-use cgg_core::{CallableId, CallableKind, FileFacts, FileId, Graph};
+use cgg_core::{
+    CallableId, CallableKind, FileFacts, FileId, Graph,
+    graph::{Confidence, Via},
+};
 
-use crate::indirect::FieldSite;
+use crate::indirect::{CallbackSite, FieldSite};
 
 /// A receiver type resolved to the aggregate declarations it names, with
 /// the total pointer depth the type and its typedef chain write.
@@ -88,6 +91,7 @@ pub(crate) fn collect<'a>(
     graph: &Graph,
     facts: &'a [FileFacts],
     out: &mut Vec<FieldSite<'a>>,
+    callbacks: &mut Vec<CallbackSite<'a>>,
 ) {
     if facts.iter().all(|f| f.c_indirect.is_none()) {
         return;
@@ -146,6 +150,7 @@ pub(crate) fn collect<'a>(
             .or_default()
             .push(node.id);
     }
+    idx.collect_callbacks(graph, facts, callbacks);
 
     // Validate every store once, into an index keyed by the exact
     // aggregate declaration and field it stores on. A site then only
@@ -195,6 +200,9 @@ pub(crate) fn collect<'a>(
         let Some(cf) = f.c_indirect.as_deref() else {
             continue;
         };
+        if cf.sites.is_empty() {
+            continue;
+        }
         let closure = idx.closure(f.file);
         for site in &cf.sites {
             let Some(recv) = idx.site_receiver(site, f.file, &closure) else {
@@ -272,6 +280,118 @@ fn fits_arrow(arrow: bool, stars: u32) -> bool {
 }
 
 impl<'a> Idx<'a> {
+    /// Join on the *resolved callee* and formal position, never on a shared
+    /// parameter name or signature. Only retain incoming edges to functions
+    /// that actually call one of their parameters.
+    fn collect_callbacks<'s>(
+        &self,
+        graph: &Graph,
+        facts: &'s [FileFacts],
+        out: &mut Vec<CallbackSite<'s>>,
+    ) {
+        let mut by_decl = HashMap::new();
+        for f in facts {
+            if let Some(cf) = f.c_indirect.as_deref() {
+                for s in &cf.callback_sites {
+                    by_decl
+                        .entry((f.file, s.owner_byte))
+                        .or_insert_with(Vec::new)
+                        .push(s);
+                }
+            }
+        }
+        if by_decl.is_empty() {
+            return;
+        }
+        let mut targets = HashMap::new();
+        let mut sites = Vec::new();
+        let mut owners = HashSet::new();
+        for n in graph.callables.values() {
+            if n.language != "c"
+                || n.synthetic
+                || n.kind != CallableKind::Function
+                || n.attributes.iter().any(|a| a == "macro")
+            {
+                continue;
+            }
+            if let Some(invocations) = by_decl.remove(&(n.file, n.start_byte)) {
+                owners.insert(n.id);
+                for s in invocations {
+                    targets
+                        .entry((n.id, s.position))
+                        .or_insert_with(HashSet::new);
+                    sites.push((n, s));
+                }
+            }
+        }
+        let mut incoming = HashMap::new();
+        for e in &graph.edges {
+            if e.via != Via::Direct || !owners.contains(&e.dst) {
+                continue;
+            }
+            let from_macro = e.resolver.as_str() == "c-macro-body";
+            if !from_macro && e.confidence != Confidence::High {
+                continue;
+            }
+            let dst = &graph.callables[&e.dst];
+            let key = (
+                graph.callables[&e.src].file,
+                e.site_byte,
+                dst.simple_name.as_str(),
+                from_macro,
+            );
+            incoming
+                .entry(key)
+                .and_modify(|id: &mut Option<CallableId>| {
+                    if *id != Some(e.dst) {
+                        *id = None;
+                    }
+                })
+                .or_insert(Some(e.dst));
+        }
+        for f in facts {
+            let (Some(cf), Some(defs)) =
+                (f.c_indirect.as_deref(), self.defs.get(&f.file))
+            else {
+                continue;
+            };
+            // A prototype without a definition can still be a graph node.
+            // Only index bodies in files that actually supply candidates.
+            let mut bodies: Option<HashSet<u32>> = None;
+            for a in &cf.callback_args {
+                let key = (f.file, a.site_byte, a.callee.as_str(), a.from_macro);
+                if let Some(&Some(owner)) = incoming.get(&key)
+                    && let Some(slot) = targets.get_mut(&(owner, a.position))
+                    && let Some([id]) = defs.get(a.value.as_str()).map(Vec::as_slice)
+                    && bodies
+                        .get_or_insert_with(|| {
+                            f.definitions
+                                .iter()
+                                .filter(|d| d.has_body)
+                                .map(|d| d.start_byte)
+                                .collect()
+                        })
+                        .contains(&graph.callables[id].start_byte)
+                {
+                    slot.insert(*id);
+                }
+            }
+        }
+        for (owner, s) in sites {
+            let bound = &targets[&(owner.id, s.position)];
+            if !bound.is_empty() {
+                out.push(CallbackSite {
+                    src: owner.id,
+                    file: owner.file,
+                    site_line: s.site_line,
+                    site_byte: s.site_byte,
+                    name: &s.name,
+                    targets: bound.iter().copied().collect(),
+                });
+            }
+        }
+    }
+
     /// Every field store of the run, with the file it sits in.
     fn stores(&self) -> Vec<(FileId, &'a cgg_core::indirect_c::CFieldStore)> {
         let mut out = Vec::new();

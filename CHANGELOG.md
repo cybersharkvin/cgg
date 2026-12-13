@@ -26,6 +26,9 @@ says what changed under *Compatibility*.
 - Before applying the cap, C field calls can narrow to the callback just
   assigned to a fresh local object. Calls on shared state still consider
   the full set of functions stored in that field.
+- In C, `--indirect-calls` follows a named function argument to the call
+  through the matching parameter, including supported macro wrappers.
+  The fan-out cap applies at the parameter call, not the registration.
 - `--indirect-calls` also follows Python registry calls where a classmethod
   stores an explicitly passed callback under a dictionary key. Literal
   keys and qualified class ownership constrain the candidates.

@@ -87,6 +87,25 @@ pub(super) fn record_fn_macro(node: Node, src: &[u8], c: bool) -> Option<FnMacro
         String::new()
     };
     let conditional = c && conditional(node, src);
+    let preproc_arm = {
+        let mut parent = node.parent();
+        let mut arm = None;
+        while let Some(n) = parent {
+            if matches!(
+                n.kind(),
+                "preproc_if"
+                    | "preproc_else"
+                    | "preproc_elif"
+                    | "preproc_elifdef"
+                    | "preproc_ifdef"
+            ) {
+                arm = Some(n.start_byte() as u32);
+                break;
+            }
+            parent = n.parent();
+        }
+        arm
+    };
     Some(FnMacro {
         name: name.to_string(),
         params,
@@ -99,6 +118,7 @@ pub(super) fn record_fn_macro(node: Node, src: &[u8], c: bool) -> Option<FnMacro
         } else {
             None
         },
+        preproc_arm,
     })
 }
 
@@ -1010,6 +1030,7 @@ mod tests {
             start_byte: 0,
             conditional: false,
             guard_end: None,
+            preproc_arm: None,
         }
     }
 

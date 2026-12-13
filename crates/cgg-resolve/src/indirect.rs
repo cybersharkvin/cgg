@@ -22,6 +22,17 @@ pub(crate) struct FieldSite<'a> {
     pub(crate) container: Vec<CallableId>,
 }
 
+/// A callback invocation with a known enclosing function. Its own byte,
+/// not the registration's, is used both for edges and for cap diagnostics.
+pub(crate) struct CallbackSite<'a> {
+    pub(crate) src: CallableId,
+    pub(crate) file: FileId,
+    pub(crate) site_line: u32,
+    pub(crate) site_byte: u32,
+    pub(crate) name: &'a str,
+    pub(crate) targets: Vec<CallableId>,
+}
+
 type SiteKey<'a> = (FileId, u32, &'a str);
 
 #[derive(Debug, Default)]
@@ -49,9 +60,23 @@ pub fn discover<'a>(
 ) -> IndirectOutput<'a> {
     let mut sites = Vec::new();
     collect_python(graph, facts, &mut sites);
-    super::indirect_c::collect(graph, facts, &mut sites);
+    let mut callbacks = Vec::new();
+    super::indirect_c::collect(graph, facts, &mut sites, &mut callbacks);
     let mut result = IndirectOutput::default();
-    collect_registries(graph, facts, &ordinary_resolved, cap, &mut result);
+    emit_callbacks(
+        super::indirect_registry::collect(graph, facts),
+        "dispatch:registry-callback",
+        &ordinary_resolved,
+        cap,
+        &mut result,
+    );
+    emit_callbacks(
+        callbacks,
+        "dispatch:callback-parameter",
+        &ordinary_resolved,
+        cap,
+        &mut result,
+    );
     if sites.is_empty() {
         return result;
     }
@@ -183,15 +208,18 @@ fn macro_sources<'a>(
     sources
 }
 
-fn collect_registries<'a>(
-    graph: &Graph,
-    facts: &'a [FileFacts],
+fn emit_callbacks<'a>(
+    sites: Vec<CallbackSite<'a>>,
+    resolver: &str,
     ordinary_resolved: &impl Fn(FileId, u32, &str) -> bool,
     cap: usize,
     out: &mut IndirectOutput<'a>,
 ) {
-    let resolver = ResolverId::new("dispatch:registry-callback");
-    for mut site in super::indirect_registry::collect(graph, facts) {
+    if sites.is_empty() {
+        return;
+    }
+    let resolver = ResolverId::new(resolver);
+    for mut site in sites {
         let key = (site.file, site.site_byte, site.name);
         if ordinary_resolved(site.file, site.site_byte, site.name)
             || !out.handled.insert(key)

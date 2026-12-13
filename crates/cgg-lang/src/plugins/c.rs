@@ -77,7 +77,19 @@ impl LanguagePlugin for CPlugin {
             out.type_names = got.types;
         }
         if ctx.indirect_calls {
-            let got = super::c_indirect::collect(tree, source);
+            let mut got = super::c_indirect::collect(tree, source);
+            // Only a real function defined in this file can be a target;
+            // the resolver still requires exactly one of them.
+            if !got.callback_args.is_empty() {
+                let bodies: std::collections::HashSet<_> = out
+                    .definitions
+                    .iter()
+                    .filter(|d| d.has_body && !d.attributes.iter().any(|a| a == "macro"))
+                    .map(|d| d.simple_name.as_str())
+                    .collect();
+                got.callback_args
+                    .retain(|a| bodies.contains(a.value.as_str()));
+            }
             if !got.is_empty() {
                 out.c_indirect = Some(Box::new(got));
             }
@@ -224,10 +236,7 @@ impl<'a> CWalker<'a> {
         // declarator (`FIELDS(DECL)`) and the real header as stray
         // children of it — a `call_expression` `helper(void)`. That
         // header names the function.
-        let swallowed = swallowed_header(decl).filter(|call| {
-            call.child_by_field_name("function")
-                .is_some_and(|f| f.kind() == "identifier")
-        });
+        let swallowed = folded_header_call(node);
         let name = swallowed
             .and_then(|call| call.child_by_field_name("function"))
             .map(|f| self.text(f).to_string())
@@ -253,20 +262,7 @@ impl<'a> CWalker<'a> {
             Some(d) => (d.simple, d.qualified, d.variant, vec![d.attribute]),
             None => (name.clone(), name, DefVariant::FreeFunction, Vec::new()),
         };
-        // The definition starts at its own header's return type, not at
-        // the invocations the grammar folded in front of it: those are
-        // items of their own (see `c_macro`).
-        // `LIST(DECL)\nint g(void) {…}` parses the invocation as the return
-        // type (`macro_type_specifier`) and the real one as an error.
-        let after_macro_type = node
-            .child_by_field_name("type")
-            .filter(|t| t.kind() == "macro_type_specifier")
-            .and_then(|t| t.next_named_sibling())
-            .filter(|n| n.is_error());
-        let start = swallowed
-            .and_then(|call| call.prev_named_sibling())
-            .or(after_macro_type)
-            .unwrap_or(node);
+        let start = definition_start(node, swallowed);
         let (_, el) = line_range(node);
         let sl = start.start_position().row as u32 + 1;
         self.facts.definitions.push(DefRecord {
@@ -502,7 +498,7 @@ pub(crate) fn call_ref(node: Node, src: &[u8]) -> Option<RefRecord> {
 /// run into the next line (a macro-cased name or type). A block-scope
 /// prototype of a macro-cased function is not worth the phantom callable
 /// every such invocation would otherwise become.
-fn is_macro_misparse(node: Node, name: &str, src: &[u8]) -> bool {
+pub(super) fn is_macro_misparse(node: Node, name: &str, src: &[u8]) -> bool {
     use super::c_family::is_macro_case;
     let ty = node.child_by_field_name("type");
     if ty.is_none() && is_macro_case(name) {
@@ -572,6 +568,36 @@ fn swallowed_header(decl: Node) -> Option<Node> {
                 )
         })
         .map(|w| w[1])
+}
+
+/// The macro invocation the grammar folded in front of a definition's real
+/// header, named by an identifier. Shared with the field-store pass, which
+/// attributes its facts to the same definition byte.
+pub(super) fn folded_header_call(node: Node) -> Option<Node> {
+    node.child_by_field_name("declarator")
+        .and_then(swallowed_header)
+        .filter(|call| {
+            call.child_by_field_name("function")
+                .is_some_and(|f| f.kind() == "identifier")
+        })
+}
+
+/// The definition's own start: its real header's return type, not the
+/// invocations the grammar folded in front of it — those are items of
+/// their own (see `c_macro`). `LIST(DECL)\nint g(void) {…}` instead parses
+/// the invocation as the return type (`macro_type_specifier`) and the
+/// real one as an error. Shared with the field-store pass, which must use
+/// the same byte as `DefRecord::start_byte`.
+pub(super) fn definition_start<'t>(node: Node<'t>, folded: Option<Node<'t>>) -> Node<'t> {
+    let after_macro_type = node
+        .child_by_field_name("type")
+        .filter(|t| t.kind() == "macro_type_specifier")
+        .and_then(|t| t.next_named_sibling())
+        .filter(|n| n.is_error());
+    folded
+        .and_then(|call| call.prev_named_sibling())
+        .or(after_macro_type)
+        .unwrap_or(node)
 }
 
 #[cfg(test)]
